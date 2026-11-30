@@ -22,7 +22,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cCodeGeneratorStandard extends cCodeGeneratorAbstract
 {
-
     /**
      * @inheritdoc
      * @throws cDbException|cException|cInvalidArgumentException
@@ -42,7 +41,7 @@ class cCodeGeneratorStandard extends cCodeGeneratorAbstract
 
         // set configuration for article
         $this->templateConfigurationId = $this->getTemplateConfigurationId();
-        if (NULL === $this->templateConfigurationId) {
+        if ($this->templateConfigurationId === null) {
             $this->processNoConfigurationError($categoryArticleId ?? 0);
             return '0601';
         }
@@ -85,7 +84,10 @@ class cCodeGeneratorStandard extends cCodeGeneratorAbstract
                 // if there's no configured module in this container
                 $containerModuleId = $containerModules[$containerNumber] ?? null;
                 $module = $containerModuleId && is_numeric($containerModuleId)
-                    ? array_find($modules, fn(cApiModule $module) => $module->getId() === cSecurity::toInteger($containerModuleId))
+                    ? array_find(
+                        $modules,
+                        fn(cApiModule $module) => $module->getId() === cSecurity::toInteger($containerModuleId)
+                    )
                     : null;
 
                 if (!$containerModuleId || !$module) {
@@ -280,7 +282,8 @@ class cCodeGeneratorStandard extends cCodeGeneratorAbstract
                     );
                 }
             } else {
-                $this->layoutCode = cString::iReplaceOnce('<head>',
+                $this->layoutCode = cString::iReplaceOnce(
+                    '<head>',
                     '<head>' . $cssFile,
                     $this->layoutCode
                 );
@@ -454,10 +457,15 @@ class cCodeGeneratorStandard extends cCodeGeneratorAbstract
             }
 
             if (is_dir($codePath)) {
-                $fileCode = $code == '' ? $this->layoutCode : $code;
-                $code = "<?php defined('CON_FRAMEWORK') or die('Illegal call'); ?>" . $fileCode;
-                $filename = sprintf('%s.%s.%s.php', $codePath . $this->clientId, $this->languageId, $categoryArticleId);
-                cFileHandler::write($filename, $code, false);
+                $code = "<?php defined('CON_FRAMEWORK') or die('Illegal call'); ?>"
+                    . ($code == '' ? $this->layoutCode : $code);
+                $codeFile = sprintf(
+                    '%s.%s.%s.php',
+                    $codePath . $this->clientId,
+                    $this->languageId,
+                    $categoryArticleId
+                );
+                cFileHandler::write($codeFile, $code, false);
 
                 // Update create code flag
                 if ($flagCreateCode) {
@@ -557,7 +565,7 @@ class cCodeGeneratorStandard extends cCodeGeneratorAbstract
             ];
         } else {
             $content = array_map('trim', explode(',', $metaRobots['content']));
-            // determine index from extracted element if given value is NULL
+            // determine index from extracted element if given value is null
             if (is_null($index)) {
                 $index = (bool)(in_array('all', $content) || in_array('index', $content));
                 if (in_array('index', $content) || in_array('all', $content)) {
@@ -565,17 +573,17 @@ class cCodeGeneratorStandard extends cCodeGeneratorAbstract
                 } elseif (in_array('noindex', $content)) {
                     $index = true;
                 } else {
-                    $index = NULL;
+                    $index = null;
                 }
             }
-            // determine follow from extracted element if given value is NULL
+            // determine follow from extracted element if given value is null
             if (is_null($follow)) {
                 if (in_array('follow', $content) || in_array('all', $content)) {
                     $follow = true;
                 } elseif (in_array('nofollow', $content)) {
                     $follow = true;
                 } else {
-                    $follow = NULL;
+                    $follow = null;
                 }
             }
         }
@@ -614,7 +622,7 @@ class cCodeGeneratorStandard extends cCodeGeneratorAbstract
         // prepare result structure
         $result = [
             [],
-            NULL
+            null
         ];
 
         // loop all given meta elements
@@ -637,5 +645,4 @@ class cCodeGeneratorStandard extends cCodeGeneratorAbstract
         // what do you expect?
         return $result;
     }
-
 }
