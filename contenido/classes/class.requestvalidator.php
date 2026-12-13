@@ -23,60 +23,31 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cRequestValidator
 {
+    /**
+     * @var string[] List of supported types.
+     */
+    public const SUPPORTED_TYPES = [
+        'GET',
+        'POST',
+        'COOKIE'
+    ];
 
     /**
-     * @var cRequestValidator Instance of this class.
+     * @var string Regexp for integers (>= 0).
      */
-    private static $_instance = null;
+    public const CHECK_INTEGER = '/^[0-9]+$/';
 
     /**
-     * @var string Path and filename of logfile.
+     * @var string Regexp for positive integers (> 0).
+     * @since CONTENIDO 4.11.0-alpha
      */
-    protected $_logPath;
+    public const CHECK_POSITIVE_INTEGER = '/^[0-9]*[1-9][0-9]*$/';
 
     /**
-     * @var bool Flag whether to write log or not.
+     * @var string Regexp for all integers (< 0 && >= 0).
+     * @since CONTENIDO 4.11.0-alpha
      */
-    protected $_log = true;
-
-    /**
-     * @var string Path to config file.
-     */
-    protected $_configPath;
-
-    /**
-     * Array with all possible parameters and parameter formats.
-     * Structure has to be:
-     * <code>
-     * $check['GET']['param1'] = VALIDATE_FORMAT;
-     * $check['POST']['param2'] = VALIDATE_FORMAT;
-     * </code>
-     * Possible formats are defined as constants in top of these class file.
-     *
-     * @var array
-     */
-    protected $_check = [];
-
-    /**
-     * @var array Array with forbidden parameters.
-     *      If any of these is set the request will be invalid.
-     */
-    protected $_blacklist = [];
-
-    /**
-     * @var string Contains first invalid parameter name.
-     */
-    protected $_failure = '';
-
-    /**
-     * @var string Current mode.
-     */
-    protected $_mode = '';
-
-    /**
-     * @var string Regexp for integers.
-     */
-    public const CHECK_INTEGER = '/^[0-9]*$/';
+    public const CHECK_ALL_INTEGER = '/^-?[0-9]+$/';
 
     /**
      * @var string Regexp for primitive strings.
@@ -108,6 +79,57 @@ class cRequestValidator
      */
     public const CHECK_PATHSTRING = '!([*]*\/)|(dbfs:\/[*]*)|(dbfs:)|(^)$!';
 
+    private static ?cRequestValidator $_instance = null;
+
+    /**
+     * Path and filename of logfile.
+     */
+    protected string $logFile;
+
+    /**
+     * Flag whether to write log or not.
+     */
+    protected bool $isLogEnabled = true;
+
+    /**
+     * Path to config file.
+     */
+    protected string $configFile;
+
+    /**
+     * Array with all possible parameters and parameter formats.
+     * Structure has to be:
+     * <code>
+     * $check['GET']['param1'] = VALIDATE_FORMAT;
+     * $check['POST']['param2'] = VALIDATE_FORMAT;
+     * </code>
+     * Possible formats are defined as constants in top of these class file.
+     */
+    protected array $check = [];
+
+    /**
+     * Array with forbidden parameters.
+     * If any of these is set the request will be invalid.
+     */
+    protected array $blackList = [];
+
+    /**
+     * @var string[] List of invalid parameter names.
+     */
+    protected array $invalidParameters = [];
+
+    /**
+     * Current mode, the supported modes are 'stop' and 'continue'.
+     */
+    protected string $mode = '';
+
+    /**
+     * Custom function to handle a detected invalid parameter.
+     *
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    protected ?Closure $invalidParameterCallback = null;
+
     /**
      * Constructor to create an instance of this class.
      * The constructor sets up the singleton object and reads the config from
@@ -119,9 +141,6 @@ class cRequestValidator
      */
     private function __construct()
     {
-        // globals from config.http_check.php file which is included below
-        global $bLog, $sMode, $aCheck, $aBlacklist;
-
         // some paths...
         $installationPath = str_replace('\\', '/', realpath(__DIR__ . '/../..'));
         $configPath = $installationPath . '/data/config/' . CON_ENVIRONMENT;
@@ -129,41 +148,56 @@ class cRequestValidator
         // TODO The log file name 'security.txt' is defined in 'config.misc.php',
         //      see `$cfg['log_file_names'][''security_log'']`.
         //      But the configuration is not loaded at the early state where this class is used!
-        $this->_logPath = $installationPath . '/data/logs/security.txt';
+        $this->logFile = $installationPath . '/data/logs/security.txt';
 
         // check config and logging path
         if (cFileHandler::exists($configPath . '/config.http_check.php')) {
-            $this->_configPath = $configPath;
+            $this->configFile = $configPath;
         } else {
-            throw new cFileNotFoundException('Could not load cRequestValidator configuration! (invalid path) ' . $configPath . '/config.http_check.php');
+            throw new cFileNotFoundException(sprintf(
+                'Could not load cRequestValidator configuration! (invalid path) %s/config.http_check.php',
+                $configPath
+            ));
         }
+
+        /**
+         * Variables from config.http_check.php file included below
+         * @var bool $bLog
+         * @var string $sMode
+         * @var array $aCheck
+         * @var string[] $aBlacklist
+         * @var ?Closure $invalidParameterCallback
+         */
 
         // include configuration
-        require($this->_configPath . '/config.http_check.php');
+        require $this->configFile . '/config.http_check.php';
 
         // if custom config exists, include it also here
-        if (cFileHandler::exists($this->_configPath . '/config.http_check.local.php')) {
-            require($this->_configPath . '/config.http_check.local.php');
+        if (cFileHandler::exists($this->configFile . '/config.http_check.local.php')) {
+            require $this->configFile . '/config.http_check.local.php';
         }
 
-        $this->_log = $bLog;
-        $this->_mode = $sMode;
+        $this->isLogEnabled = $bLog;
+        $this->mode = $sMode;
 
-        if ($this->_log === true) {
-            if (empty($this->_logPath) || !is_writeable(dirname($this->_logPath))) {
-                $this->_log = false;
+        if ($this->isLogEnabled === true) {
+            if (empty($this->logFile) || !is_writeable(dirname($this->logFile))) {
+                $this->isLogEnabled = false;
             }
         }
 
-        $this->_check = $aCheck;
+        $this->check = $aCheck;
         foreach ($aBlacklist as $elem) {
-            $this->_blacklist[] = cString::toLowerCase($elem);
+            $this->blackList[] = cString::toLowerCase($elem);
+        }
+
+        if (isset($invalidParameterCallback) && $invalidParameterCallback instanceof Closure) {
+            $this->invalidParameterCallback = $invalidParameterCallback;
         }
     }
 
     /**
      * Returns the instance of this class.
-     * @throws cFileNotFoundException
      */
     public static function getInstance(): self
     {
@@ -172,6 +206,30 @@ class cRequestValidator
         }
 
         return self::$_instance;
+    }
+
+    /**
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function isLogEnabled(): bool
+    {
+        return $this->isLogEnabled;
+    }
+
+    /**
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function getMode(): string
+    {
+        return $this->mode;
+    }
+
+    /**
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function getLogFile(): string
+    {
+        return $this->logFile;
     }
 
     /**
@@ -184,10 +242,14 @@ class cRequestValidator
      */
     public function checkParams(): bool
     {
-        if ((!$this->checkGetParams()) || (!$this->checkPostParams() || (!$this->checkCookieParams()))) {
-            $this->logHackTrial();
+        if (!$this->checkGetParams() || !$this->checkPostParams() || !$this->checkCookieParams()) {
+            if ($this->invalidParameterCallback instanceof Closure) {
+                ($this->invalidParameterCallback)($this);
+            } else {
+                $this->logHackTrial();
+            }
 
-            if ($this->_mode === 'stop') {
+            if ($this->mode === 'stop') {
                 die();
             }
 
@@ -231,13 +293,22 @@ class cRequestValidator
     }
 
     /**
-     * Returns the first bad parameter.
-     *
-     * @return string The key of the bad parameter
+     * @deprecated [2026-12-13] Since CONTENIDO 4.11.0-alpha, use {@see cRequestValidator::getInvalidParameters()} instead!
      */
     public function getBadParameter(): string
     {
-        return $this->_failure;
+        cDeprecated("The method getBadParameter() is deprecated since CONTENIDO 4.11.0-alpha, use cRequestValidator::getInvalidParameters() instead.");
+        return count($this->getInvalidParameters()) ? $this->getInvalidParameters()[0] : '';
+    }
+
+    /**
+     * Returns list of invalid parameters.
+     *
+     * @return string[]
+     */
+    public function getInvalidParameters(): array
+    {
+        return $this->invalidParameters;
     }
 
     /**
@@ -249,32 +320,39 @@ class cRequestValidator
      * @return bool True if the parameter is fine
      * @see cRequestValidator::checkParams()
      */
-    public function checkParameter(string $type, string $key, $value): bool
+    public function checkParameter(string $type, string $key, mixed $value): bool
     {
-        $result = false;
-
-        if (in_array(cString::toLowerCase($key), $this->_blacklist)) {
+        if (in_array(cString::toLowerCase($key), $this->blackList)) {
             return false;
         }
 
-        if (in_array(cString::toUpperCase($type), [
-            'GET',
-            'POST',
-            'COOKIE'
-        ])) {
-            if (!isset($this->_check[$type][$key]) && empty($value)) {
+        if (in_array(cString::toUpperCase($type), self::SUPPORTED_TYPES)) {
+            $regexp = $this->check[$type][$key] ?? null;
+            if (!isset($regexp) && empty($value)) {
                 // if unknown but empty the value is unaesthetic but ok
-                $result = true;
-            } elseif (isset($this->_check[$type][$key])) {
+                return true;
+            } elseif (isset($regexp)) {
                 // parameter is known, check it...
-                $result = preg_match($this->_check[$type][$key], $value);
+                return $this->checkValueByRegexp($value, $regexp);
             } else {
                 // unknown parameter. Will return true
-                $result = true;
+                return true;
             }
         }
 
-        return $result;
+        return false;
+    }
+
+    /**
+     * Checks the value with a regular expression.
+     */
+    public function checkValueByRegexp(mixed $value, string $regexp): bool
+    {
+        if ((!is_string($value) && !is_numeric($value))) {
+            $value = '';
+        }
+
+        return (bool) preg_match($regexp, (string) $value);
     }
 
     /**
@@ -282,26 +360,26 @@ class cRequestValidator
      * led to the halt of the execution.
      * @throws cInvalidArgumentException
      */
-    protected function logHackTrial()
+    protected function logHackTrial(): void
     {
         $queryString = $_SERVER['QUERY_STRING'] ?? '';
-        if ($this->_log === true && !empty($this->_logPath)) {
+        if ($this->mode === 'stop' && $this->isLogEnabled === true && !empty($this->logFile)) {
             $remoteAddr = $_SERVER['REMOTE_ADDR'] ?? '';
             $content = date('Y-m-d H:i:s') . '    ';
             $content .= $remoteAddr . str_repeat(' ', 17 - cString::getStringLength($remoteAddr)) . "\n";
             $content .= '    Query String: ' . $queryString . "\n";
-            $content .= '    Bad parameter: ' . $this->getBadParameter() . "\n";
+            $content .= '    Invalid parameters: ' . implode(', ', $this->getInvalidParameters()) . "\n";
             $content .= '    POST array: ' . print_r($_POST, true) . "\n";
             $content .= '    GET array: ' . print_r($_GET, true) . "\n";
             $content .= '    COOKIE array: ' . print_r($_COOKIE, true) . "\n";
-            cFileHandler::write($this->_logPath, $content, true);
-        } elseif ($this->_mode == 'continue') {
+            cFileHandler::write($this->logFile, $content, true);
+        } elseif ($this->mode === 'continue') {
             echo "\n<br>VIOLATION: URL contains invalid or undefined paramaters! URL: '" . htmlentities($queryString) . "' <br>\n";
         }
     }
 
     /**
-     * This function removes unwanted chars from given string.
+     * This function removes unwanted characters from given string.
      */
     public static function cleanParameter(string $param): string
     {
@@ -329,7 +407,7 @@ class cRequestValidator
 
         foreach ($arr as $key => $value) {
             if (!$this->checkParameter(cString::toUpperCase($type), $key, $value)) {
-                $this->_failure = $key;
+                $this->invalidParameters[] = $key;
                 $result = false;
                 break;
             }
