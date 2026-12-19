@@ -174,7 +174,7 @@ VALID UNTIL: %s
     /**
      * Get/Set the flag to debug a cache object (prints out miss/hit state with execution time).
      *
-     * @param bool $debug True to activate debugging or false.
+     * @param ?bool $debug True to activate debugging or false.
      * @return ?bool Debug flag or null
      */
     public function debug(?bool $debug = null): ?bool
