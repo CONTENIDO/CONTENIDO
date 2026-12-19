@@ -325,6 +325,7 @@ return [
     'cPager' => 'contenido/classes/class.pager.php',
     'cPasswordRequest' => 'contenido/classes/class.password.request.php',
     'cPermission' => 'contenido/classes/class.permission.php',
+    'cRandomizer' => 'contenido/classes/class.randomizer.php',
     'cRangeException' => 'contenido/classes/exceptions/class.exception.range.php',
     'cRegistry' => 'contenido/classes/class.registry.php',
     'cRequestValidator' => 'contenido/classes/class.requestvalidator.php',
