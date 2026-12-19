@@ -706,26 +706,27 @@ class cRegistry
      *
      * @param array $features Array with class name definitions
      */
-    final public static function bootstrap(array $features)
+    final public static function bootstrap(array $features): void
     {
         $cfg = self::getConfig();
 
-        $sessClass = $authClass = $permClass = NULL;
-
-        $bootstrapFeatures = [
-            'sess',
-            'auth',
-            'perm',
+        $featureClasses = [
+            'sess' => null,
+            'auth' => null,
+            'perm' => null,
         ];
 
-        foreach ($bootstrapFeatures as $feature) {
-            $varFeatureClass = $feature . 'Class';
+        foreach (array_keys($featureClasses) as $feature) {
             if (isset($cfg['bootstrap'][$feature]) && class_exists($cfg['bootstrap'][$feature])) {
-                $$varFeatureClass = $cfg['bootstrap'][$feature];
+                $featureClasses[$feature] = $cfg['bootstrap'][$feature];
             } elseif (isset($features[$feature]) && class_exists($features[$feature])) {
-                $$varFeatureClass = $features[$feature];
+                $featureClasses[$feature] = $features[$feature];
             }
         }
+
+        $sessClass = $featureClasses['sess'];
+        $authClass = $featureClasses['auth'];
+        $permClass = $featureClasses['perm'];
 
         if (isset($sessClass)) {
             global $sess;
