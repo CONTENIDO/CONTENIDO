@@ -72,44 +72,37 @@ class cApiCecHook
 {
 
     /**
-     * @var ?int Temporary stored break condition.
+     * Temporary stored break condition.
      */
-    private static $_breakCondition = NULL;
+    private static ?int $breakCondition = null;
 
     /**
-     * @var mixed Temporary  stored default return value of CEC functions
+     * Temporary stored default return value of CEC functions
      */
-    private static $_defaultReturnValue = NULL;
+    private static mixed $defaultReturnValue = null;
 
     /**
      * Temporary  stored position of argument to return.
      * It's used by cApiCecHook::executeAndReturn()
      * to store/extract the return value into/from arguments list.
-     *
-     * @var int
      */
-    private static $_returnArgumentPos = 1;
+    private static int $returnArgumentPos = 1;
 
     /**
      * Temporary  setting of break condition and optional the default return value.
-     *
-     * @param mixed $condition
-     * @param mixed $defaultReturnValue [optional]
      */
-    public static function setBreakCondition($condition, $defaultReturnValue = NULL)
+    public static function setBreakCondition(mixed $condition, mixed $defaultReturnValue = null): void
     {
-        self::$_breakCondition = $condition;
+        self::$breakCondition = $condition;
         self::setDefaultReturnValue($defaultReturnValue);
     }
 
     /**
      * Temporary  setting of default return value.
-     *
-     * @param mixed $defaultReturnValue
      */
-    public static function setDefaultReturnValue($defaultReturnValue)
+    public static function setDefaultReturnValue(mixed $defaultReturnValue): void
     {
-        self::$_defaultReturnValue = $defaultReturnValue;
+        self::$defaultReturnValue = $defaultReturnValue;
     }
 
     /**
@@ -118,12 +111,12 @@ class cApiCecHook
      * @param int $pos Position, feasible value greater 0
      * @throws cInvalidArgumentException if the given position is less than 1
      */
-    public static function setReturnArgumentPos(int $pos)
+    public static function setReturnArgumentPos(int $pos): void
     {
         if ($pos < 1) {
             throw new cInvalidArgumentException('Return position has to be greater or equal than 1.');
         }
-        self::$_returnArgumentPos = $pos;
+        self::$returnArgumentPos = $pos;
     }
 
     /**
@@ -135,11 +128,8 @@ class cApiCecHook
      * @param string $chainName Name of chain
      * @param mixed ...$arguments Additional arguments passed to the chain function
      */
-    public static function execute(...$arguments)
+    public static function execute(string $chainName, mixed ...$arguments): void
     {
-        // get chain name
-        $chainName = array_shift($arguments);
-
         // process CEC
         $cecIterator = cApiCecRegistry::getInstance()->getIterator($chainName);
         if ($cecIterator->count() > 0) {
@@ -152,7 +142,7 @@ class cApiCecHook
         }
 
         // reset properties to defaults
-        self::_reset();
+        self::reset();
     }
 
     /**
@@ -160,22 +150,19 @@ class cApiCecHook
      * Gets the desired CEC iterator and executes each registered chain function. You can pass as many
      * parameters as you want. NOTE: the first param is interpreted as $chainName.
      * NOTE: There is no restriction for number of passed parameter.
-     * NOTE: If no chain function is registered, $_defaultReturnValue will be returned.
+     * NOTE: If no chain function is registered, $defaultReturnValue will be returned.
      *
      * @param string $chainName Name of chain
      * @param mixed ...$arguments Additional arguments passed to the chain function
      * @return mixed Parameter changed/processed by chain functions.
      */
-    public static function executeAndReturn(...$arguments)
+    public static function executeAndReturn(string $chainName, mixed ...$arguments): mixed
     {
-        // get chain name
-        $chainName = array_shift($arguments);
-
         // position of return value in arguments list
-        $pos = self::$_returnArgumentPos - 1;
+        $pos = self::$returnArgumentPos - 1;
 
         // default return value
-        $return = self::$_defaultReturnValue;
+        $return = self::$defaultReturnValue;
 
         // process CEC
         $cecIterator = cApiCecRegistry::getInstance()->getIterator($chainName);
@@ -196,7 +183,7 @@ class cApiCecHook
         }
 
         // reset properties to defaults
-        self::_reset();
+        self::reset();
 
         return $return;
     }
@@ -208,20 +195,17 @@ class cApiCecHook
      * break condition doesn't occur.
      * NOTE: the first param is interpreted as $chainName.
      * NOTE: There is no restriction for number of passed parameter.
-     * NOTE: If no chain function is registered, $_defaultReturnValue will be returned.
+     * NOTE: If no chain function is registered, $defaultReturnValue will be returned.
      *
      * @param string $chainName Name of chain
      * @param mixed ...$arguments Additional arguments passed to the chain function
      * @return mixed The break condition or its default value
      */
-    public static function executeWhileBreakCondition(...$arguments)
+    public static function executeWhileBreakCondition(string $chainName, mixed ...$arguments): mixed
     {
-        // get chain name
-        $chainName = array_shift($arguments);
-
         // break condition and default return value
-        $breakCondition = self::$_breakCondition;
-        $return = self::$_defaultReturnValue;
+        $breakCondition = self::$breakCondition;
+        $return = self::$defaultReturnValue;
 
         // process CEC
         $cecIterator = cApiCecRegistry::getInstance()->getIterator($chainName);
@@ -233,14 +217,14 @@ class cApiCecHook
                 $return = $chainEntry->execute();
                 // process return value
                 if (isset($return) && $return === $breakCondition) {
-                    self::_reset();
+                    self::reset();
                     return $return;
                 }
             }
         }
 
         // reset properties to defaults
-        self::_reset();
+        self::reset();
 
         return $return;
     }
@@ -248,11 +232,11 @@ class cApiCecHook
     /**
      * Resets some properties to defaults
      */
-    private static function _reset()
+    private static function reset(): void
     {
-        self::$_breakCondition = NULL;
-        self::$_defaultReturnValue = NULL;
-        self::$_returnArgumentPos = 1;
+        self::$breakCondition = null;
+        self::$defaultReturnValue = null;
+        self::$returnArgumentPos = 1;
     }
 
     /**
@@ -262,7 +246,7 @@ class cApiCecHook
      * @param string $msg Additional message
      * @throws cInvalidArgumentException
      */
-    private static function _debug($var, string $msg = '')
+    private static function debug(mixed $var, string $msg = ''): void
     {
         $content = (!empty($msg)) ? $msg . ': ' : '';
         if (is_object($var) || is_array($var)) {
