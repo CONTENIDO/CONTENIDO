@@ -478,9 +478,10 @@ class cPasswordRequest
     {
         // Check if there is a correct last request date
         $datePattern = '/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/';
-        if (!empty($lastPwRequest) && preg_match($datePattern, $lastPwRequest, $aMatches)) {
+        if (!empty($lastPwRequest) && preg_match($datePattern, $lastPwRequest, $matches)) {
+            $matches = array_map('intval', $matches);
             $lastRequest = mktime(
-                $aMatches[4], $aMatches[5], $aMatches[6], $aMatches[2], $aMatches[3], $aMatches[1]
+                $matches[4], $matches[5], $matches[6], $matches[2], $matches[3], $matches[1]
             );
 
             // Is the last request older than the time-limit?
