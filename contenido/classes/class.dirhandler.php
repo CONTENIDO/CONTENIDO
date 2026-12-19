@@ -227,30 +227,25 @@ class cDirHandler
         }
 
         $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($dirname),
+            new RecursiveDirectoryIterator($dirname, FilesystemIterator::SKIP_DOTS),
             RecursiveIteratorIterator::SELF_FIRST
         );
+
         foreach ($iterator as $item) {
-            // workaround for RecursiveDirectoryIterator::SKIP_DOTS, this was
-            // not available in PHP 5.2
-            if ($item->getFilename() == '.' || $item->getFilename() == '..') {
-                continue;
-            }
+            /** @var RecursiveDirectoryIterator $currentIterator */
+            $currentIterator = $iterator->getSubIterator();
+            $target = $destination . DIRECTORY_SEPARATOR . $currentIterator->getSubPathName();
 
             if ($item->isDir()) {
-                if (!mkdir($destination . DIRECTORY_SEPARATOR . $iterator->getSubPathName())) {
+                if (!mkdir($target)) {
                     return false;
                 }
-                if (!self::chmod($destination . DIRECTORY_SEPARATOR . $iterator->getSubPathName(), $mode)) {
-                    return false;
-                }
-            } else {
-                if (!copy($item, $destination . DIRECTORY_SEPARATOR . $iterator->getSubPathName())) {
-                    return false;
-                }
-                if (!self::chmod($destination . DIRECTORY_SEPARATOR . $iterator->getSubPathName(), $mode)) {
-                    return false;
-                }
+            } elseif (!copy($item->getPathname(), $target)) {
+                return false;
+            }
+
+            if (!self::chmod($target, $mode)) {
+                return false;
             }
         }
 
