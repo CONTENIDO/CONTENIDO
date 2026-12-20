@@ -191,7 +191,13 @@ if ($sFileName != '' && !empty($aFileInfo['idsfi']) && ($requestAction !== 'hist
 
     // Render and handle history area
     $bInUse = $bInUse ?? false;
-    $oCodeMirrorOutput = new CodeMirror('IdLaycode', 'css', cString::getPartOfString(cString::toLowerCase($belang), 0, 2), true, $cfg, !$bInUse);
+    $oCodeMirrorOutput = new CodeMirror(
+        'IdLaycode',
+        'css',
+        cRegistry::getBackendLanguageCode(),
+        true,
+        !$bInUse
+    );
     if ($readOnly) {
         $oCodeMirrorOutput->setProperty('readOnly', 'true');
     }

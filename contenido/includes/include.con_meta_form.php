@@ -194,11 +194,11 @@ if ($art->getField('created')) {
 }
 
 // Assign head values to page
-$lang_short = cString::getPartOfString(cString::toLowerCase($belang), 0, 2);
+$languageCode = cRegistry::getBackendLanguageCode();
 $langscripts = '';
-if ($lang_short != 'en') {
-    $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $lang_short . '.js')) . "\n"
-        . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $lang_short . '.js'));
+if ($languageCode !== 'en') {
+    $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $languageCode . '.js')) . "\n"
+        . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $languageCode . '.js'));
 }
 $tpl->set('s', 'CAL_LANG', $langscripts);
 $tpl->set('s', 'DISPLAY_MENU', 1);

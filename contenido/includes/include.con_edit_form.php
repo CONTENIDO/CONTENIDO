@@ -1422,9 +1422,9 @@ if (
         $page->set('s', 'BUTTONIMAGE', 'but_ok.gif');
     }
 
-    if (($lang_short = cString::getPartOfString(cString::toLowerCase($belang), 0, 2)) !== 'en') {
-        $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $lang_short . '.js')) . "\n"
-            . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $lang_short . '.js'));
+    if (($languageCode = cRegistry::getBackendLanguageCode()) !== 'en') {
+        $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $languageCode . '.js')) . "\n"
+            . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $languageCode . '.js'));
         $page->set('s', 'CAL_LANG', $langscripts);
     } else {
         $page->set('s', 'CAL_LANG', '');

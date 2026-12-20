@@ -49,9 +49,9 @@ $page->addScript('jquery/plugins/timepicker.js');
 $page->addScript('include.upl_edit.js');
 
 //get language js files
-if (($lang_short = cString::getPartOfString(cString::toLowerCase($belang), 0, 2)) !== 'en') {
-    $page->addScript('jquery/plugins/timepicker-' . $lang_short . '.js');
-    $page->addScript('jquery/plugins/datepicker-' . $lang_short . '.js');
+if (($languageCode = cRegistry::getBackendLanguageCode()) !== 'en') {
+    $page->addScript('jquery/plugins/timepicker-' . $languageCode . '.js');
+    $page->addScript('jquery/plugins/datepicker-' . $languageCode . '.js');
 }
 
 $form = new cGuiTableForm('properties');

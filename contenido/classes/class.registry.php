@@ -161,11 +161,21 @@ class cRegistry
     }
 
     /**
-     * Returns the CONTENIDO backend language stored in the global variable "belang".
+     * Returns the CONTENIDO backend language stored in the global variable "belang" (e.g. 'de_DE', 'en_US', etc.).
      */
     public static function getBackendLanguage(): string
     {
         return (string) self::_fetchGlobalVariable('belang');
+    }
+
+    /**
+     * Returns the two-letter language code (e.g. 'de', 'en', etc.) of the CONTENIDO backend language.
+     * @since CONTENIDO 4.10.2
+     */
+    public static function getBackendLanguageCode(): string
+    {
+        // NOTE: No need to use the `cString` functions here, the backend language string contains ASCII characters
+        return substr(strtolower(self::getBackendLanguage()), 0, 2);
     }
 
     /**

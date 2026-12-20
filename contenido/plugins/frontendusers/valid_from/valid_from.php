@@ -27,14 +27,13 @@ function frontendusers_valid_from_display()
 {
     global $feuser;
 
-    $belang = cRegistry::getBackendLanguage();
     $cfg = cRegistry::getConfig();
 
     $langScripts = '';
 
-    if (($langShort = cString::getPartOfString(cString::toLowerCase($belang), 0, 2)) != 'en') {
-        $langScripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $langShort . '.js')) . "\n"
-            . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $langShort . '.js'));
+    if (($languageCode = cRegistry::getBackendLanguageCode()) !== 'en') {
+        $langScripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $languageCode . '.js')) . "\n"
+            . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $languageCode . '.js'));
     }
 
     $calenderPicPath = cRegistry::getBackendUrl() . $cfg['path']['images'] . 'calendar.gif';

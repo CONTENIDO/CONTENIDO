@@ -611,9 +611,8 @@ class cModuleTemplateHandler extends cModuleHandler
         $oCodeMirror = new CodeMirror(
             'code',
             'html',
-            cString::getPartOfString(cString::toLowerCase($belang), 0, 2),
+            cRegistry::getBackendLanguageCode(),
             true,
-            $this->cfg
         );
         if ($readOnly) {
             $oCodeMirror->setProperty('readOnly', 'true');

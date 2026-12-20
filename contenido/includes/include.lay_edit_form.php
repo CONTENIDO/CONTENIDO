@@ -232,7 +232,12 @@ if ($layout->isLoaded()) {
     $form->add(i18n("Code"), $ta_code);
     $form->add(i18n("Options"), $cb_refresh);
 
-    $oCodeMirror = new CodeMirror('code', 'html', cString::getPartOfString(cString::toLowerCase($belang), 0, 2), true, $cfg);
+    $oCodeMirror = new CodeMirror(
+        'code',
+        'html',
+        cRegistry::getBackendLanguageCode(),
+        true,
+    );
     // disable codemirror editing if readonly is on
     if ($readOnly) {
         $oCodeMirror->setProperty('readOnly', 'true');
