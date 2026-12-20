@@ -292,7 +292,7 @@ class PiModRewrite extends PiModRewriteBase
      * @param string $articleName Websafe name
      * @param ?int $categoryId Category id
      * @param ?int $languageId Language id
-     * @return ?int Recent article id or NULL
+     * @return ?int Recent article id or null
      * @throws cDbException
      */
     public static function getArtIdByWebsafeName(
@@ -336,7 +336,7 @@ class PiModRewrite extends PiModRewriteBase
         if ($record = PiModRewriteDatabaseUtil::queryAndNextRecord($sql)) {
             return cSecurity::toInteger($record['idart']);
         } else {
-            return NULL;
+            return null;
         }
     }
 

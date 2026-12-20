@@ -23,61 +23,37 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 abstract class PiModRewriteControllerAbstract
 {
+    protected PiModRewriteConfigurationService $mrConfigurationService;
 
-    /**
-     * @var PiModRewriteConfigurationService
-     */
-    protected $mrConfigurationService;
+    /** View object, holds all view variables */
+    protected stdClass $view;
 
-    /**
-     * @var stdClass View object, holds all view variables
-     */
-    protected $view;
+    /** Global CONTENIDO $cfg variable */
+    protected array $cfg;
 
-    /**
-     * @var array Global CONTENIDO $cfg variable
-     */
-    protected $cfg;
+    /** Global CONTENIDO $client variable (client id) */
+    protected int $clientId;
 
-    /**
-     * @var int Global CONTENIDO $client variable (client id)
-     */
-    protected $clientId;
+    /** Global CONTENIDO $area variable (area name/id) */
+    protected string|int $area;
 
-    /**
-     * @var int|string Global CONTENIDO $area variable (area name/id)
-     */
-    protected $area;
+    /** Global CONTENIDO $action variable (send by request) */
+    protected string $action;
 
-    /**
-     * @var string Global CONTENIDO $action variable (send by request)
-     */
-    protected $action;
+    /** Global CONTENIDO $frame variable (current frame in backend) */
+    protected string|int $frame;
 
-    /**
-     * @var int Global CONTENIDO $frame variable (current frame in backend)
-     */
-    protected $frame;
+    /** Global CONTENIDO $contenido variable (session id) */
+    protected string $contenido;
 
-    /**
-     * @var string Global CONTENIDO $contenido variable (session id)
-     */
-    protected $contenido;
+    /** Plugin name */
+    protected string $pluginName;
 
-    /**
-     * @var string Plugin name
-     */
-    protected $pluginName;
+    /** Template file or template string to render */
+    protected ?string $template = null;
 
-    /**
-     * @var ?string Template file or template string to render
-     */
-    protected $template = NULL;
-
-    /**
-     * @var array Additional properties list
-     */
-    protected $properties = [];
+    /** Additional properties list */
+    protected array $properties = [];
 
     /**
      * Sets some properties by assigning global variables to them.
@@ -91,7 +67,7 @@ abstract class PiModRewriteControllerAbstract
         $this->frame = cRegistry::getFrame();
         $this->clientId = cRegistry::getClientId();
         $this->contenido = cRegistry::getBackendSessionId();
-        $this->pluginName = $this->cfg['pi_mod_rewrite']['pluginName'];
+        $this->pluginName = (string) $this->cfg['pi_mod_rewrite']['pluginName'];
         $this->mrConfigurationService = PiModRewriteConfigurationService::getInstance();
         $sess = cRegistry::getSession();
 
@@ -115,9 +91,11 @@ abstract class PiModRewriteControllerAbstract
     /**
      * View property setter.
      */
-    public function setView(?stdClass $view)
+    public function setView(stdClass $view): static
     {
         $this->view = $view;
+
+        return $this;
     }
 
     /**
@@ -130,21 +108,18 @@ abstract class PiModRewriteControllerAbstract
 
     /**
      * Property setter.
-     *
-     * @param mixed $value
      */
-    public function setProperty(string $key, $value)
+    public function setProperty(string $key, mixed $value): static
     {
         $this->properties[$key] = $value;
+
+        return $this;
     }
 
     /**
      * Property getter.
-     *
-     * @param mixed $default
-     * @return mixed
      */
-    public function getProperty(string $key, $default = NULL)
+    public function getProperty(string $key, mixed $default = null): mixed
     {
         return $this->properties[$key] ?? $default;
     }
@@ -154,9 +129,11 @@ abstract class PiModRewriteControllerAbstract
      *
      * @param string $template Either the full path and name of the template file or a template string.
      */
-    public function setTemplate(string $template)
+    public function setTemplate(string $template): static
     {
         $this->template = $template;
+
+        return $this;
     }
 
     /**
@@ -174,13 +151,13 @@ abstract class PiModRewriteControllerAbstract
      *                If not passed, the previous set template will be used.
      * @throws cException if no template is set
      */
-    public function render(?string $template = NULL)
+    public function render(?string $template = null): void
     {
-        if ($template == NULL) {
+        if ($template === null) {
             $template = $this->getTemplate();
         }
 
-        if ($template == NULL) {
+        if ($template === null) {
             throw new cException('Missing template to render.');
         }
 
@@ -194,7 +171,7 @@ abstract class PiModRewriteControllerAbstract
     /**
      * @see PiModRewriteRequestUtil::getRequestParam()
      */
-    protected function getRequestParam(string $key, $default = NULL)
+    protected function getRequestParam(string $key, mixed $default = null): mixed
     {
         return PiModRewriteRequestUtil::getRequestParam($key, $default);
     }

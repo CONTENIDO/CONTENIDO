@@ -26,7 +26,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 abstract class PiModRewriteBase
 {
-
     /**
      * Returns enabled state of mod rewrite plugin
      */
@@ -38,7 +37,7 @@ abstract class PiModRewriteBase
     /**
      * Sets the enabled state of the mod rewrite plugin
      */
-    public static function setEnabled(bool $enabled)
+    public static function setEnabled(bool $enabled): void
     {
         self::setConfig('use', $enabled);
     }
@@ -51,7 +50,7 @@ abstract class PiModRewriteBase
      * @return mixed Desired value mr configuration, either the full configuration
      *      or one of the desired subpart
      */
-    public static function getConfig(?string $key = null, $default = null)
+    public static function getConfig(?string $key = null, mixed $default = null): mixed
     {
         $cfg = cRegistry::getConfig();
         if ($key === null) {
@@ -69,7 +68,7 @@ abstract class PiModRewriteBase
      * @param string $key Name of the configuration key
      * @param mixed $value The value to set
      */
-    public static function setConfig(string $key, $value)
+    public static function setConfig(string $key, mixed $value): void
     {
         // Use global here, we update the variable!
         global $cfg;

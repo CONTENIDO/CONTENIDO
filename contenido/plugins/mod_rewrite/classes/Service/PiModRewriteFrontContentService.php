@@ -38,60 +38,37 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
     public const ERROR_POST_VALIDATION = 5;
     public const FRONT_CONTENT = 'front_content.php';
 
-    /**
-     * @var PiModRewriteConfigurationService
-     */
-    private $mrConfigurationService;
+    private PiModRewriteConfigurationService $mrConfigurationService;
 
-    /**
-     * @var array Extracted request uri path parts by path separator '/'
-     */
-    private $urlComponents = [];
+    /** Extracted request uri path parts by path separator '/' */
+    private array $urlComponents = [];
 
-    /**
-     * @var string Extracted article name from request uri
-     */
-    private $articleName = '';
+    /** Extracted article name from request uri */
+    private string $articleName = '';
 
-    /**
-     * @var string The remaining path for path resolver (see $GLOBALS['path'])
-     */
-    private $path = '';
+    /** The remaining path for path resolver (see $GLOBALS['path']) */
+    private string $path = '';
 
-    /**
-     * @var string Incoming URL
-     */
-    private $incomingUrl;
+    /** Incoming URL */
+    private string $incomingUrl;
 
-    /**
-     * @var string Resolved URL
-     */
-    private $resolvedUrl = '';
+    /** Resolved URL */
+    private string $resolvedUrl = '';
 
-    /**
-     * @var ?int Client id used by this class
-     */
-    private $mrClientId;
+    /** Client id used by this class */
+    private ?int $mrClientId = null;
 
-    /**
-     * @var ?int Language id used by this class
-     */
-    private $mrLanguageId;
+    /** Language id used by this class */
+    private ?int $mrLanguageId = null;
 
-    /**
-     * @var bool Flag about occurred errors
-     */
-    private $isError = false;
+    /** Flag about occurred errors */
+    private bool $isError = false;
 
-    /**
-     * @var int One of ERROR_* constants or 0
-     */
-    private $error = 0;
+    /** One of ERROR_* constants or 0 */
+    private int $error = 0;
 
-    /**
-     * @var bool Flag about found routing definition
-     */
-    private $isRoutingFound = false;
+    /** Flag about found routing definition */
+    private bool $isRoutingFound = false;
 
     /**
      * @param string $incomingUrl Incoming URL via request, e.g. `$_SERVER['REQUEST_URI']`.
@@ -226,7 +203,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function execute()
+    public function execute(): void
     {
         if (!parent::isEnabled()) {
             return;
@@ -261,7 +238,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
      *      the URL if a routing definition was found.
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    private function extractRequestUri(bool $secondCall = false)
+    private function extractRequestUri(bool $secondCall = false): void
     {
         $clientId = cRegistry::getClientId();
 
@@ -309,16 +286,15 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
 
                         // add query parameter to superglobal _GET
                         if (isset($urlComponents['query'])) {
-                            $vars = NULL;
                             parse_str($urlComponents['query'], $vars);
                             $_GET = array_merge($_GET, $vars);
                         }
 
                         $this->urlComponents = [];
                     }
-                } else {
-                    return;
                 }
+
+                return;
             }
 
             $pathParts = array_filter(explode('/', $urlComponents['path']));
@@ -358,7 +334,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
      * Tries to initialize the client id.
      * This is required to load the proper plugin configuration for the current client.
      */
-    private function initializeClientId()
+    private function initializeClientId(): void
     {
         // Use global here, the variable will be updated!
         global $client;
@@ -382,7 +358,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
     /**
      * Tries to initialize the language id.
      */
-    private function initializeLanguageId()
+    private function initializeLanguageId(): void
     {
         // Use global here, the variable will be updated!
         global $lang;
@@ -408,7 +384,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
      *
      * @throws cDbException
      */
-    private function detectClientId()
+    private function detectClientId(): void
     {
         // Use global here, the variables will be updated!
         global $client;
@@ -445,7 +421,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
      *
      * @throws cDbException
      */
-    private function detectLanguageId()
+    private function detectLanguageId(): void
     {
         // NOTE: Use global here
         global $lang;
@@ -484,7 +460,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
      *
      * @throws cException
      */
-    private function detectPathResolverSetting()
+    private function detectPathResolverSetting(): void
     {
         // NOTE: Use globals here!
         global $lang, $idcat;
@@ -517,7 +493,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
         if ($idcat == 0) {
             // category couldn't resolve
             $this->setError(self::ERROR_CATEGORY);
-            $idcat = NULL;
+            $idcat = null;
         } else {
             // unset $this->path if $idcat could set, otherwise it would be resolved again.
             $this->path = '';
@@ -532,7 +508,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
      *
      * @throws cDbException|cInvalidArgumentException
      */
-    private function initializeArticleId()
+    private function initializeArticleId(): void
     {
         // NOTE: Use globals here!
         global $idcat, $idart;
@@ -543,8 +519,8 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
             return;
         }
 
-        $actCategoryId = cSecurity::toInteger($idcat ?? 0) > 0 ? cSecurity::toInteger($idcat) : NULL;
-        $actArticleId = cSecurity::toInteger($idart ?? 0) > 0 ? cSecurity::toInteger($idart) : NULL;
+        $actCategoryId = cSecurity::toInteger($idcat ?? 0) > 0 ? cSecurity::toInteger($idcat) : null;
+        $actArticleId = cSecurity::toInteger($idart ?? 0) > 0 ? cSecurity::toInteger($idart) : null;
         $detectedIdart = 0;
         $defaultStartArtName = parent::getConfig('default_startart_name');
         $currArtName = $this->articleName;
@@ -603,7 +579,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
      *
      * @throws cDbException|cInvalidArgumentException|cException
      */
-    private function postValidation()
+    private function postValidation(): void
     {
         // NOTE: Use globals here!
         global $idcat, $idart;
@@ -615,8 +591,8 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
         if (parent::getConfig('startfromroot') == 1 && parent::getConfig('prevent_duplicated_content') == 1) {
             // prevention of duplicated content if '/firstcat/' is directly requested!
 
-            $idcat = cSecurity::toInteger($idcat ?? 0) > 0 ? cSecurity::toInteger($idcat) : NULL;
-            $idart = cSecurity::toInteger($idart ?? 0) > 0 ? cSecurity::toInteger($idart) : NULL;
+            $idcat = cSecurity::toInteger($idcat ?? 0) > 0 ? cSecurity::toInteger($idcat) : null;
+            $idart = cSecurity::toInteger($idart ?? 0) > 0 ? cSecurity::toInteger($idart) : null;
 
             // compose new parameter
             $params = [];
@@ -646,7 +622,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
             // now the new generated uri should be identical with the request uri
             if ($incomingUrl !== $url) {
                 $this->setError(self::ERROR_POST_VALIDATION);
-                $idcat = NULL;
+                $idcat = null;
             }
         }
     }
@@ -656,7 +632,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
      *
      * @return array|bool  Parsed url of `false` on fail, see PHP function `parse_url()`.
      */
-    private function parseUrl(string $url)
+    private function parseUrl(string $url): bool|array
     {
         $this->resolvedUrl = $url;
         $url = PiModRewriteUrlUtil::getInstance()->toContenidoUrl($url);
@@ -683,7 +659,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
     /**
      * Sets error code and error flag (everything greater than 0 is an error)
      */
-    private function setError(int $errCode)
+    private function setError(int $errCode): void
     {
         $this->error = $errCode;
         $this->isError = $errCode > 0;

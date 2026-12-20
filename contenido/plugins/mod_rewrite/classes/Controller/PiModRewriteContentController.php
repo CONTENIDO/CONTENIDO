@@ -23,7 +23,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PiModRewriteContentController extends PiModRewriteControllerAbstract
 {
-
     /**
      * Index action
      */
@@ -37,7 +36,7 @@ class PiModRewriteContentController extends PiModRewriteControllerAbstract
      *
      * @throws cInvalidArgumentException|cException
      */
-    public function saveAction()
+    public function saveAction(): void
     {
         $bDebug = $this->getProperty('bDebug');
         $aSeparator = $this->getProperty('aSeparator');
