@@ -327,6 +327,8 @@ class cAutoload
      */
     private static function loadFile(string $filePathName): void
     {
-        require $filePathName;
+        // Use require_once because class_exists() may autoload another symbol mapped to this same file.
+        // Using require could execute the file recursively and cause a "Cannot redeclare class" error.
+        require_once $filePathName;
     }
 }
