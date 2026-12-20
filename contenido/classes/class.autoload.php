@@ -36,7 +36,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cAutoload
 {
-
     /**
      * @var string Identifier for error if a class file could not be found.
      */
@@ -63,14 +62,16 @@ class cAutoload
     private static bool $isInitialized = false;
 
     /**
-     * Array to store loaded classnames and the paths to the class files.
+     * Array keep tracks of loaded classnames and the paths to the class files.
+     * Note, if a class file contains multiple symbols, e.g. `cApiArticleCollection` and `cApiArticle`,
+     * then only the first required symbol will land in the array.
      * <pre>
-     * $loadedClasses['classname'] = '/path/to/the/class.php';
+     * $loadedClassFiles['classname'] = '/path/to/the/class.php';
      * </pre>
      *
      * @var array<string, string>
      */
-    private static array $loadedClasses = [];
+    private static array $loadedClassFiles = [];
 
     /**
      * Array to store invalid classnames and the paths to the class files.
@@ -100,13 +101,10 @@ class cAutoload
             return;
         }
 
-        self::$isInitialized = true;
         self::$conRootPath = str_replace(
-                '\\', '/',
-                realpath($cfg['path']['contenido'] . '/../')
-            ) . '/';
-
-        spl_autoload_register([__CLASS__, 'autoload']);
+            '\\', '/',
+            realpath($cfg['path']['contenido'] . '/../')
+        ) . '/';
 
         // load n' store autoloader class map file
         $file = $cfg['path']['contenido_config'] . 'config.autoloader.php';
@@ -120,6 +118,10 @@ class cAutoload
         if (is_file($file)) {
             self::addClassmapConfigFile($file);
         }
+
+        spl_autoload_register([__CLASS__, 'autoload']);
+
+        self::$isInitialized = true;
     }
 
     /**
@@ -197,21 +199,19 @@ class cAutoload
             );
         }
 
-        if (isset(self::$loadedClasses[$className])) {
+        if (isset(self::$loadedClassFiles[$className])) {
             return;
         }
 
         $file = self::getContenidoClassFile($className);
-        if (is_null($file)) {
+        if (!$file) {
             return;
         }
 
-        if ($file) {
-            // load class file from a class map
-            self::loadFile($file);
-        }
+        // load class file from a class map
+        self::loadFile($file);
 
-        self::$loadedClasses[$className] = str_replace(self::$conRootPath, '', $file);
+        self::$loadedClassFiles[$className] = str_replace(self::$conRootPath, '', $file);
     }
 
     /**
@@ -224,20 +224,40 @@ class cAutoload
      */
     public static function isAutoloadable(string $file): bool
     {
+        $normalizePath = static function (string $path): string {
+            $path = str_replace('\\', '/', $path);
+            $path = preg_replace('#/+#', '/', $path) ?? $path;
+
+            return trim($path, '/');
+        };
+
+        $file = $normalizePath($file);
+
         foreach (self::$includeFiles as $includeFile) {
-            if (cString::findFirstPos($includeFile, $file) !== false) {
+            $includeFile = $normalizePath($includeFile);
+            if ($includeFile === $file || str_ends_with($includeFile, '/' . $file)) {
                 return true;
             }
         }
+
         return false;
     }
 
     /**
-     * Returns the loaded classes.
+     * @deprecated [2026-12-20] - CONTENIDO 4.11.0-alpha - Use {@see cAutoload::getLoadedClassFiles()} instead.
      */
     public static function getLoadedClasses(): array
     {
-        return self::$loadedClasses;
+        return self::getLoadedClassFiles();
+    }
+
+    /**
+     * Returns the loaded classes.
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function getLoadedClassFiles(): array
+    {
+        return self::$loadedClassFiles;
     }
 
     /**
@@ -265,28 +285,26 @@ class cAutoload
     /**
      * Validates the given classname and filename.
      *
-     * @param string $classname
-     * @param string $filename
      * @return ?string String if validation was successful, otherwise null
      */
     private static function validateClassAndFile(string $classname, string $filename): ?string
     {
-        if (class_exists($classname)) {
+        if (class_exists($classname, false)) {
             self::$errors[] = [
                 'class' => $classname,
                 'file' => str_replace(self::$conRootPath, '', $filename),
                 'error' => self::ERROR_CLASS_EXISTS
             ];
-            return NULL;
+            return null;
         } elseif (!empty($filename) && !is_file($filename)) {
             self::$errors[] = [
                 'class' => $classname,
                 'file' => str_replace(self::$conRootPath, '', $filename),
                 'error' => self::ERROR_FILE_NOT_FOUND
             ];
-            return NULL;
+            return null;
         } else {
-            return $filename;
+            return empty($filename) ? null : $filename;
         }
     }
 
@@ -311,5 +329,4 @@ class cAutoload
     {
         require $filePathName;
     }
-
 }
