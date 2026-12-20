@@ -823,7 +823,7 @@ foreach ($treeItemObjects as $key => $value) {
 
         // Button: Move up
         if ($perm->hasAreaActionOrItemPermission($tmp_area, 'str_moveupcat', $value->getId())) {
-            $rand = rand();
+            $rand = cRandomizer::nextInt();
             if ($value->getCustom('parentid') == 0 && $value->getCustom('preid') == 0) {
                 $button = '<img class="con_img_button_off" src="' . $cfg['path']['images'] . 'folder_moveup_inact.gif" title="' . $lngCategoryAtTheTopMsg . '">';
             } else {
@@ -841,7 +841,7 @@ foreach ($treeItemObjects as $key => $value) {
 
         // Button: Move down
         if ($perm->hasAreaActionOrItemPermission($tmp_area, 'str_movedowncat', $value->getId())) {
-            $rand = rand();
+            $rand = cRandomizer::nextInt();
             if ($value->getCustom('postid') == 0) {
                 $button = '<img src="' . $cfg['path']['images'] . 'folder_movedown_inact.gif" title="' . $lngCategoryAtTheBottomMsg . '">';
             } else {

@@ -270,7 +270,7 @@ if (!class_exists('NewsletterJobCollection')) {
 
                 if (($frontenduser = $oFrontendUsers->next()) !== false) {
                     $frontenduser->set('active', 1);
-                    $sPassword = cString::getPartOfString(md5(rand()), 0, 8); // Generating
+                    $sPassword = cRandomizer::getBytes(8); // Generating
                     // password
                     $frontenduser->set('password', $sPassword);
                     $frontenduser->store();

@@ -362,6 +362,7 @@ $rootTreeItem->getExpandedList($uplDbfsExpandedList);
 
 $currentuser->setUserProperty('system', 'upl_dbfs_expandstate', serialize($uplDbfsExpandedList));
 
+/** @var TreeItem[] $objects */
 $objects = [];
 $rootTreeItem->traverse($objects);
 

@@ -552,12 +552,13 @@ if ($oRGroup->isLoaded() && $oRGroup->get('idclient') == $client && $oRGroup->ge
     // If elemperpage is something else than "all", get item count based on
     // filters
     if ($requestOutsiderElemPerPage > 0) {
-        $oOutsiders->flexSelect("", "", $sSQL, "");
+        $oOutsiders->flexSelect("", "", $sSQL);
         // Getting item count without limit (for page function) - better idea anyone (performance)?
         $iOutsiders = $oOutsiders->count();
 
         $sSQLLimit = " LIMIT " . $requestOutsiderElemPerPage * ($requestOutsiderPage - 1) . ", " . $requestOutsiderElemPerPage;
     } else {
+        $iOutsiders = 0;
         $iMembers = 0;
         $sSQLLimit = "";
     }
@@ -570,7 +571,7 @@ if ($oRGroup->isLoaded() && $oRGroup->get('idclient') == $client && $oRGroup->ge
     }
 
     $sSQL .= $sSQLSort . $sSQLLimit;
-    $oOutsiders->flexSelect("", "", $sSQL, "");
+    $oOutsiders->flexSelect("", "", $sSQL);
 
     $aItems = [];
     while ($oRecipient = $oOutsiders->next()) {

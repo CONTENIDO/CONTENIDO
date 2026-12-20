@@ -167,7 +167,7 @@ class cHttpRequestSocket extends cHttpRequest
      */
     protected function preparePostRequest()
     {
-        $this->boundary = md5(time()) . md5(time() * rand());
+        $this->boundary = cRandomizer::getBytes(64);
         $this->headers['Content-Type'] = 'multipart/form-data; boundary=' . $this->boundary;
         $this->boundary = '--' . $this->boundary;
 

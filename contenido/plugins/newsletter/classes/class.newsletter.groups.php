@@ -55,7 +55,7 @@ class NewsletterRecipientGroupCollection extends ItemCollection
      * @param string $groupName The group name
      * @param int $defaultGroup Specifies, if group is default group (optional)
      * @return NewsletterRecipientGroup
-     * @throws cException
+     * @throws cException|\Random\RandomException
      */
     public function create($groupName, $defaultGroup = 0)
     {
@@ -73,7 +73,7 @@ class NewsletterRecipientGroupCollection extends ItemCollection
 
         if ($this->next()) {
             // Groupname exists, append random hash
-            $groupName = $groupName . md5(rand());
+            $groupName .= cRandomizer::getBytes();
         }
 
         $item = $this->createNewItem();

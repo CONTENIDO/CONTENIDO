@@ -19,35 +19,37 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 abstract class SolrSearcherAbstract
 {
+    /**
+     * Term to be searched for.
+     */
+    protected string $searchTerm = '';
 
     /**
-     * @var string Term to be searched for.
+     * Number of search result page to be displayed. This value is one-based!
      */
-    protected $searchTerm = '';
+    protected int $page = 1;
 
-    /**
-     * @var int Number of search result page to be displayed. This value is one-based!
-     */
-    protected $page = 1;
+    protected int $itemsPerPage = 10;
 
-    /**
-     * @var int
-     */
-    protected $itemsPerPage = 10;
-
-    public function setSearchTerm(string $searchTerm)
+    public function setSearchTerm(string $searchTerm): static
     {
         $this->searchTerm = $searchTerm;
+
+        return $this;
     }
 
-    public function setPage(int $page)
+    public function setPage(int $page): static
     {
         $this->page = $page;
+
+        return $this;
     }
 
-    public function setItemsPerPage(int $itemsPerPage)
+    public function setItemsPerPage(int $itemsPerPage): static
     {
         $this->itemsPerPage = $itemsPerPage;
+
+        return $this;
     }
 
     abstract public function getSearchResults(): ?SolrObject;

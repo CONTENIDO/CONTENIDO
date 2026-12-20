@@ -67,6 +67,7 @@ if ($oNewsletter->isLoaded() && $oNewsletter->get('idclient') == $client && $oNe
         $sMessage = cSecurity::unescapeDB($requestTxtMessage);
         $oNewsletter->set('message', $sMessage);
 
+        $iIDArt = null;
         if ($oNewsletter->get('template_idart') != $requestSelTemplate) {
             if ($oNewsletter->get('idart') > 0) {
                 // Template has been changed: Delete old article

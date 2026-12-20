@@ -161,7 +161,7 @@ class cGuiTableForm
 
     /**
      * @param string $name
-     * @param string $value
+     * @param string|int $value
      */
     public function setVar($name, $value)
     {
@@ -311,7 +311,7 @@ class cGuiTableForm
      * @param string $id
      * @param string $image
      * @param string $description [optional]
-     * @param bool $accesskey [optional]
+     * @param string|bool $accesskey [optional]
      * @param bool $action [optional]
      * @param bool $disabled [optional]
      */

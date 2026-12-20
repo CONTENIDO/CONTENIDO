@@ -307,10 +307,10 @@ $oPage->addScript('setPager.js');
 
 $sRefreshPager = <<<JS
 <script type="text/javascript">
-var sNavigation = '{$sPagerContent}';
+var sNavigation = '$sPagerContent';
 // Activate time to refresh pager folding row in left top
 var oTimer = window.setInterval(function() {
-    fncSetPager('{$sPagerId}', '{$requestPage}');
+    fncSetPager('$sPagerId', '$requestPage');
 }, 200);
 </script>
 JS;

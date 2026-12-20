@@ -59,7 +59,7 @@ class NewsletterRecipientCollection extends ItemCollection
      * @param string $joinId Specifies additional recipient group ids to join (optional, e.g. 47,12,...)
      * @param int $newsType Specifies the message type for the recipient (0 = text, 1 = html)
      * @return NewsletterRecipient
-     * @throws cDbException|cException|cInvalidArgumentException
+     * @throws cDbException|cException|cInvalidArgumentException|\Random\RandomException
      */
     public function create($email, $name = '', $confirmed = 0, $joinId = '', $newsType = 0)
     {
@@ -77,7 +77,7 @@ class NewsletterRecipientCollection extends ItemCollection
         if ($this->next()) {
             // 0: Deactivate 'confirmed'
             return $this->create(
-                $email . '_' . cString::getPartOfString(md5(rand()), 0, 10),
+                $email . '_' . cRandomizer::getBytes(10),
                 $name,
                 0,
                 $joinId,
@@ -90,7 +90,7 @@ class NewsletterRecipientCollection extends ItemCollection
         $oItem->set('name', $name);
         $oItem->set('email', $email);
         // Generating UID, 30 characters
-        $oItem->set('hash', cString::getPartOfString(md5(rand()), 0, 17) . uniqid());
+        $oItem->set('hash', cRandomizer::getBytes(30));
         $oItem->set('confirmed', $confirmed);
         $oItem->set('news_type', $newsType);
 
@@ -213,7 +213,7 @@ class NewsletterRecipientCollection extends ItemCollection
      * Sets a key for all recipients without key or an old key (len(key) <> 30)
      *
      * @return int Number of updated keys
-     * @throws cDbException|cException
+     * @throws cDbException|cException|\Random\RandomException
      */
     public function updateKeys(): int
     {
@@ -223,7 +223,7 @@ class NewsletterRecipientCollection extends ItemCollection
         $iUpdated = $this->count();
         while ($oItem = $this->next()) {
             // Generating UID, 30 characters
-            $oItem->set('hash', cString::getPartOfString(md5(rand()), 0, 17) . uniqid());
+            $oItem->set('hash', cRandomizer::getBytes(30));
             $oItem->store();
         }
 

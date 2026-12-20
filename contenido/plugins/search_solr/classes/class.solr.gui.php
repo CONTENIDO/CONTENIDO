@@ -37,12 +37,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class SolrRightBottomPage extends cGuiPage
 {
-
-    /**
-     *
-     * @var array
-     */
-    private $clientOptions;
+    private array $clientOptions;
 
     /**
      * @throws SolrClientException|cDbException|cException
@@ -134,7 +129,7 @@ class SolrRightBottomPage extends cGuiPage
      * @param string $action to be executed
      * @throws SolrClientException|cDbException|cException
      */
-    protected function _dispatch(string $action)
+    protected function _dispatch(string $action): void
     {
         $area = cRegistry::getArea();
 
@@ -203,7 +198,7 @@ class SolrRightBottomPage extends cGuiPage
         // build URL
         // @see https://en.wikipedia.org/wiki/Basic_access_authentication
         $pathList = explode('/', $this->clientOptions['path']);
-        $url = 'http://';
+        $url = $this->clientOptions['secure'] ? 'https://' : 'http://';
         $url .= $this->clientOptions['login'] . ':' . $this->clientOptions['password'] . '@';
         $url .= $this->clientOptions['hostname'] . ':' . $this->clientOptions['port'];
         $url .= '/solr/admin/cores?' . http_build_query([

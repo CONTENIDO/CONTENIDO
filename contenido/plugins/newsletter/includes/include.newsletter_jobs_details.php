@@ -356,6 +356,7 @@ if ($action === 'news_job_run' && $perm->have_perm_area_action($area, $action) &
             $sSendToInfo .= "<br>" . $aSendTo[1] . " (" . $aSendTo[2] . ")";
             break;
         default:
+            $sSendToInfo = '';
     }
     unset($aSendTo);
 

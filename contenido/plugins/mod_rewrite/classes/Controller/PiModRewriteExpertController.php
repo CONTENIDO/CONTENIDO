@@ -130,7 +130,7 @@ class PiModRewriteExpertController extends PiModRewriteControllerAbstract
         $this->view->content = cFileHandler::read($source);
 
         header('Content-Type: text/plain');
-        header('Etag: ' . md5(mt_rand()));
+        header(sprintf('Etag: %s', cRandomizer::getBytes()));
         header('Content-Disposition: attachment; filename="' . $type . '.htaccess"');
         $this->render('{CONTENT}');
     }

@@ -14,7 +14,7 @@
 
 // use template to display navigation
 $tpl = cSmartyFrontend::getInstance();
-$tpl->assign('href', cRegistry::getFrontendUrl());
+$tpl->assign('href', cUri::getInstance()->build(['lang' => cRegistry::getLanguageId()]));
 $tpl->display('get.tpl');
 
 ?>

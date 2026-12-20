@@ -21,7 +21,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class SolrIndexer
 {
-
     /**
      * @var bool
      */
@@ -38,14 +37,14 @@ class SolrIndexer
     /**
      * @var SolrClient[]
      */
-    private $solrClients = NULL;
+    private array $solrClients = [];
 
     /**
      * IDs of articles to be updated / added / deleted.
      *
      * @var int[]
      */
-    private $articleIds = [];
+    private array $articleIds;
 
     /**
      * CEC chain function for updating an article in the Solr core (index).
@@ -60,7 +59,7 @@ class SolrIndexer
      *
      * @throws cDbException|cException
      */
-    public static function handleStoringOfArticle(array $newData, array $oldData)
+    public static function handleStoringOfArticle(array $newData, array $oldData): void
     {
         // get IDs of given article language
         if (cRegistry::getArticleLanguageId() == $newData['idartlang']) {
@@ -92,12 +91,12 @@ class SolrIndexer
         }
 
         self::handleStoringOfContentEntry([
-            'idclient' => $clientId,
-            'idlang' => $languageId,
-            'idcat' => $categoryId,
-            'idcatlang' => $categoryLanguageId,
-            'idart' => $articleId ?? 0,
-            'idartlang' => $articleLanguageId ?? 0
+            'idclient' => (int) $clientId,
+            'idlang' => (int) $languageId,
+            'idcat' => (int) $categoryId,
+            'idcatlang' => (int) $categoryLanguageId,
+            'idart' => (int) ($articleId ?? 0),
+            'idartlang' => (int) ($articleLanguageId ?? 0)
         ]);
     }
 
@@ -157,11 +156,9 @@ class SolrIndexer
     }
 
     /**
-     * @param int $clientId
-     * @param int $languageId
      * @throws SolrWarning|cException
      */
-    private function getSolrClient($clientId, $languageId): SolrClient
+    private function getSolrClient(int $clientId, int $languageId): SolrClient
     {
         if (!isset($this->solrClients[$clientId][$languageId])) {
             $opt = Solr::getClientOptions($clientId, $languageId);
@@ -179,13 +176,12 @@ class SolrIndexer
      *
      * @throws cException if Solr add request failed
      */
-    public function addArticles()
+    public function addArticles(): void
     {
         $toAdd = [];
         foreach ($this->articleIds as $articleIds) {
-
             // skip if article should not be indexed
-            if (!$this->isIndexable($articleIds['idartlang'])) {
+            if (!$this->isIndexable((int) $articleIds['idartlang'])) {
                 continue;
             }
 
@@ -197,7 +193,7 @@ class SolrIndexer
             }
 
             // get article content to be indexed
-            $articleContent = $this->getContent($articleIds['idartlang']);
+            $articleContent = $this->getContent((int) $articleIds['idartlang']);
 
             // create input document
             $solrInputDocument = new SolrInputDocument();
@@ -243,8 +239,8 @@ class SolrIndexer
                     if (0 == cString::getStringLength($uploadId)) {
                         continue;
                     }
-                    $image = $this->getImageUrlByUploadId($uploadId);
-                    if (false === $image) {
+                    $image = $this->getImageUrlByUploadId((int) $uploadId);
+                    if (!$image) {
                         //Util::log("skipped \$uploadId: $uploadId");
                         continue;
                     }
@@ -259,7 +255,7 @@ class SolrIndexer
         // add and commit documents and then optimize index
         foreach ($toAdd as $languageId => $data) {
             try {
-                $solrClient = $this->getSolrClient($data['idclient'], $languageId);
+                $solrClient = $this->getSolrClient((int) $data['idclient'], (int) $languageId);
                 if (self::DBG) {
                     error_log('# addArticles #');
                     error_log('idclient: ' . $data['idclient']);
@@ -278,20 +274,16 @@ class SolrIndexer
                 throw new cException('article could not be deleted from index', 0, $e);
             }
         }
-
     }
 
     /**
      * Gets path to upload.
-     *
-     * @param int $uploadId
-     * @return bool|string
      */
-    private function getImageUrlByUploadId($uploadId)
+    private function getImageUrlByUploadId(int $uploadId): ?string
     {
         $upload = new cApiUpload($uploadId);
         if (!$upload->isLoaded()) {
-            return false;
+            return null;
         }
 
         $clientId = $upload->get('idclient');
@@ -308,7 +300,7 @@ class SolrIndexer
      *
      * @throws cException|cInvalidArgumentException
      */
-    public function deleteArticles()
+    public function deleteArticles(): void
     {
         $toDelete = [];
         foreach ($this->articleIds as $articleIds) {
@@ -323,7 +315,7 @@ class SolrIndexer
         }
         foreach ($toDelete as $languageId => $data) {
             try {
-                $solrClient = $this->getSolrClient($data['idclient'], $languageId);
+                $solrClient = $this->getSolrClient((int) $data['idclient'], (int) $languageId);
                 if (self::DBG) {
                     error_log('# deleteArticles #');
                     error_log('idclient: ' . $data['idclient']);
@@ -347,7 +339,7 @@ class SolrIndexer
     /**
      * @throws cException if Solr delete request failed
      */
-    public function updateArticles()
+    public function updateArticles(): void
     {
         // Always delete articles from index, even if article should not be
         // indexed it might have been indexed before
@@ -374,10 +366,15 @@ class SolrIndexer
      *
      * @param int $articleLanguageId of article to be checked
      */
-    private function isIndexable($articleLanguageId): bool
+    private function isIndexable(int $articleLanguageId): bool
     {
-        // What about time managment?
-        $articleLanguage = new cApiArticleLanguage($articleLanguageId);
+        // What about time management?
+        try {
+            $articleLanguage = new cApiArticleLanguage($articleLanguageId);
+        } catch (cDbException|cException $e) {
+            cError($e->getMessage());
+            return false;
+        }
         if (!$articleLanguage->isLoaded()) {
             return false;
         } elseif (1 != $articleLanguage->get('online')) {
@@ -393,7 +390,7 @@ class SolrIndexer
      * @param int $articleLanguageId of article to be read
      * @throws cDbException
      */
-    private function getContent($articleLanguageId): array
+    private function getContent(int $articleLanguageId): array
     {
         // 'CMS_IMG', 'CMS_LINK', 'CMS_LINKTARGET', 'CMS_SWF'
         $cms = "'CMS_HTMLHEAD','CMS_HTML','CMS_TEXT','CMS_IMGDESCR',"
@@ -452,8 +449,10 @@ class SolrIndexer
     /**
      * @throws cException if Solr update request failed
      */
-    private function checkResponse(SolrResponse $solrResponse, string $msg = 'Solr update request failed')
-    {
+    private function checkResponse(
+        SolrResponse $solrResponse,
+        string $msg = 'Solr update request failed'
+    ): void {
         $response = $solrResponse->getResponse();
 
         // SolrResponse::getDigestedResponse — Returns the XML response as
