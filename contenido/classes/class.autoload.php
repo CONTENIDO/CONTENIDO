@@ -48,19 +48,19 @@ class cAutoload
     public const ERROR_CLASS_EXISTS = 'class_exists';
 
     /**
-     * @var ?string CONTENIDO root path. Path to the folder which contains the CONTENIDO installation.
+     * CONTENIDO root path. Path to the folder which contains the CONTENIDO installation.
      */
-    private static $conRootPath = NULL;
+    private static string $conRootPath = '';
 
     /**
-     * @var ?array Array of interface/class names with related files to include
+     * Array of interface/class names with related files to include
      */
-    private static $includeFiles = NULL;
+    private static array $includeFiles = [];
 
     /**
-     * @var ?bool Flag containing initialized status
+     * Flag containing initialized status
      */
-    private static $isInitialized = NULL;
+    private static bool $isInitialized = false;
 
     /**
      * Array to store loaded classnames and the paths to the class files.
@@ -70,7 +70,7 @@ class cAutoload
      *
      * @var array<string, string>
      */
-    private static $loadedClasses = [];
+    private static array $loadedClasses = [];
 
     /**
      * Array to store invalid classnames and the paths to the class files.
@@ -84,7 +84,7 @@ class cAutoload
      *
      * @var array<int, array{class: string, file: string, error: string}>
      */
-    private static $errors = [];
+    private static array $errors = [];
 
     /**
      * Initialization of CONTENIDO autoloader, it is to call at least once.
@@ -94,7 +94,7 @@ class cAutoload
      *
      * @param array $cfg The CONTENIDO cfg array
      */
-    public static function initialize(array $cfg)
+    public static function initialize(array $cfg): void
     {
         if (self::$isInitialized) {
             return;
@@ -110,7 +110,7 @@ class cAutoload
 
         // load n' store autoloader class map file
         $file = $cfg['path']['contenido_config'] . 'config.autoloader.php';
-        $arr = include_once($file);
+        $arr = include_once $file;
         if ($arr) {
             self::addClassmapConfig($arr);
         }
@@ -142,9 +142,9 @@ class cAutoload
      *      ];
      *      </pre>
      */
-    public static function addClassmapConfig(array $config)
+    public static function addClassmapConfig(array $config): void
     {
-        $newConfig = self::_normalizeConfig($config);
+        $newConfig = self::normalizeConfig($config);
         if (!is_array(self::$includeFiles)) {
             self::$includeFiles = [];
         }
@@ -172,10 +172,10 @@ class cAutoload
      *      ];
      *      </pre>
      */
-    public static function addClassmapConfigFile(string $configFile)
+    public static function addClassmapConfigFile(string $configFile): void
     {
         if (is_file($configFile)) {
-            $arr = include_once($configFile);
+            $arr = include_once $configFile;
             if ($arr) {
                 self::addClassmapConfig($arr);
             }
@@ -189,9 +189,9 @@ class cAutoload
      * @param string $className The classname
      * @throws cBadMethodCallException If autoloader wasn't initialized before
      */
-    public static function autoload(string $className)
+    public static function autoload(string $className): void
     {
-        if (self::$isInitialized !== true) {
+        if (!self::$isInitialized) {
             throw new cBadMethodCallException(
                 'Autoloader has to be initialized by calling method initialize()'
             );
@@ -201,14 +201,14 @@ class cAutoload
             return;
         }
 
-        $file = self::_getContenidoClassFile($className);
+        $file = self::getContenidoClassFile($className);
         if (is_null($file)) {
             return;
         }
 
         if ($file) {
             // load class file from a class map
-            self::_loadFile($file);
+            self::loadFile($file);
         }
 
         self::$loadedClasses[$className] = str_replace(self::$conRootPath, '', $file);
@@ -254,12 +254,12 @@ class cAutoload
      * @param string $className
      * @return ?string String if validation was successful, otherwise null
      */
-    private static function _getContenidoClassFile(string $className): ?string
+    private static function getContenidoClassFile(string $className): ?string
     {
         $classNameLower = cString::toLowerCase($className);
         $file = isset(self::$includeFiles[$classNameLower])
             ? self::$conRootPath . self::$includeFiles[$classNameLower] : '';
-        return self::_validateClassAndFile($className, $file);
+        return self::validateClassAndFile($className, $file);
     }
 
     /**
@@ -269,7 +269,7 @@ class cAutoload
      * @param string $filename
      * @return ?string String if validation was successful, otherwise null
      */
-    private static function _validateClassAndFile(string $classname, string $filename): ?string
+    private static function validateClassAndFile(string $classname, string $filename): ?string
     {
         if (class_exists($classname)) {
             self::$errors[] = [
@@ -295,7 +295,7 @@ class cAutoload
      * the keys in lowercase.
      * This prevents errors by trying to load class 'foobar' if the real class name is 'FooBar'.
      */
-    private static function _normalizeConfig(array $config): array
+    private static function normalizeConfig(array $config): array
     {
         $newConfig = [];
         foreach ($config as $name => $file) {
@@ -306,16 +306,10 @@ class cAutoload
 
     /**
      * Loads the desired file by including it
-     *
-     * @param bool $beQuiet Flag to prevent thrown warnings/errors by using the `include_once` expression.
      */
-    private static function _loadFile(string $filePathName, bool $beQuiet = false)
+    private static function loadFile(string $filePathName): void
     {
-        if ($beQuiet) {
-            include_once $filePathName;
-        } else {
-            require_once $filePathName;
-        }
+        require $filePathName;
     }
 
 }
