@@ -23,6 +23,7 @@ if (!defined('CON_FRAMEWORK')) {
  * @var array $cfg
  * @var cSession $sess
  * @var int $changelang
+ * @var int $lang
  * @var int $client
  */
 
@@ -42,10 +43,6 @@ require_once(cRegistry::getBackendPath() . $cfg['path']['includes'] . 'functions
 require_once($cfg['path']['contenido_config'] . 'cfg_actions.inc.php');
 
 $sess->register('belang');
-
-//test
-$sess->register('selectedArticleId');
-//test
 
 // create global CONTENIDO class instances
 $db = cRegistry::getDb();
@@ -67,7 +64,13 @@ if (isset($changeclient) && is_numeric($changeclient)) {
 if (!$sess->isRegistered('client')) {
     $iTmpClient = getEffectiveSetting('backend', 'preferred_idclient', false);
 
-    if ($iTmpClient && ($perm->have_perm_client('admin[' . $iTmpClient . ']') || $perm->have_perm_client('client[' . $iTmpClient . ']'))) {
+    if (
+        $iTmpClient
+        && (
+            $perm->have_perm_client('admin[' . $iTmpClient . ']')
+            || $perm->have_perm_client('client[' . $iTmpClient . ']')
+        )
+    ) {
         $client = $iTmpClient;
         unset($lang);
     }
@@ -97,7 +100,6 @@ if (!cSecurity::isPositiveInteger($client ?? 0)) {
 
 if (!cSecurity::isPositiveInteger($lang ?? 0)) {
     $sess->register('lang');
-
     $oClientLangColl = new cApiClientLanguageCollection();
     $aClientLanguages = $oClientLangColl->getAllLanguageIdsByClient(
         cSecurity::toInteger($client)
@@ -130,9 +132,31 @@ $backend_label = getSystemProperty('backend', 'backend_label');
 $backend_label = ' ' . $backend_label . ' ';
 $tpl->set('s', 'BACKEND_LABEL', $backend_label);
 
+$headerUrl = str_replace(
+    '&',
+    '&amp;',
+    $sess->url(sprintf('header.php?changelang=%d&changeclient=%d', $lang, $client))
+);
+
+$contentUrl = [
+    'area' => 'mycontenido',
+    'frame' => 1,
+    'menuless' => 1,
+    'lang' => $lang,
+    'client' => $client,
+];
+if (isset($changelang) && is_numeric($changelang)) {
+    $contentUrl['changelang'] = $changelang;
+}
+$contentUrl = str_replace(
+    '&',
+    '&amp;',
+    $sess->url('frameset.php?' . http_build_query($contentUrl))
+);
+
 // Template settings
-$tpl->set('s', 'HEADER', str_replace('&', '&amp;', $sess->url('header.php?changelang=' . $lang . '&changeclient=' . $client)));
-$tpl->set('s', 'CONTENT', str_replace('&', '&amp;', $sess->url('frameset.php?area=mycontenido&frame=1&menuless=1&changelang=' . $changelang . '&lang=' . $lang . '&client=' . $client)));
+$tpl->set('s', 'HEADER', $headerUrl);
+$tpl->set('s', 'CONTENT', $contentUrl);
 $tpl->set('s', 'VERSION', CON_VERSION);
 $tpl->set('s', 'LOCATION', $backendUrl);
 $tpl->set('s', 'CONTENIDOPATH', $backendUrl . 'favicon.ico');
