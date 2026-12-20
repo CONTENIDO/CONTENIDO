@@ -35,108 +35,55 @@ cInclude('includes', 'functions.file.php');
  */
 class cModuleTemplateHandler extends cModuleHandler
 {
+    /** Template code */
+    private string $code = '';
 
-    /**
-     * @var string Template code
-     */
-    private $code;
+    /** Template file name. */
+    private string $file = '';
 
-    /**
-     * @var string Template file name.
-     */
-    private $file;
+    /** Temporary template file name? */
+    private string $tmpFile = '';
 
-    /**
-     * @var string Temporary template file name?
-     */
-    private $tmpFile;
+    /** Backend area. */
+    private string $area = '';
 
-    /**
-     * @var string Backend area.
-     */
-    private $area;
+    /** Backend frame. */
+    private int $frame = 0;
 
-    /**
-     * @var int Backend frame.
-     */
-    private $frame;
+    /** Status, 'send', '', or `null` */
+    private string $status = '';
 
-    /**
-     * @var string Status, 'send', '', or `null`
-     */
-    private $status;
+    /** Backend action. */
+    private string $action = '';
 
-    /**
-     * @var string Backend action.
-     */
-    private $action;
+    private string $new = '';
 
-    /**
-     * @var string
-     */
-    private $new;
+    private string $delete = '';
 
-    /**
-     * @var string
-     */
-    private $delete;
+    /** Selected template file. */
+    private string $selectedFile = '';
 
-    /**
-     * @var string Selected template file.
-     */
-    private $selectedFile;
+    private ?cGuiPage $guiPage = null;
 
-    /**
-     * @var ?cGuiPage
-     */
-    private $guiPage;
+    private cGuiNotification $guiNotification;
 
-    /**
-     * @var cGuiNotification
-     */
-    private $guiNotification;
+    /** The extension of template files. */
+    private string $templateFileExt = 'html';
 
-    /**
-     * The extension of template files.
-     *
-     * @var string
-     */
-    private $templateFileExt = 'html';
+    /** The name of the new template file. */
+    private string $newTemplateFilename = 'newfilename';
 
-    /**
-     * The name of the new template file.
-     *
-     * @var string
-     */
-    private $newTemplateFilename = 'newfilename';
+    /** Action name for create a template file */
+    private string $actionCreate = 'htmltpl_create';
 
-    /**
-     * Action name for create a template file
-     *
-     * @var string
-     */
-    private $actionCreate = 'htmltpl_create';
+    /** Action name for edit a template file */
+    private string $actionEdit = 'htmltpl_edit';
 
-    /**
-     * Action name for edit a template file
-     *
-     * @var string
-     */
-    private $actionEdit = 'htmltpl_edit';
+    /** Action name for delete a template file */
+    private string $actionDelete = 'htmltpl_delete';
 
-    /**
-     * Action name for delete a template file
-     *
-     * @var string
-     */
-    private $actionDelete = 'htmltpl_delete';
-
-    /**
-     * In the template, we test if we have permission for a template file.
-     *
-     * @var string
-     */
-    private $testArea = 'htmltpl';
+    /*** In the template, we test if we have permission for a template file. */
+    private string $testArea = 'htmltpl';
 
     /**
      * Constructor to create an instance of this class.
@@ -158,62 +105,76 @@ class cModuleTemplateHandler extends cModuleHandler
      * Set the new delete from the form.
      * This is set if the user had pushed the delete button or the new button.
      */
-    public function setNewDelete(string $new, string $delete)
+    public function setNewDelete(string $new, string $delete): static
     {
         $this->new = $new;
         $this->delete = $delete;
+
+        return $this;
     }
 
     /**
      * Set the code from the form!
      */
-    public function setCode(string $code)
+    public function setCode(string $code): static
     {
         $this->code = stripslashes($code);
+
+        return $this;
     }
 
     /**
      * Set the selected file from the form.
      */
-    public function setSelectedFile(string $selectedFile)
+    public function setSelectedFile(string $selectedFile): static
     {
         $this->selectedFile = $selectedFile;
+
+        return $this;
     }
 
     /**
      * Set the file and tmpFile from the form.
      * (get it with $_Request...)
      */
-    public function setFiles(string $file, string $tmpFile)
+    public function setFiles(string $file, string $tmpFile): static
     {
         $this->file = $file;
         $this->tmpFile = $tmpFile;
+
+        return $this;
     }
 
     /**
      * Set the status it can be sent or empty ''
      */
-    public function setStatus(string $status)
+    public function setStatus(string $status): static
     {
         $this->status = $status;
+
+        return $this;
     }
 
     /**
      * Set $frame and idmod and are.
      */
-    public function setFrameIdmodArea(int $frame, int $idmod, string $area)
+    public function setFrameIdmodArea(int $frame, int $idmod, string $area): static
     {
         $this->frame = $frame;
         $this->moduleId = $idmod;
         $this->area = $area;
+
+        return $this;
     }
 
     /**
      * We have two actions which could send from form.
      */
-    public function setAction(string $action)
+    public function setAction(string $action): static
     {
         $this->action = $action;
+
+        return $this;
     }
 
     /**
@@ -291,7 +252,7 @@ class cModuleTemplateHandler extends cModuleHandler
      *
      * @throws cException
      */
-    private function saveAction()
+    private function saveAction(): void
     {
         // if user selected other file display it
         if ($this->hasSelectedFileChanged()) {
@@ -323,7 +284,7 @@ class cModuleTemplateHandler extends cModuleHandler
      *
      * @throws cException if rename was not successful
      */
-    private function renameAction()
+    private function renameAction(): void
     {
         // to trigger a smarty cache rebuild for a new template file,
         // you need an installed and active smarty plugin (example client)
@@ -351,7 +312,7 @@ class cModuleTemplateHandler extends cModuleHandler
      *
      * @throws cInvalidArgumentException|cException
      */
-    private function newAction()
+    private function newAction(): void
     {
         // if target filename already exists insert few random characters into the target filename
         $fileName = $this->newTemplateFilename . '.' . $this->templateFileExt;
@@ -381,7 +342,7 @@ class cModuleTemplateHandler extends cModuleHandler
      *
      * @throws cException
      */
-    private function deleteAction()
+    private function deleteAction(): void
     {
         // to trigger a smarty cache rebuild for a new template file,
         // you need an installed and active smarty plugin (example client)
@@ -404,7 +365,7 @@ class cModuleTemplateHandler extends cModuleHandler
     /**
      * Default case
      */
-    public function defaultAction()
+    public function defaultAction(): void
     {
         $this->reSetFiles();
     }
@@ -412,7 +373,7 @@ class cModuleTemplateHandler extends cModuleHandler
     /**
      * @since CONTENIDO 4.10.2
      */
-    private function reSetFiles()
+    private function reSetFiles(): void
     {
         $files = $this->getAllFilesFromDirectory('template');
 
@@ -467,7 +428,7 @@ class cModuleTemplateHandler extends cModuleHandler
      *
      * @throws cDbException|cException
      */
-    private function validateHtml(cGuiNotification $notification)
+    private function validateHtml(cGuiNotification $notification): void
     {
         // Try to validate HTML
         if (getEffectiveSetting('layout', 'htmlvalidator', 'true') == 'true' && $this->code !== '') {
@@ -506,7 +467,7 @@ class cModuleTemplateHandler extends cModuleHandler
     /**
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    private function makeForm(string $belang, bool $readOnly)
+    private function makeForm(string $belang, bool $readOnly): void
     {
         $fileForm = new cGuiTableForm('file__chooser');
         $fileForm->addTableClass('mgb10');
@@ -636,7 +597,7 @@ class cModuleTemplateHandler extends cModuleHandler
      * @param bool $readOnly render in read-only mode
      * @throws cDbException|cException
      */
-    public function display(cPermission $perm, cGuiNotification $notification, string $belang, bool $readOnly)
+    public function display(cPermission $perm, cGuiNotification $notification, string $belang, bool $readOnly): void
     {
         // No need to build the form if the gui page is not set!
         // This is the case when the module translations are managed at the backend area "Content > Translations".

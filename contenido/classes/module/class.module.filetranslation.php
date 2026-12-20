@@ -24,28 +24,19 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cModuleFileTranslation extends cModuleHandler
 {
+    /** Name of the translation file. */
+    static string $fileName = '';
 
-    /**
-     * @var string Name of the translation file.
-     */
-    static $fileName = '';
+    /** Translation array. */
+    static array $langArray = [];
 
-    /**
-     * @var array Translation array.
-     */
-    static $langArray = [];
+    /** Language info array. */
+    private static array $langInfo = [];
 
-    /**
-     * @var array Language info array.
-     */
-    private static $langInfo = [];
+    /** The id of the module. */
+    static ?int $savedIdMod = null;
 
-    /**
-     * @var int The id of the module.
-     */
-    static $savedIdMod = NULL;
-
-    static $originalTranslationDivider = '=';
+    static string $originalTranslationDivider = '=';
 
     /**
      * Constructor to create an instance of this class.
@@ -53,21 +44,21 @@ class cModuleFileTranslation extends cModuleHandler
      * @param cApiModule|array|int $module The module instance or the module recordset array from the
      *      database or the id of the module
      * @param bool $static if true, it will load once the translation from a file
-     * @param int $overrideIdlang Use different language if not NULL
+     * @param ?int $overrideIdlang Use different language if not null
      * @throws cException|cInvalidArgumentException
      */
-    public function __construct($module = NULL, $static = false, $overrideIdlang = NULL)
+    public function __construct($module = null, bool $static = false, ?int $overrideIdlang = null)
     {
         parent::__construct($module);
 
         // $this->_debug = true;
 
-        if ($this->moduleId != NULL) {
+        if ($this->moduleId != null) {
             $this->modulePath = $this->getModulePath();
         }
 
         // override language if specified
-        if ($overrideIdlang != NULL) {
+        if ($overrideIdlang != null) {
             $this->languageId = $overrideIdlang;
         }
 
@@ -112,7 +103,7 @@ class cModuleFileTranslation extends cModuleHandler
      * @throws cDbException|cException
      * @todo Remove this to setup routine (see cUpgradeJob_0002), it has nothing to do here!
      */
-    public function saveTranslations()
+    public function saveTranslations(): void
     {
         $db = cRegistry::getDb();
 
@@ -188,7 +179,7 @@ class cModuleFileTranslation extends cModuleHandler
     {
         $retArray = [];
 
-        $string = $string . PHP_EOL;
+        $string .= PHP_EOL;
         $words = preg_split(
             '((\r\n)|(\r)|(\n))',
             cString::getPartOfString($string, 0, cString::getStringLength($string) - cString::getStringLength(PHP_EOL))
@@ -221,6 +212,7 @@ class cModuleFileTranslation extends cModuleHandler
      * @param int $clientId Client id to use
      * @param int $languageId Language id to use
      * @return string The file name like `lang_[language]_[COUNTRY].txt`, e.g. `lang_en_US.txt`
+     * @throws cDbException|cException
      */
     private function composeTranslationFileName(int $clientId, int $languageId): string
     {
@@ -285,11 +277,7 @@ class cModuleFileTranslation extends cModuleHandler
             $escapedArray[$newKey] = $newValue;
         }
 
-        if (cFileHandler::write($fileName, $this->serializeArray($escapedArray) . "\r\n") === false) {
-            return false;
-        } else {
-            return true;
-        }
+        return cFileHandler::write($fileName, $this->serializeArray($escapedArray) . "\r\n");
     }
 
     /**

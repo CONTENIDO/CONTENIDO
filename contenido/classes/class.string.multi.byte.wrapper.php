@@ -62,7 +62,7 @@ class cStringMultiByteWrapper
      *         - give null to use the encoding of the current language
      * @return bool|string
      */
-    protected static function _getEncoding(?string $encoding = null)
+    protected static function _getEncoding(?string $encoding = null): bool|string
     {
         if (!is_string($encoding)) {
             $encoding = mb_internal_encoding();
@@ -173,7 +173,7 @@ class cStringMultiByteWrapper
      * @param string $to The mail addresses being sent to (multiple recipients comma separated)
      * @param string $subject The subject of the mail
      * @param string $message The message of the mail
-     * @param string|string[] $additional_headers [Optional]
+     * @param string|string[]|null $additional_headers [Optional]
      * @param ?string $additional_parameter [Optional]
      * @return bool true or false
      * @link https://www.php.net/manual/en/function.mb-send-mail.php
@@ -182,7 +182,7 @@ class cStringMultiByteWrapper
         string $to,
         string $subject,
         string $message,
-        $additional_headers = null,
+        array|string $additional_headers = null,
         ?string $additional_parameter = null
     ): bool {
         if (self::_functionExists('mb_send_mail')) {
@@ -200,8 +200,12 @@ class cStringMultiByteWrapper
      * @return int|false Returns the numeric position of the first occurrence of needle in the haystack string
      * @link https://www.php.net/manual/en/function.mb-strpos.php
      */
-    public static function findFirstPos(string $haystack, string $needle, int $offset = 0, ?string $encoding = null)
-    {
+    public static function findFirstPos(
+        string $haystack,
+        string $needle,
+        int $offset = 0,
+        ?string $encoding = null
+    ): bool|int {
         if (self::_functionExists('mb_strpos')) {
             $result = mb_strpos($haystack, $needle, $offset, self::_getEncoding($encoding));
         } else {
@@ -217,8 +221,12 @@ class cStringMultiByteWrapper
      * @return int|false Returns the numeric position of the last occurrence of needle in the haystack string
      * @link https://www.php.net/manual/en/function.mb-strrpos.php
      */
-    public static function findLastPos(string $haystack, string $needle, int $offset = 0, ?string $encoding = null)
-    {
+    public static function findLastPos(
+        string $haystack,
+        string $needle,
+        int $offset = 0,
+        ?string $encoding = null
+    ): bool|int {
         if (self::_functionExists('mb_strrpos')) {
             $result = mb_strrpos($haystack, $needle, $offset, self::_getEncoding($encoding));
         } else {
@@ -234,8 +242,12 @@ class cStringMultiByteWrapper
      * @return int|false Returns the numeric position of the first occurrence of needle in the haystack string
      * @link https://www.php.net/manual/en/function.mb-stripos.php
      */
-    public static function findFirstPosCI(string $haystack, string $needle, int $offset = 0, ?string $encoding = null)
-    {
+    public static function findFirstPosCI(
+        string $haystack,
+        string $needle,
+        int $offset = 0,
+        ?string $encoding = null
+    ): bool|int {
         if (self::_functionExists('mb_stripos')) {
             $result = mb_stripos($haystack, $needle, $offset, self::_getEncoding($encoding));
         } else {
@@ -251,8 +263,12 @@ class cStringMultiByteWrapper
      * @return int|false Returns the numeric position of the last occurrence of needle in the haystack string
      * @link https://www.php.net/manual/en/function.mb-strripos.php
      */
-    public static function findLastPosCI(string $haystack, string $needle, int $offset = 0, ?string $encoding = null)
-    {
+    public static function findLastPosCI(
+        string $haystack,
+        string $needle,
+        int $offset = 0,
+        ?string $encoding = null
+    ): bool|int {
         if (self::_functionExists('mb_strripos')) {
             $result = mb_strripos($haystack, $needle, $offset, self::_getEncoding($encoding));
         } else {
@@ -273,7 +289,7 @@ class cStringMultiByteWrapper
         string $needle,
         bool $before_needle = false,
         ?string $encoding = null
-    ) {
+    ): bool|string {
         if (self::_functionExists('mb_stristr')) {
             $result = mb_stristr($haystack, $needle, $before_needle, self::_getEncoding($encoding));
         } else {
@@ -294,7 +310,7 @@ class cStringMultiByteWrapper
         string $needle,
         bool $part = false,
         ?string $encoding = null
-    ) {
+    ): bool|string|null {
         if (self::_functionExists('mb_strrchr')) {
             $result = mb_strrchr($haystack, $needle, $part, self::_getEncoding($encoding));
         } elseif (!$part) {
@@ -355,8 +371,12 @@ class cStringMultiByteWrapper
      * @return false|null|string Returns the byte length of the matched string if a match for pattern was found in string
      * @link https://www.php.net/manual/en/function.mb-ereg-replace.php
      */
-    public static function ereg_replace(string $pattern, string $replacement, string $string, ?string $option = 'msr')
-    {
+    public static function ereg_replace(
+        string $pattern,
+        string $replacement,
+        string $string,
+        ?string $option = 'msr'
+    ): bool|string|null {
         // TODO provide fallback multibyte extension is missing
         return mb_ereg_replace($pattern, $replacement, $string, $option);
     }
@@ -367,8 +387,12 @@ class cStringMultiByteWrapper
      * @return false|null|string Returns the byte length of the matched string if a match for pattern was found in string
      * @link https://www.php.net/manual/en/function.mb-eregi-replace.php
      */
-    public static function eregi_replace(string $pattern, string $replacement, string $string, ?string $option = 'msr')
-    {
+    public static function eregi_replace(
+        string $pattern,
+        string $replacement,
+        string $string,
+        ?string $option = 'msr'
+    ): bool|string|null {
         // TODO provide fallback multibyte extension is missing
         return mb_eregi_replace($pattern, $replacement, $string, $option);
     }
@@ -386,7 +410,7 @@ class cStringMultiByteWrapper
     }
 
     /**
-     * Convert character encoding.
+     * Convert character encoding by using mb_convert_encoding().
      *
      * @return string|false
      * @link https://www.php.net/manual/en/function.mb-convert-encoding.php
@@ -396,23 +420,12 @@ class cStringMultiByteWrapper
         string $string,
         ?string $toEncoding = null,
         ?string $fromEncoding = null
-    ) {
+    ): bool|string {
         if (empty($string)) {
             return $string;
         }
         if (!$toEncoding) {
             $toEncoding = cRegistry::getEncoding();
-        }
-
-        // Omit the third parameter with `null` values for all PHP 7 versions, PHP 7 will fall back to 'default_charset'.
-        // Otherwise, this may cause problems if 'mbstring.internal_encoding' is not set.
-        // @phpVersion >= 7.0.0 && < 8.0.0
-        if (
-            !$fromEncoding
-            && version_compare(PHP_VERSION, '7.0.0', '>=')
-            && version_compare(PHP_VERSION, '8.0.0', '<')
-        ) {
-            return mb_convert_encoding($string, self::_getEncoding($toEncoding));
         }
 
         return mb_convert_encoding($string, self::_getEncoding($toEncoding), $fromEncoding);

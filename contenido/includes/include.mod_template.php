@@ -72,17 +72,17 @@ if (isset($_REQUEST['code'])) {
     }
 }
 if (true === cRegistry::getConfigValue('simulate_magic_quotes')) {
-    $moduleTemplateHandler->setFiles($requestFile, $requestTmpFile);
-    $moduleTemplateHandler->setFrameIdmodArea($frame, cSecurity::toInteger($idmod), $area);
-    $moduleTemplateHandler->setNewDelete($requestNew, $requestDelete);
-    $moduleTemplateHandler->setSelectedFile($requestSelectedFile);
-    $moduleTemplateHandler->setStatus($requestStatus);
+    $moduleTemplateHandler->setFiles($requestFile, $requestTmpFile)
+        ->setFrameIdmodArea((int) $frame, cSecurity::toInteger($idmod), $area)
+        ->setNewDelete($requestNew, $requestDelete)
+        ->setSelectedFile($requestSelectedFile)
+        ->setStatus($requestStatus);
 } else {
-    $moduleTemplateHandler->setFiles(stripslashes($requestFile), stripslashes($requestTmpFile));
-    $moduleTemplateHandler->setFrameIdmodArea($frame, cSecurity::toInteger($idmod), $area);
-    $moduleTemplateHandler->setNewDelete(stripslashes($requestNew), stripslashes($requestDelete));
-    $moduleTemplateHandler->setSelectedFile(stripslashes($requestSelectedFile));
-    $moduleTemplateHandler->setStatus(stripslashes($requestStatus));
+    $moduleTemplateHandler->setFiles(stripslashes($requestFile), stripslashes($requestTmpFile))
+        ->setFrameIdmodArea((int) $frame, cSecurity::toInteger($idmod), $area)
+        ->setNewDelete(stripslashes($requestNew), stripslashes($requestDelete))
+        ->setSelectedFile(stripslashes($requestSelectedFile))
+        ->setStatus(stripslashes($requestStatus));
 }
 $moduleTemplateHandler->display($perm, $notification, $belang, $readOnly);
 
