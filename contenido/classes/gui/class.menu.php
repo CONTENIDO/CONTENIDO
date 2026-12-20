@@ -148,7 +148,6 @@ class cGuiMenu
      * Sets the max length for tooltips (description), longer descriptions will be truncated
      * with ellipsis. A value of 0 removes the maximum length constraint.
      *
-     * @param int $maxLength
      * @since CONTENIDO 4.10.2
      */
     public function setToolTipMaxLength(int $maxLength = 0)
@@ -308,9 +307,9 @@ class cGuiMenu
         if ($print) {
             echo $rendered;
             return null;
-        } else {
-            return $rendered;
         }
+
+        return $rendered;
     }
 
     /**

@@ -19,58 +19,31 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  *
  * @package    Core
  * @subpackage Core
+ * @extends cHttpRequest<cHttpRequestSocket>
  */
 class cHttpRequestSocket extends cHttpRequest
 {
 
-    /**
-     * Array for the post parameters.
-     *
-     * @var array
-     */
-    protected $postParams;
+    /** Array for the post parameters. */
+    protected array $postParams = [];
 
-    /**
-     * Array for the get parameters.
-     *
-     * @var array
-     */
-    protected $getParams;
+    /** Array for the get parameters. */
+    protected array $getParams = [];
 
-    /**
-     * Array for the HTTP-headers.
-     *
-     * @var array
-     */
-    protected $headerArray;
+    /** Array for the HTTP-headers. */
+    protected array $headers = [];
 
-    /**
-     * Request URL.
-     *
-     * @var string
-     */
-    protected $url;
+    /** Request URL. */
+    protected string $url;
 
-    /**
-     * Boundary for the multipart from-data.
-     *
-     * @var string
-     */
-    protected $boundary;
+    /** Boundary for the multipart from-data. */
+    protected string $boundary = '';
 
-    /**
-     * The HTTP header.
-     *
-     * @var string
-     */
-    protected $header;
+    /** The HTTP header. */
+    protected string $header = '';
 
-    /**
-     * The HTTP body.
-     *
-     * @var string
-     */
-    protected $body;
+    /** The HTTP body. */
+    protected string $body = '';
 
     /**
      * @inheritDoc
@@ -82,9 +55,8 @@ class cHttpRequestSocket extends cHttpRequest
 
     /**
      * @inheritDoc
-     * @return cHttpRequestSocket
      */
-    public function setURL(string $url)
+    public function setURL(string $url): static
     {
         $this->url = $url;
 
@@ -93,9 +65,8 @@ class cHttpRequestSocket extends cHttpRequest
 
     /**
      * @inheritDoc
-     * @return cHttpRequestSocket
      */
-    public function setGetParams(array $getParams)
+    public function setGetParams(array $getParams): static
     {
         $this->getParams = $getParams;
 
@@ -104,9 +75,8 @@ class cHttpRequestSocket extends cHttpRequest
 
     /**
      * @inheritDoc
-     * @return cHttpRequestSocket
      */
-    public function setPostParams(array $postParams)
+    public function setPostParams(array $postParams): static
     {
         $this->postParams = $postParams;
 
@@ -115,9 +85,8 @@ class cHttpRequestSocket extends cHttpRequest
 
     /**
      * @inheritDoc
-     * @return cHttpRequestSocket
      */
-    public function setHeaders(array $headers)
+    public function setHeaders(array $headers): static
     {
         $this->headers = $headers;
 
@@ -127,12 +96,13 @@ class cHttpRequestSocket extends cHttpRequest
     /**
      * Inserts the custom headers into the header string.
      */
-    protected function prepareHeaders()
+    protected function prepareHeaders(): void
     {
-        $this->header = '';
-        if (!is_array($this->headers)) {
+        if (empty($this->headers)) {
             return;
         }
+
+        $this->header = '';
         foreach ($this->headers as $key => $value) {
             $headerString = '';
             if (is_array($value)) {
@@ -147,9 +117,9 @@ class cHttpRequestSocket extends cHttpRequest
     /**
      * Appends teh GET array to the URL.
      */
-    protected function prepareGetRequest()
+    protected function prepareGetRequest(): void
     {
-        if (is_array($this->getParams)) {
+        if (!empty($this->getParams)) {
             if (!cString::contains($this->url, '?')) {
                 $this->url .= '?';
             } else {
@@ -165,7 +135,7 @@ class cHttpRequestSocket extends cHttpRequest
     /**
      * Prepares the headers to send a POST request and encodes the data.
      */
-    protected function preparePostRequest()
+    protected function preparePostRequest(): void
     {
         $this->boundary = cRandomizer::getBytes(64);
         $this->headers['Content-Type'] = 'multipart/form-data; boundary=' . $this->boundary;
@@ -186,9 +156,8 @@ class cHttpRequestSocket extends cHttpRequest
      * @param bool $return Weather the function should return the servers response
      * @param string $method GET or PUT
      * @param bool $returnHeaders Weather the headers should be included in the response
-     * @return string|bool
      */
-    protected function sendRequest(bool $return, string $method, bool $returnHeaders = false)
+    protected function sendRequest(bool $return, string $method, bool $returnHeaders = false): bool|string
     {
         if (!(cString::findFirstPos($this->url, 'http') === 0)) {
             $this->url = 'http://' . $this->url;
@@ -243,7 +212,7 @@ class cHttpRequestSocket extends cHttpRequest
     /**
      * @inheritDoc
      */
-    public function postRequest(bool $return = true, bool $returnHeaders = false)
+    public function postRequest(bool $return = true, bool $returnHeaders = false): bool|string
     {
         $this->preparePostRequest();
 
@@ -253,7 +222,7 @@ class cHttpRequestSocket extends cHttpRequest
     /**
      * @inheritDoc
      */
-    public function getRequest(bool $return = true, bool $returnHeaders = false)
+    public function getRequest(bool $return = true, bool $returnHeaders = false): bool|string
     {
         $this->prepareGetRequest();
 
@@ -263,7 +232,7 @@ class cHttpRequestSocket extends cHttpRequest
     /**
      * @inheritDoc
      */
-    public function request(bool $return = true, bool $returnHeaders = false)
+    public function request(bool $return = true, bool $returnHeaders = false): bool|string
     {
         $this->prepareGetRequest();
         $this->preparePostRequest();

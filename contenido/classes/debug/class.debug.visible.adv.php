@@ -33,37 +33,23 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
 
     use cDebugVisibleTrait;
 
-    /**
-     * Singleton instance
-     *
-     * @var cDebugVisibleAdv
-     */
-    private static $_instance;
+    /** Singleton instance */
+    private static ?cDebugVisibleAdv $instance = null;
 
-    /**
-     *
-     * @var array
-     */
-    protected $_aItems;
+    protected array $_aItems;
 
-    /**
-     *
-     * @var string
-     */
-    protected $_buffer;
+    protected string $_buffer;
 
     /**
      * Return singleton instance.
-     *
-     * @return cDebugVisibleAdv
      */
-    public static function getInstance(): cDebugInterface
+    public static function getInstance(): self
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
 
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**

@@ -126,7 +126,7 @@ abstract class cWYSIWYGEditor
     protected function _setEditor(string $sEditor)
     {
         if (is_dir($this->_sPath . $sEditor)) {
-            if (cString::getPartOfString($sEditor, cString::getStringLength($sEditor) - 1, 1) != '/') {
+            if (cString::getPartOfString($sEditor, cString::getStringLength($sEditor) - 1, 1) !== '/') {
                 $sEditor = $sEditor . '/';
             }
 
@@ -338,7 +338,7 @@ abstract class cWYSIWYGEditor
         $content = $filePrefix . '$cfg' . static::$_configPrefix . ' = ' . var_export($config, true) . ';' . PHP_EOL;
 
         // first try to write then check what went wrong in case of error
-        if (true !== cFileHandler::write($configPath . $configFile, $content)) {
+        if (!cFileHandler::write($configPath . $configFile, $content)) {
             $erroneousSettings = [];
 
             // just pass back that the file could not be written

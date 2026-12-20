@@ -959,7 +959,6 @@ class cApiUser extends Item
     /**
      * Returns effective perms for user including group rights as perm array.
      *
-     * @return array
      * @since CONTENIDO 4.10.2
      */
     public function getEffectiveUserPermsAsArray(): array

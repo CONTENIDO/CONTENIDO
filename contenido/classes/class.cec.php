@@ -33,24 +33,16 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cApiCecRegistry
 {
+    /** List of available chains */
+    private array $chains = [];
 
-    /**
-     * @var array List of available chains
-     */
-    private $_aChains;
-
-    /**
-     * @var cApiCecRegistry Self instance
-     */
-    private static $_instance = NULL;
+    /** Self instance */
+    private static ?cApiCecRegistry $instance = null;
 
     /**
      * Constructor to create an instance of this class.
      */
-    protected function __construct()
-    {
-        $this->_aChains = [];
-    }
+    protected function __construct() {}
 
     /**
      * Prevent cloning
@@ -61,15 +53,15 @@ class cApiCecRegistry
     }
 
     /**
-     * Returns a instance of cApiCecRegistry
+     * Returns an instance of cApiCecRegistry
      */
     public static function getInstance(): self
     {
-        if (!isset(self::$_instance)) {
-            self::$_instance = new cApiCecRegistry();
+        if (!isset(self::$instance)) {
+            self::$instance = new self();
         }
 
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**
@@ -203,17 +195,17 @@ class cApiCecRegistry
             ));
         }
 
-        if (!isset($this->_aChains[$chainName])) {
-            $this->_aChains[$chainName] = [
+        if (!isset($this->chains[$chainName])) {
+            $this->chains[$chainName] = [
                 'functions' => [],
                 'parameters' => [],
             ];
         }
 
-        $oChainItem = new cApiCecChainItem($chainName, $functionName, $this->_aChains[$chainName]['parameters']);
+        $oChainItem = new cApiCecChainItem($chainName, $functionName, $this->chains[$chainName]['parameters']);
         $oChainItem->setCallback($call);
 
-        $this->_aChains[$chainName]['functions'][] = $oChainItem;
+        $this->chains[$chainName]['functions'][] = $oChainItem;
 
         return true;
     }
@@ -225,8 +217,8 @@ class cApiCecRegistry
      */
     public function chainFunctionExists(string $chainName, string $functionName): bool
     {
-        $this->_resetIterator($chainName);
-        $chainFunctions = $this->_aChains[$chainName]['functions'];
+        $this->resetIterator($chainName);
+        $chainFunctions = $this->chains[$chainName]['functions'];
         foreach ($chainFunctions as $item) {
             if ($item->getFunctionName() == $functionName) {
                 return true;
@@ -241,13 +233,13 @@ class cApiCecRegistry
      *
      * @param string $functionName Name of function to remove from chain.
      */
-    public function removeChainFunction(string $chainName, string $functionName)
+    public function removeChainFunction(string $chainName, string $functionName): void
     {
-        $this->_resetIterator($chainName);
+        $this->resetIterator($chainName);
 
-        foreach ($this->_aChains[$chainName]['functions'] as $pos => $item) {
+        foreach ($this->chains[$chainName]['functions'] as $pos => $item) {
             if ($item->getFunctionName() == $functionName) {
-                unset($this->_aChains[$chainName]['functions'][$pos]);
+                unset($this->chains[$chainName]['functions'][$pos]);
 
                 return;
             }
@@ -259,13 +251,13 @@ class cApiCecRegistry
      */
     public function getIterator(string $chainName): cIterator
     {
-        return new cIterator($this->_aChains[$chainName]['functions'] ?? []);
+        return new cIterator($this->chains[$chainName]['functions'] ?? []);
     }
 
     /**
      * Resets the chain iterator.
      */
-    protected function _resetIterator(string $chainName)
+    protected function resetIterator(string $chainName): void
     {
         $this->getIterator($chainName)->reset();
     }
@@ -273,9 +265,9 @@ class cApiCecRegistry
     /**
      * Flushes added chains
      */
-    public function flushAddedChains()
+    public function flushAddedChains(): void
     {
-        $this->_aChains = [];
+        $this->chains = [];
     }
 }
 
@@ -287,33 +279,26 @@ class cApiCecRegistry
  */
 class cApiCecChainItem
 {
+    /** Chain name */
+    protected string $chainName;
 
-    /**
-     * @var string Chain name
-     */
-    protected $chainName;
-
-    /**
-     * @var string Name of the function to invoke
-     */
-    protected $functionName = '';
+    /** Name of the function to invoke */
+    protected string $functionName = '';
 
     /**
      * @var string|array Callback name. Contains either the function name to invoke,
      *      or an indexed array (class/object and method) and it's method to execute.
      */
-    protected $_mCallback;
+    protected $callback;
 
     /**
-     * @var array Parameter to pass to the function
+     * Parameter to pass to the function
      * @deprecated [2014-08-07] This property is deprecated and is not needed any longer
      */
-    protected $parameters;
+    protected array $parameters;
 
-    /**
-     * @var ?array Temporary arguments holder
-     */
-    protected $temporaryArguments;
+    /** Temporary arguments holder */
+    protected ?array $temporaryArguments = null;
 
     /**
      * Constructor to create an instance of this class.
@@ -333,9 +318,11 @@ class cApiCecChainItem
     /**
      * Sets the chain name
      */
-    public function setChainName(string $chainName)
+    public function setChainName(string $chainName): static
     {
         $this->chainName = $chainName;
+
+        return $this;
     }
 
     /**
@@ -349,9 +336,11 @@ class cApiCecChainItem
     /**
      * Sets the function name
      */
-    public function setFunctionName(string $functionName)
+    public function setFunctionName(string $functionName): static
     {
         $this->functionName = $functionName;
+
+        return $this;
     }
 
     /**
@@ -385,13 +374,15 @@ class cApiCecChainItem
      * @param string|array $callback
      * @throws cInvalidArgumentException if the given callback is not a string or an array
      */
-    public function setCallback($callback)
+    public function setCallback($callback): static
     {
         if (is_string($callback) || is_array($callback)) {
-            $this->_mCallback = $callback;
+            $this->callback = $callback;
         } else {
             throw new cInvalidArgumentException('Callback has to be a string or an array.');
         }
+
+        return $this;
     }
 
     /**
@@ -401,13 +392,13 @@ class cApiCecChainItem
      */
     public function getCallback()
     {
-        return $this->_mCallback;
+        return $this->callback;
     }
 
     /**
      * Another way to set the arguments before invoking execute() method.
      */
-    public function setTemporaryArguments(array $arguments = [])
+    public function setTemporaryArguments(array $arguments = []): void
     {
         $this->temporaryArguments = $arguments;
     }
@@ -436,7 +427,7 @@ class cApiCecChainItem
      * @param mixed ...$arguments Optional. Additional arguments passed to the chain function
      * @return mixed If available, the result of the CEC function/callback
      */
-    public function execute(...$arguments)
+    public function execute(...$arguments): mixed
     {
         // get temporary arguments, if the where set before
         if ($temporaryArgs = $this->getTemporaryArguments()) {

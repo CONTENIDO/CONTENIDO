@@ -182,7 +182,7 @@ class cStringMultiByteWrapper
         string $to,
         string $subject,
         string $message,
-        array|string $additional_headers = null,
+        array|string|null $additional_headers = null,
         ?string $additional_parameter = null
     ): bool {
         if (self::_functionExists('mb_send_mail')) {

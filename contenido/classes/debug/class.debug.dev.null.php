@@ -24,25 +24,18 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cDebugDevNull implements cDebugInterface
 {
-
-    /**
-     * Singleton instance
-     *
-     * @var cDebugDevNull
-     */
-    private static $_instance;
+    /** Singleton instance */
+    private static ?cDebugDevNull $instance = null;
 
     /**
      * Return singleton instance.
-     *
-     * @return cDebugDevNull
      */
-    public static function getInstance(): cDebugInterface
+    public static function getInstance(): self
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**

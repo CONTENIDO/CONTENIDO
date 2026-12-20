@@ -23,65 +23,41 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 class cCategoryHelper
 {
 
-    /**
-     * Instance of the helper class.
-     *
-     * @var ?cCategoryHelper
-     */
-    private static $_instance = NULL;
+    /** Self instance */
+    private static ?cCategoryHelper $instance = null;
 
-    /**
-     * Local stored language ID
-     *
-     * @var int language ID
-     */
-    protected $_languageId = 0;
+    /** Local stored language ID */
+    protected int $_languageId = 0;
 
-    /**
-     * Local stored client ID
-     *
-     * @var int client ID
-     */
-    protected $_clientId = 0;
+    /** Local stored client ID */
+    protected int $_clientId = 0;
 
-    /**
-     * Local cache of category levels.
-     *
-     * @var array
-     */
-    protected $_levelCache = [];
+    /** Local cache of category levels. */
+    protected array $_levelCache = [];
 
     /**
      * Auth object to use.
-     *
-     * @var ?cAuth
      */
-    protected $_auth = NULL;
+    protected ?cAuth $_auth = null;
 
-    /**
-     * Array with current frontend user groups.
-     *
-     * @var array
-     */
-    protected $_feGroups = [];
+    /** Array with current frontend user groups. */
+    protected array $_feGroups = [];
 
     /**
      * Object for frontend permission collection.
-     *
-     * @var ?cApiFrontendPermissionCollection
      */
-    protected $_fePermColl = NULL;
+    protected ?cApiFrontendPermissionCollection $_fePermColl = NULL;
 
     /**
      * Returns the instance of this class.
      */
     public static function getInstance(): self
     {
-        if (self::$_instance === NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
 
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**
@@ -96,7 +72,7 @@ class cCategoryHelper
      *
      * @throws cException
      */
-    public function setAuth(cAuth $auth)
+    public function setAuth(cAuth $auth): static
     {
         $this->_auth = $auth;
 
@@ -106,6 +82,8 @@ class cCategoryHelper
         }
 
         $this->_fePermColl = new cApiFrontendPermissionCollection();
+
+        return $this;
     }
 
     /**
@@ -115,9 +93,9 @@ class cCategoryHelper
      */
     public function getClientId(): int
     {
-        if ($this->_clientId == 0) {
+        if ($this->_clientId === 0) {
             $clientId = cRegistry::getClientId();
-            if ($clientId == 0) {
+            if ($clientId === 0) {
                 throw new cInvalidArgumentException('No active client ID specified or found.');
             }
 
@@ -130,9 +108,11 @@ class cCategoryHelper
     /**
      * Sets the client ID to store it locally in the class.
      */
-    public function setClientId(int $clientId = 0)
+    public function setClientId(int $clientId = 0): static
     {
         $this->_clientId = $clientId;
+
+        return $this;
     }
 
     /**
@@ -142,9 +122,9 @@ class cCategoryHelper
      */
     public function getLanguageId(): int
     {
-        if ($this->_languageId == 0) {
+        if ($this->_languageId === 0) {
             $languageId = cRegistry::getLanguageId();
-            if ($languageId == 0) {
+            if ($languageId === 0) {
                 throw new cInvalidArgumentException('No active language ID specified or found.');
             }
 
@@ -157,9 +137,11 @@ class cCategoryHelper
     /**
      * Sets the language ID to store it locally in the class.
      */
-    public function setLanguageId(int $languageId = 0)
+    public function setLanguageId(int $languageId = 0): static
     {
         $this->_languageId = $languageId;
+
+        return $this;
     }
 
     /**
@@ -173,7 +155,7 @@ class cCategoryHelper
     {
         $category = new cApiCategory($categoryId);
 
-        if ($category->get('parentid') == 0) {
+        if ($category->get('parentid') === 0) {
             $topMostCategoryId = $categoryId;
         } else {
             $topMostCategoryId = $this->getTopMostCategoryId((int) $category->get('parentid'));
@@ -188,10 +170,9 @@ class cCategoryHelper
      * @param int $categoryId Last category ID in list.
      * @param int $startingLevel Define here, at which level the list should start.
      * @param int $maxDepth Amount of the max depth of categories.
-     * @throws cException
-     * @throws cInvalidArgumentException
+     * @throws cException|cInvalidArgumentException
      */
-    public function getCategoryPath($categoryId, $startingLevel = 1, $maxDepth = 20): array
+    public function getCategoryPath($categoryId, int $startingLevel = 1, int $maxDepth = 20): array
     {
         $languageId = $this->getLanguageId();
 
@@ -225,10 +206,9 @@ class cCategoryHelper
      *
      * @param int $categoryId Base category to search on.
      * @param int $maxDepth Amount of the max depth of categories.
-     * @return array
      * @throws cDbException|cException
      */
-    public function getParentCategoryIds($categoryId, $maxDepth = 20): array
+    public function getParentCategoryIds($categoryId, int $maxDepth = 20): array
     {
         $nextCategoryId = $categoryId;
         $categoryCount = 1;

@@ -24,31 +24,20 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cDebugFileAndVisAdv extends cDebugVisibleAdv
 {
+    /** Singleton instance */
+    private static ?cDebugFileAndVisAdv $instance = null;
 
-    /**
-     * Singleton instance
-     *
-     * @var cDebugFileAndVisAdv
-     */
-    private static $_instance;
-
-    /**
-     *
-     * @var string
-     */
-    private $_filePathName;
+    private string $_filePathName;
 
     /**
      * Return singleton instance.
-     *
-     * @return cDebugFileAndVisAdv
      */
-    public static function getInstance(): cDebugInterface
+    public static function getInstance(): self
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**

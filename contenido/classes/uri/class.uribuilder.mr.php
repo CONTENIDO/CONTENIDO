@@ -36,11 +36,8 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cUriBuilderMR extends cUriBuilder
 {
-
-    /**
-     * @var cUriBuilderMR Self-instance
-     */
-    private static $instance;
+    /** Self-instance */
+    private static ?cUriBuilderMR $instance = null;
 
     /**
      * Cached rootdir.
@@ -48,30 +45,20 @@ class cUriBuilderMR extends cUriBuilder
      * The rootdir can differ from the configured one if an alternate
      * frontendpath is configured as the client setting. To determine the
      * current rootdir only once this is cached in a static class member.
-     *
-     * @var string
      */
-    private static $cachedRootDir;
+    private static ?string $cachedRootDir = null;
 
-    /**
-     * @var string Ampersand used for composing several parameter value pairs
-     */
-    private $ampersand = '&amp;';
+    /** Ampersand used for composing several parameter value pairs */
+    private string $ampersand = '&amp;';
 
-    /**
-     * @var bool Is XHTML output?
-     */
-    private $isXHTML = false;
+    /** Is XHTML output? */
+    private bool $isXHTML = false;
 
-    /**
-     * @var bool Is mod rewrite enabled?
-     */
-    private $isMrEnabled = false;
+    /** Is mod rewrite enabled? */
+    private bool $isMrEnabled = false;
 
-    /**
-     * @var array Mod Rewrite configuration
-     */
-    private $mrCfg = NULL;
+    /** Mod Rewrite configuration */
+    private array $mrCfg;
 
     /**
      * Constructor to create an instance of this class.
@@ -80,11 +67,11 @@ class cUriBuilderMR extends cUriBuilder
      */
     private function __construct()
     {
-        $this->sHttpBasePath = '';
+        $this->httpBasePath = '';
         if (PiModRewrite::isEnabled()) {
             $this->mrCfg = PiModRewrite::getConfig();
             $this->isMrEnabled = true;
-            $this->isXHTML = !(getEffectiveSetting('generator', 'xhtml', 'false') == 'false');
+            $this->isXHTML = !(getEffectiveSetting('generator', 'xhtml', 'false') === 'false');
             $this->ampersand = ($this->isXHTML) ? '&amp;' : '&';
         }
     }
@@ -94,7 +81,7 @@ class cUriBuilderMR extends cUriBuilder
      */
     public static function getInstance(): self
     {
-        if (self::$instance == NULL) {
+        if (self::$instance === null) {
             self::$instance = new self();
         }
         return self::$instance;
@@ -103,14 +90,15 @@ class cUriBuilderMR extends cUriBuilder
     /**
      * Builds a URL based on defined mod rewrite settings.
      *
+     * @inheritDoc
      * @param array $params The parameter array, provides only the following parameters:
      *      <code>
      *      $params[0] = 'front_content.php?idart=123...'
      *      </code>
-     * @param bool $bUseAbsolutePath Flag to use the absolute path (not used at the moment)
+     * @param bool $useAbsolutePath Flag to use the absolute path (not used at the moment)
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function buildUrl(array $params, $bUseAbsolutePath = false)
+    public function buildUrl(array $params, bool $useAbsolutePath = false): void
     {
         PiModRewriteDebugger::add($params, __METHOD__ . ' $params');
 
@@ -120,7 +108,7 @@ class cUriBuilderMR extends cUriBuilder
         $url = self::buildMrUrl($params);
 
         $urlPrefix = '';
-        if ($bUseAbsolutePath) {
+        if ($useAbsolutePath) {
             $hmlPath = cRegistry::getFrontendUrl();
             $aComp = parse_url($hmlPath);
             $urlPrefix = $aComp['scheme'] . '://' . $aComp['host'];
@@ -129,9 +117,9 @@ class cUriBuilderMR extends cUriBuilder
             }
         }
 
-        $this->sUrl = $urlPrefix . $url;
+        $this->url = $urlPrefix . $url;
 
-        $urlDebug['out'] = $this->sUrl;
+        $urlDebug['out'] = $this->url;
         PiModRewriteDebugger::add($urlDebug, __METHOD__ . ' in -> out');
     }
 
@@ -214,10 +202,8 @@ class cUriBuilderMR extends cUriBuilder
         // this version allows for multiple domains of a client
         $sUrl = self::getMultiClientRootDir($this->mrCfg['rootdir'] ?? '') . $sUrl;
 
-        // remove double slashes
-        $sUrl = PiModRewriteUtil::removeMultipleChars('/', $sUrl);
-
-        return $sUrl;
+        // remove double slashes and return
+        return PiModRewriteUtil::removeMultipleChars('/', $sUrl);
     }
 
     /**
@@ -338,10 +324,10 @@ class cUriBuilderMR extends cUriBuilder
      * Returns client id or name depending on settings.
      *
      * @param array $arguments Additional arguments
-     * @return string|int|null Client id, client name or NULL
+     * @return string|int|null Client id, client name or null
      * @throws cDbException
      */
-    private function getClientParameter(array $arguments)
+    private function getClientParameter(array $arguments): int|string|null
     {
         // set the client if desired
         if ($this->mrCfg['use_client'] == 1) {
@@ -360,10 +346,10 @@ class cUriBuilderMR extends cUriBuilder
      * Returns language id or name depending on settings.
      *
      * @param array $arguments Additional arguments
-     * @return string|int|null Language id, language name or NULL
+     * @return string|int|null Language id, language name or null
      * @throws cDbException
      */
-    private function getLanguageParameter(array $arguments)
+    private function getLanguageParameter(array $arguments): int|string|null
     {
         // set language if desired
         if ($this->mrCfg['use_language'] == 1) {
@@ -375,7 +361,7 @@ class cUriBuilderMR extends cUriBuilder
                 return $languageId;
             }
         }
-        return NULL;
+        return null;
     }
 
     /**

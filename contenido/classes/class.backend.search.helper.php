@@ -49,80 +49,50 @@ class cBackendSearchHelper
         ['con_editart', 'con_saveart'],
     ];
 
-    /**
-     * @var cDb
-     */
-    protected $_db;
+    protected cDb $db;
 
-    /**
-     * @var cAuth
-     */
-    protected $_auth;
+    protected cAuth $auth;
 
-    /**
-     * @var cPermission
-     */
-    protected $_perm;
+    protected cPermission $perm;
 
-    /**
-     * @var int
-     */
-    protected $_languageId;
+    protected int $languageId;
 
-    /**
-     * @var int
-     */
-    protected $_clientId;
+    protected int $clientId;
 
-    /**
-     * @var ?array
-     */
-    protected $_articleInfos;
+    protected ?array $articleInfos = null;
 
     /**
      * @var ?int[]
      */
-    protected $_categoryIds = null;
+    protected ?array $categoryIds = null;
 
-    /**
-     * @var ?array
-     */
-    protected $_categoryTemplateInfos;
+    protected ?array $categoryTemplateInfos = null;
 
-    /**
-     * @var ?array
-     */
-    protected $_categoryBreadcrumb;
+    protected ?array $categoryBreadcrumb = null;
 
-    /**
-     * @var ?array
-     */
-    protected $_articlePermissions;
+    protected ?array $articlePermissions = null;
 
-    /**
-     * @var ?bool
-     */
-    protected $_hasCommonContentPermission;
+    protected ?bool $hasCommonContentPermission = null;
 
     /**
      * @var ?bool[]
      */
-    protected $_hasArticleEditContentPermission;
+    protected ?array $hasArticleEditContentPermission = null;
 
     /**
      * @var ?bool[]
      */
-    protected $_hasArticleMakeStartPermission;
+    protected ?array $hasArticleMakeStartPermission = null;
 
     /**
      * @var ?bool[]
      */
-    protected $_hasArticleDuplicatePermission;
+    protected ?array $hasArticleDuplicatePermission = null;
 
     /**
      * @var ?bool[]
      */
-    protected $_hasArticleDeletePermission;
+    protected ?array $hasArticleDeletePermission = null;
 
     /**
      * Constructor.
@@ -135,21 +105,21 @@ class cBackendSearchHelper
      */
     public function __construct(cDb $db, cAuth $auth, cPermission $perm, int $lang, int $client)
     {
-        $this->_db = $db;
-        $this->_auth = $auth;
-        $this->_perm = $perm;
-        $this->_languageId = $lang;
-        $this->_clientId = $client;
+        $this->db = $db;
+        $this->auth = $auth;
+        $this->perm = $perm;
+        $this->languageId = $lang;
+        $this->clientId = $client;
     }
 
     /**
      * Generates refresh JavaScript for article search form in left_top
      *
-     * @param array $aValues The form values to pass to the search form
+     * @param array $values The form values to pass to the search form
      */
-    public function generateJs(array $aValues): string
+    public function generateJs(array $values): string
     {
-        if (!empty($aValues)) {
+        if (!empty($values)) {
             // Array to map search values to search form field names
             $searchFormMap = [
                 'save_title' => 'bs_search_text',
@@ -166,7 +136,7 @@ class cBackendSearchHelper
 
             $formValues = [];
             foreach ($searchFormMap as $valKey => $formVal) {
-                $formValues[$formVal] = $aValues[$valKey] ?? '';
+                $formValues[$formVal] = $values[$valKey] ?? '';
             }
             $json = json_encode($formValues);
 
@@ -279,7 +249,7 @@ class cBackendSearchHelper
      */
     public function mask(string $sString): string
     {
-        $sString = $this->_db->escape($sString);
+        $sString = $this->db->escape($sString);
         $sString = str_replace('\\', '\\\\', $sString);
         $sString = str_replace('\'', '\\\'', $sString);
         return str_replace('"', '\\"', $sString);
@@ -290,9 +260,9 @@ class cBackendSearchHelper
      *
      * @param cDb $db Database instance where the select statement to find
      *      the articles were already  executed.
-     * @throws cDbException|cInvalidArgumentException
+     * @throws cDbException
      */
-    public function initializeArticleInfos(cDb $db)
+    public function initializeArticleInfos(cDb $db): void
     {
         // Move the cursor to the beginning
         $db->seek(0);
@@ -311,7 +281,7 @@ class cBackendSearchHelper
             }
         }
 
-        $this->_articleInfos = $infos;
+        $this->articleInfos = $infos;
 
         // Move the cursor again to the beginning to let the
         // caller of this function do its job.
@@ -326,14 +296,14 @@ class cBackendSearchHelper
      */
     public function getCategoryIds(): array
     {
-        if (!isset($this->_categoryIds)) {
+        if (!isset($this->categoryIds)) {
             $ids = [];
-            foreach ($this->_articleInfos as $item) {
+            foreach ($this->articleInfos as $item) {
                 $ids = array_merge($ids, $item['idcats']);
             }
-            $this->_categoryIds = array_values(array_unique($ids));
+            $this->categoryIds = array_values(array_unique($ids));
         }
-        return $this->_categoryIds;
+        return $this->categoryIds;
     }
 
     /**
@@ -345,8 +315,8 @@ class cBackendSearchHelper
      */
     public function getCategoryTemplateInfos(int $idcat): array
     {
-        if (!isset($this->_categoryTemplateInfos)) {
-            $this->_categoryTemplateInfos = [];
+        if (!isset($this->categoryTemplateInfos)) {
+            $this->categoryTemplateInfos = [];
 
             $in = implode(', ', $this->getCategoryIds());
 
@@ -363,24 +333,24 @@ class cBackendSearchHelper
                     " . cDb::getTableName('tpl') . "      AS c
                 WHERE
                     b.idcat    IN (" . $in . ") AND
-                    b.idlang   = " . $this->_languageId . " AND
+                    b.idlang   = " . $this->languageId . " AND
                     b.idtplcfg = a.idtplcfg AND
                     c.idtpl    = a.idtpl AND
-                    c.idclient = " . $this->_clientId;
-            $this->_db->query($sql);
-            while ($this->_db->nextRecord()) {
-                $_idcat = cSecurity::toInteger($this->_db->f('idcat'));
-                $idtplcfg = cSecurity::toInteger($this->_db->f('idtplcfg'));
-                $this->_categoryTemplateInfos[$_idcat] = [
+                    c.idclient = " . $this->clientId;
+            $this->db->query($sql);
+            while ($this->db->nextRecord()) {
+                $_idcat = cSecurity::toInteger($this->db->f('idcat'));
+                $idtplcfg = cSecurity::toInteger($this->db->f('idtplcfg'));
+                $this->categoryTemplateInfos[$_idcat] = [
                     'idtplcfg' => $idtplcfg,
-                    'idtpl' => cSecurity::toInteger($this->_db->f('idtpl')),
-                    'name' => $this->_db->f('name'),
-                    'description' => $this->_db->f('description') ?? '',
+                    'idtpl' => cSecurity::toInteger($this->db->f('idtpl')),
+                    'name' => $this->db->f('name'),
+                    'description' => $this->db->f('description') ?? '',
                 ];
             }
         }
 
-        return $this->_categoryTemplateInfos[$idcat] ?? [];
+        return $this->categoryTemplateInfos[$idcat] ?? [];
     }
 
     /**
@@ -390,16 +360,16 @@ class cBackendSearchHelper
      */
     public function getCategoryBreadcrumb(int $idcat): string
     {
-        if (!isset($this->_categoryBreadcrumb)) {
-            $this->_categoryBreadcrumb = [];
+        if (!isset($this->categoryBreadcrumb)) {
+            $this->categoryBreadcrumb = [];
         }
 
-        if (!isset($this->_categoryBreadcrumb[$idcat])) {
-            $this->_categoryBreadcrumb[$idcat] = '';
-            conCreateLocationString($idcat, '&nbsp;/&nbsp;', $this->_categoryBreadcrumb[$idcat]);
+        if (!isset($this->categoryBreadcrumb[$idcat])) {
+            $this->categoryBreadcrumb[$idcat] = '';
+            conCreateLocationString($idcat, '&nbsp;/&nbsp;', $this->categoryBreadcrumb[$idcat]);
         }
 
-        return $this->_categoryBreadcrumb[$idcat];
+        return $this->categoryBreadcrumb[$idcat];
     }
 
     /**
@@ -410,18 +380,18 @@ class cBackendSearchHelper
     public function hasCommonContentPermission(): bool
     {
         $bCheckRights = false;
-        if (!isset($this->_hasCommonContentPermission)) {
+        if (!isset($this->hasCommonContentPermission)) {
             foreach (self::COMMON_CON_AND_ARTICLE_RIGHTS as $entry) {
-                $bCheckRights = $this->_perm->have_perm_area_action($entry[0], $entry[0]);
+                $bCheckRights = $this->perm->hasAreaActionPermission($entry[0], $entry[0]);
                 if ($bCheckRights) {
                     break;
                 }
             }
 
-            $this->_hasCommonContentPermission = $bCheckRights;
+            $this->hasCommonContentPermission = $bCheckRights;
         }
 
-        return $this->_hasCommonContentPermission;
+        return $this->hasCommonContentPermission;
     }
 
     /**
@@ -432,49 +402,49 @@ class cBackendSearchHelper
      */
     public function hasArticlePermission(int $idcat): bool
     {
-        if (!isset($this->_articlePermissions)) {
+        if (!isset($this->articlePermissions)) {
             // It seems that initializeArticleInfos() was not called before!
-            if (!is_array($this->_articleInfos)) {
+            if (!is_array($this->articleInfos)) {
                 return false;
             }
 
-            $this->_articlePermissions = [];
+            $this->articlePermissions = [];
 
             // Get all groups of the user
-            $groups = $this->_perm->getGroupsForUser($this->_auth->getUserId());
-            $groups[] = $this->_auth->getUserId();
+            $groups = $this->perm->getGroupsForUser($this->auth->getUserId());
+            $groups[] = $this->auth->getUserId();
 
             // Fetch rights for collected categories
             $rightsCollection = new cApiRightCollection();
             $rightsCollection->addResultField('idcat');
-            $rightsCollection->setWhere('idclient', $this->_clientId);
-            $rightsCollection->setWhere('idlang', $this->_languageId);
+            $rightsCollection->setWhere('idclient', $this->clientId);
+            $rightsCollection->setWhere('idlang', $this->languageId);
             $rightsCollection->setWhere('idcat', $this->getCategoryIds(), 'IN');
             $rightsCollection->setWhere('user_id', $groups, 'IN');
             $rightsCollection->query();
             foreach ($rightsCollection->fetchTable(['idcat' => 'idcat']) as $entry) {
                 $_idcat = cSecurity::toInteger($entry['idcat']);
-                if (!isset($this->_articlePermissions[$_idcat])) {
+                if (!isset($this->articlePermissions[$_idcat])) {
                     // First initialize with null, we'll change this later to boolean status
-                    $this->_articlePermissions[$_idcat] = null;
+                    $this->articlePermissions[$_idcat] = null;
                 }
             }
         }
 
         // Now check for category rights
-        if (is_null($this->_articlePermissions[$idcat])) {
+        if (is_null($this->articlePermissions[$idcat])) {
             $bCheckRights = false;
             foreach (self::COMMON_CON_AND_ARTICLE_RIGHTS as $entry) {
-                $bCheckRights = $this->_perm->have_perm_area_action_item($entry[0], $entry[0], $idcat);
+                $bCheckRights = $this->perm->hasAreaActionItemPermission($entry[0], $entry[0], $idcat);
                 if ($bCheckRights) {
                     break;
                 }
             }
 
-            $this->_articlePermissions[$idcat] = $bCheckRights;
+            $this->articlePermissions[$idcat] = $bCheckRights;
         }
 
-        return is_bool($this->_articlePermissions[$idcat]) && $this->_articlePermissions[$idcat];
+        return is_bool($this->articlePermissions[$idcat]) && $this->articlePermissions[$idcat];
     }
 
     /**
@@ -485,17 +455,17 @@ class cBackendSearchHelper
      */
     public function hasArticleMakeStartPermission(int $idcat): bool
     {
-        if (!isset($this->_hasArticleMakeStartPermission)) {
-            $this->_hasArticleMakeStartPermission = [];
+        if (!isset($this->hasArticleMakeStartPermission)) {
+            $this->hasArticleMakeStartPermission = [];
         }
-        if (!isset($this->_hasArticleMakeStartPermission[$idcat])) {
+        if (!isset($this->hasArticleMakeStartPermission[$idcat])) {
 
-            $this->_hasArticleMakeStartPermission[$idcat] = $this->_perm->have_perm_area_action_item(
+            $this->hasArticleMakeStartPermission[$idcat] = $this->perm->hasAreaActionItemPermission(
                 'con', 'con_makestart', $idcat
             );
         }
 
-        return $this->_hasArticleMakeStartPermission[$idcat];
+        return $this->hasArticleMakeStartPermission[$idcat];
     }
 
     /**
@@ -506,16 +476,16 @@ class cBackendSearchHelper
      */
     public function hasArticleEditContentPermission(int $idcat): bool
     {
-        if (!isset($this->_hasArticleEditContentPermission)) {
-            $this->_hasArticleEditContentPermission = [];
+        if (!isset($this->hasArticleEditContentPermission)) {
+            $this->hasArticleEditContentPermission = [];
         }
-        if (!isset($this->_hasArticleEditContentPermission[$idcat])) {
-            $this->_hasArticleEditContentPermission[$idcat] = $this->_perm->have_perm_area_action_item(
+        if (!isset($this->hasArticleEditContentPermission[$idcat])) {
+            $this->hasArticleEditContentPermission[$idcat] = $this->perm->hasAreaActionItemPermission(
                 'con_editcontent', 'con_editart', $idcat
             );
         }
 
-        return $this->_hasArticleEditContentPermission[$idcat];
+        return $this->hasArticleEditContentPermission[$idcat];
     }
 
     /**
@@ -526,16 +496,16 @@ class cBackendSearchHelper
      */
     public function hasArticleDuplicatePermission(int $idcat): bool
     {
-        if (!isset($this->_hasArticleDuplicatePermission)) {
-            $this->_hasArticleDuplicatePermission = [];
+        if (!isset($this->hasArticleDuplicatePermission)) {
+            $this->hasArticleDuplicatePermission = [];
         }
-        if (!isset($this->_hasArticleDuplicatePermission[$idcat])) {
-            $this->_hasArticleDuplicatePermission[$idcat] = $this->_perm->have_perm_area_action_item(
+        if (!isset($this->hasArticleDuplicatePermission[$idcat])) {
+            $this->hasArticleDuplicatePermission[$idcat] = $this->perm->hasAreaActionItemPermission(
                 'con', 'con_duplicate', $idcat
             );
         }
 
-        return $this->_hasArticleDuplicatePermission[$idcat];
+        return $this->hasArticleDuplicatePermission[$idcat];
     }
 
     /**
@@ -546,16 +516,16 @@ class cBackendSearchHelper
      */
     public function hasArticleDeletePermission(int $idcat): bool
     {
-        if (!isset($this->_hasArticleDeletePermission)) {
-            $this->_hasArticleDeletePermission = [];
+        if (!isset($this->hasArticleDeletePermission)) {
+            $this->hasArticleDeletePermission = [];
         }
-        if (!isset($this->_hasArticleDeletePermission[$idcat])) {
-            $this->_hasArticleDeletePermission[$idcat] = $this->_perm->have_perm_area_action_item(
+        if (!isset($this->hasArticleDeletePermission[$idcat])) {
+            $this->hasArticleDeletePermission[$idcat] = $this->perm->hasAreaActionItemPermission(
                 'con', 'con_deleteart', $idcat
             );
         }
 
-        return $this->_hasArticleDeletePermission[$idcat];
+        return $this->hasArticleDeletePermission[$idcat];
     }
 
 }

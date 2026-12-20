@@ -271,7 +271,6 @@ class cAutoload
     /**
      * Returns the path to a CONTENIDO class file by processing the given classname.
      *
-     * @param string $className
      * @return ?string String if validation was successful, otherwise null
      */
     private static function getContenidoClassFile(string $className): ?string
@@ -303,9 +302,9 @@ class cAutoload
                 'error' => self::ERROR_FILE_NOT_FOUND
             ];
             return null;
-        } else {
-            return empty($filename) ? null : $filename;
         }
+
+        return empty($filename) ? null : $filename;
     }
 
     /**

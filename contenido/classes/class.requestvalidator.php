@@ -79,7 +79,7 @@ class cRequestValidator
      */
     public const CHECK_PATHSTRING = '!([*]*\/)|(dbfs:\/[*]*)|(dbfs:)|(^)$!';
 
-    private static ?cRequestValidator $_instance = null;
+    private static ?cRequestValidator $instance = null;
 
     /**
      * Path and filename of logfile.
@@ -201,11 +201,11 @@ class cRequestValidator
      */
     public static function getInstance(): self
     {
-        if (self::$_instance === null) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
 
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**
@@ -415,5 +415,4 @@ class cRequestValidator
 
         return $result;
     }
-
 }

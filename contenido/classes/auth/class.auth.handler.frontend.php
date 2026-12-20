@@ -75,7 +75,7 @@ class cAuthHandlerFrontend extends cAuth
      * Includes a file which displays the frontend login form.
      * @inheritdoc
      */
-    public function displayLoginForm()
+    public function displayLoginForm(): void
     {
         include(cRegistry::getFrontendPath() . 'front_crcloginform.inc.php');
     }
@@ -130,9 +130,9 @@ class cAuthHandlerFrontend extends cAuth
             $frontendUser = new cApiFrontendUser($userId);
 
             return $user->get('user_id') != '' || $frontendUser->get('idfrontenduser') != '';
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
@@ -142,7 +142,7 @@ class cAuthHandlerFrontend extends cAuth
      * @param string $username The username of the frontend user.
      * @since CONTENIDO 4.10.2
      */
-    private function loadFrontendUserDetails(stdClass $userDetails, string $username)
+    private function loadFrontendUserDetails(stdClass $userDetails, string $username): void
     {
         try {
             $frontendUser = (new cApiFrontendUserCollection())
@@ -157,5 +157,4 @@ class cAuthHandlerFrontend extends cAuth
             $e->log();
         }
     }
-
 }

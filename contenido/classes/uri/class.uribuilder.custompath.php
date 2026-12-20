@@ -28,26 +28,18 @@ cInclude('includes', 'functions.pathresolver.php');
 class cUriBuilderCustomPath extends cUriBuilder
 {
 
-    /**
-     * Self instance
-     *
-     * @var  cUriBuilderCustomPath
-     */
-    static private $_instance;
+    /** Self instance */
+    static private ?cUriBuilderCustomPath $instance = null;
 
-    /**
-     * Configuration
-     *
-     * @var array
-     */
-    private $aConfig;
+    /** Configuration */
+    private array $config = [];
 
     /**
      * Constructor to create an instance of this class.
      */
     private function __construct()
     {
-        $this->sHttpBasePath = '';
+        $this->httpBasePath = '';
     }
 
     /**
@@ -55,59 +47,59 @@ class cUriBuilderCustomPath extends cUriBuilder
      */
     public static function getInstance(): self
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**
      * Builds a URL in index-a-1.html style.
      *
-     * Index keys of $aParams will be used as "a", corresponding values as "1" in this sample.
+     * Index keys of $params will be used as "a", corresponding values as "1" in this sample.
      *
-     * For creating the location string $aParams needs to have keys
+     * For creating the location string $params needs to have keys
      * idcat, level, lang and at least one custom key.
      *
      * If level is not set, level 0 will be used as default.
      *
-     * @param array $aParams Required keys are: idcat, level, lang and at least one custom key.
-     * @param bool $bUseAbsolutePath [optional]
-     * @param array $aConfig [optional] If not set, will use UriBuilderConfig::getConfig()
+     * @inheritDoc
+     * @param array $params Required keys are: idcat, level, lang and at least one custom key.
+     * @param array $config [optional] If not set, will use UriBuilderConfig::getConfig()
      * @throws cException|cInvalidArgumentException
      * @todo Somehow get around using prCreateURLNameLocationString()
      */
-    public function buildUrl(array $aParams, $bUseAbsolutePath = false, array $aConfig = [])
+    public function buildUrl(array $params, bool $useAbsolutePath = false, array $config = []): void
     {
-        if (!isset($aParams['idcat'])) {
-            throw new cInvalidArgumentException('$aParams[idcat] must be set!');
+        if (!isset($params['idcat'])) {
+            throw new cInvalidArgumentException('$params[idcat] must be set!');
         }
-        if (!isset($aParams['level'])) {
-            //throw new cInvalidArgumentException('$aParams[level] must be set! Setting it to 0 will create complete path.');
-            $aParams['level'] = '1';
+        if (!isset($params['level'])) {
+            //throw new cInvalidArgumentException('$params[level] must be set! Setting it to 0 will create complete path.');
+            $params['level'] = '1';
         }
-        if (!isset($aParams['lang'])) {
-            throw new cInvalidArgumentException('$aParams[lang] must be set!');
+        if (!isset($params['lang'])) {
+            throw new cInvalidArgumentException('$params[lang] must be set!');
         }
-        if (count($aParams) <= 3) {
-            throw new cInvalidArgumentException('$aParams must have at least one custom entry!');
+        if (count($params) <= 3) {
+            throw new cInvalidArgumentException('$params must have at least one custom entry!');
         }
         // if no config passed or not all parameters available, use default config
-        if (count($aConfig) == 0 || !isset($aConfig['prefix']) || !isset($aConfig['suffix']) || !isset($aConfig['separator'])) {
+        if (count($config) == 0 || !isset($config['prefix']) || !isset($config['suffix']) || !isset($config['separator'])) {
             include_once('class.uribuilder.config.php');
-            $aConfig = cUriBuilderConfig::getConfig();
+            $config = cUriBuilderConfig::getConfig();
         }
-        $this->aConfig = $aConfig;
+        $this->config = $config;
 
         $sCategoryString = '';
         prCreateURLNameLocationString(
-            intval($aParams['idcat']),
+            intval($params['idcat']),
             '/',
             $sCategoryString,
             false,
             '',
-            $aParams['level'],
-            $aParams['lang']
+            $params['level'],
+            $params['lang']
         );
         if (
             cString::getStringLength($sCategoryString) > 0
@@ -115,19 +107,19 @@ class cUriBuilderCustomPath extends cUriBuilder
         ) {
             $sCategoryString .= '/';
         }
-        $this->sUrl = $bUseAbsolutePath === true ? $this->sHttpBasePath : '';
-        $this->sUrl .= $sCategoryString;
-        $this->sUrl .= $this->aConfig['prefix'];
-        foreach ($aParams as $sKey => $mVal) {
+        $this->url = $useAbsolutePath ? $this->httpBasePath : '';
+        $this->url .= $sCategoryString;
+        $this->url .= $this->config['prefix'];
+        foreach ($params as $sKey => $mVal) {
             if ($sKey != 'idcat' && $sKey != 'lang' && $sKey != 'level') {
                 $sVal = $mVal; // assuming mVal is a string and thus a single value
                 if (is_array($mVal)) { // mVal has more than one value, e.g. index-b-1-2.html
-                    $sVal = implode($this->aConfig['separator'], $mVal);
+                    $sVal = implode($this->config['separator'], $mVal);
                 }
-                $this->sUrl .= $this->aConfig['separator'] . strval($sKey) . $this->aConfig['separator'] . strval($sVal);
+                $this->url .= $this->config['separator'] . strval($sKey) . $this->config['separator'] . strval($sVal);
             }
         }
-        $this->sUrl .= $this->aConfig['suffix'];
+        $this->url .= $this->config['suffix'];
     }
 
 }

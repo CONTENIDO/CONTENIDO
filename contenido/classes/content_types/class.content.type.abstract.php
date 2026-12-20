@@ -25,14 +25,12 @@ abstract class cContentTypeAbstract
 
     /**
      * Constant defining that the settings should be interpreted as plaintext.
-     *
      * @var string
      */
     public const SETTINGS_TYPE_PLAINTEXT = 'plaintext';
 
     /**
      * Constant defining that the settings should be interpreted as XML.
-     *
      * @var string
      */
     public const SETTINGS_TYPE_XML = 'xml';
@@ -53,33 +51,17 @@ abstract class cContentTypeAbstract
      */
     public const COMMENT_MARKER_PATTERN = '#(\s*).(\s*)/\*\[CONTENT_TYPE\]\*/(.*?)/\*\[/CONTENT_TYPE\]\*/(\s*).(\s*)#mis';
 
-    /**
-     * Name of the content type, e.g. 'CMS_TEASER'.
-     *
-     * @var string
-     */
-    protected $_type = '';
+    /** Name of the content type, e.g. 'CMS_TEASER'. */
+    protected string $_type = '';
 
-    /**
-     * Prefix of the content type, e.g. 'teaser'.
-     *
-     * @var string
-     */
-    protected $_prefix = 'abstract';
+    /** Prefix of the content type, e.g. 'teaser'. */
+    protected string $_prefix = 'abstract';
 
-    /**
-     * Content type id, e.g. 'cms_teaser_1'.
-     *
-     * @var string
-     */
-    protected $_contentTypeId = '';
+    /** Content type id, e.g. 'cms_teaser_1'. */
+    protected string $_contentTypeId = '';
 
-    /**
-     * Whether the settings should be interpreted as plaintext or XML.
-     *
-     * @var string
-     */
-    protected $_settingsType = self::SETTINGS_TYPE_PLAINTEXT;
+    /** Whether the settings should be interpreted as plaintext or XML. */
+    protected string $_settingsType = self::SETTINGS_TYPE_PLAINTEXT;
 
     /**
      * ID of the content type, e.g. 3 if CMS_TEASER[3] is used.
@@ -88,87 +70,43 @@ abstract class cContentTypeAbstract
      */
     protected $_id;
 
-    /**
-     * Array containing the values of all content types.
-     *
-     * @var array
-     */
-    protected $_contentTypes;
+    /** Array containing the values of all content types. */
+    protected array $_contentTypes;
 
-    /**
-     * CONTENIDO configuration array
-     *
-     * @var array
-     */
-    protected $_cfg;
+    /** CONTENIDO configuration array */
+    protected array $_cfg;
 
-    /**
-     * idartlang of corresponding article
-     *
-     * @var int
-     */
-    protected $_idArtLang;
+    /** idartlang of corresponding article */
+    protected int $_idArtLang;
 
-    /**
-     * idart of corresponding article
-     *
-     * @var int
-     */
-    protected $_idArt;
+    /** idart of corresponding article */
+    protected int $_idArt;
 
-    /**
-     * idcat of corresponding article
-     *
-     * @var int
-     */
-    protected $_idCat;
+    /** idcat of corresponding article */
+    protected int $_idCat;
 
-    /**
-     * CONTENIDO client id
-     *
-     * @var int
-     */
-    protected $_client;
+    /** CONTENIDO client id */
+    protected int $_client;
 
-    /**
-     * CONTENIDO language id
-     *
-     * @var int
-     */
-    protected $_lang;
+    /** CONTENIDO language id */
+    protected int $_lang;
 
-    /**
-     * CONTENIDO session object
-     *
-     * @var cSession
-     */
-    protected $_session;
+    /** CONTENIDO session object */
+    protected ?cSession $_session = null;
 
-    /**
-     * CONTENIDO configuration array for currently active client
-     *
-     * @var array
-     */
-    protected $_cfgClient;
+    /** CONTENIDO configuration array for currently active client */
+    protected array $_cfgClient;
 
-    /**
-     * Whether to generate XHTML
-     *
-     * @var bool
-     */
-    protected $_useXHTML;
+    /** Whether to generate XHTML */
+    protected bool $_useXHTML;
 
-    /**
-     * The path to the upload directory.
-     *
-     * @var string
-     */
-    protected $_uploadPath;
+    /** The path to the upload directory. */
+    protected mixed $_uploadPath;
 
     /**
      * The raw settings from the DB.
      *
-     * @var string
+     * @var array|string
      */
     protected $_rawSettings = [];
 
@@ -181,23 +119,19 @@ abstract class cContentTypeAbstract
 
     /**
      * List of form field names which are used by this content type!
-     *
-     * @var array
      */
-    protected $_formFields = [];
+    protected array $_formFields = [];
 
     /**
      * List of form field names which are used by this content type and can have multiple values,
      * e.g. select of type multi!
-     *
-     * @var array
      */
-    protected $_multiFormFields = [];
+    protected array $_multiFormFields = [];
 
     /**
      * Constructor to create an instance of this class.
      *
-     * Initialises class attributes with values from cRegistry.
+     * Initializes class attributes with values from cRegistry.
      *
      * @param string $rawSettings The raw settings in an XML structure or as plaintext
      * @param int $id ID of the content type, e.g. 3 if CMS_TEASER[3] is used
@@ -230,7 +164,7 @@ abstract class cContentTypeAbstract
      * and stores them in the $_settings attribute (associative array or
      * plaintext).
      */
-    protected function _readSettings()
+    protected function _readSettings(): void
     {
         // if no settings have been given, do nothing
         if (empty($this->_rawSettings)) {
@@ -321,8 +255,6 @@ abstract class cContentTypeAbstract
     /**
      * Checks if the provided code is a wrapped content type PHP code.
      *
-     * @param string $code
-     * @return bool
      * @since CONTENIDO 4.10.2
      */
     public static function isWrappedContentTypeCodePhp(string $code): bool
@@ -359,7 +291,7 @@ abstract class cContentTypeAbstract
      * @return string|mixed
      * @since CONTENIDO 4.10.2
      */
-    public function getSetting(string $key, $default = '')
+    public function getSetting(string $key, mixed $default = ''): mixed
     {
         return $this->_settings[$key] ?? $default;
     }
@@ -368,7 +300,6 @@ abstract class cContentTypeAbstract
      * Checks whether the content type configuration exists
      *
      * @param string $key Configuration item key
-     * @return bool
      * @since CONTENIDO 4.10.2
      */
     public function hasSetting($key): bool
@@ -383,7 +314,7 @@ abstract class cContentTypeAbstract
      * @param mixed $value Value to set
      * @since CONTENIDO 4.10.2
      */
-    public function setSetting(string $key, $value)
+    public function setSetting(string $key, mixed $value): void
     {
         $this->_settings[$key] = $value;
     }
@@ -432,7 +363,7 @@ abstract class cContentTypeAbstract
      * @param string|mixed $code Code to encode
      * @return string Encoded code
      */
-    protected function _encodeForOutput($code): string
+    protected function _encodeForOutput(mixed $code): string
     {
         if (is_string($code)) {
             $code = addslashes($code);
@@ -503,7 +434,7 @@ abstract class cContentTypeAbstract
         // make sure the path ends with a slash but does not start with a slash
         if ($directoryPath === '/') {
             $directoryPath = '';
-        } elseif (!empty($directoryPath) && cString::getPartOfString($directoryPath, -1) != '/') {
+        } elseif (!empty($directoryPath) && cString::getPartOfString($directoryPath, -1) !== '/') {
             $directoryPath .= '/';
         }
 
@@ -541,7 +472,7 @@ abstract class cContentTypeAbstract
      * @return void
      * @since CONTENIDO 4.10.2
      */
-    protected function _sortDirectoriesOrFilesList(array &$list)
+    protected function _sortDirectoriesOrFilesList(array &$list): void
     {
         usort($list, function ($a, $b) {
             $a = cString::toLowerCase($a['name']);
@@ -550,9 +481,9 @@ abstract class cContentTypeAbstract
                 return -1;
             } elseif ($a > $b) {
                 return 1;
-            } else {
-                return 0;
             }
+
+            return 0;
         });
     }
 
@@ -656,8 +587,6 @@ abstract class cContentTypeAbstract
     /**
      * Returns the identifier for an element.
      *
-     * @param string $name
-     * @return string
      * @since CONTENIDO 4.10.2
      */
     protected function _getElementId(string $name): string
@@ -668,7 +597,6 @@ abstract class cContentTypeAbstract
     /**
      * Generates comma separated list of form fields names.
      *
-     * @return string
      * @since CONTENIDO 4.10.2
      */
     protected function _makeFormFieldsString(): string

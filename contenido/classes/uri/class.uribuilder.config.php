@@ -52,13 +52,9 @@ if (!class_exists('NotInitializedException')) {
  */
 class cUriBuilderConfig
 {
-
-    /**
-     * UriBuilder configuration array
-     *
-     * @var array
-     */
-    private static $_aUriBuilderCfg = [
+    /** UriBuilder configuration array */
+    private static array $_aUriBuilderCfg = [
+        'name' => 'n.a.', // Name not set yet!
         'config' => [
             'prefix' => 'index',
             'suffix' => '.html',
@@ -75,7 +71,7 @@ class cUriBuilderConfig
      * @throws cInvalidArgumentException If $cfg ist empty, $cfg['name'] is missing
      *      or $cfg['config'] exists but is not an array.
      */
-    public static function setConfig(array $cfg)
+    public static function setConfig(array $cfg): void
     {
         if (count($cfg) == 0) {
             throw new cInvalidArgumentException('cUriBuilderConfig: Empty configuration');
@@ -94,13 +90,13 @@ class cUriBuilderConfig
      * @return string cUriBuilder name
      * @throws cException If cUriBuilder configuration wasn't initialized before
      */
-    public static function getUriBuilderName()
+    public static function getUriBuilderName(): string
     {
         if (!is_array(self::$_aUriBuilderCfg) || !isset(self::$_aUriBuilderCfg['name'])) {
             throw new cException('cUriBuilderConfig: Configuration is not set');
         }
 
-        return self::$_aUriBuilderCfg['name'];
+        return (string) self::$_aUriBuilderCfg['name'];
     }
 
     /**
@@ -109,7 +105,7 @@ class cUriBuilderConfig
      * @return array cUriBuilder configuration
      * @throws cException If cUriBuilder configuration wasn't initialized before
      */
-    public static function getConfig()
+    public static function getConfig(): array
     {
         if (!is_array(self::$_aUriBuilderCfg)) {
             throw new cException('cUriBuilderConfig: Configuration is not set');
