@@ -45,51 +45,39 @@ abstract class cAuth
      * - uname = username as part of the credentials to login
      * - perm = user and group permissions as CSV
      * - exp = expiration date as Unix timestamp
-     *
-     * @var array
      */
-    public $auth = [];
+    public array $auth = [];
 
     /**
      * Lifetime for authenticated users in minutes.
      * After that time the authentication expires.
-     *
-     * @var int
      */
-    protected $_lifetime = 15;
+    protected int $_lifetime = 15;
 
     /**
      * Automatic authentication as nobody.
-     *
-     * @var bool
      */
-    protected $_defaultNobody = false;
+    protected bool $_defaultNobody = false;
 
     /**
      * The "in flag".
      * Nobody knows for which reason it exists.
-     *
-     * @var bool
      */
-    private $_in = false;
+    private bool $_in = false;
 
     /**
-     * Property used for session persistency, by cSession.
-     * This property needs to be public since cSession has to set it!
-     *
-     * @var array
+     * Property used for session persistency, by {@see cSession}.
+     * This property needs to be public since {@see cSession} has to set it!
      */
-    public $persistent_slots = ['auth'];
+    public array $persistent_slots = ['auth'];
 
     /**
      * Handle the pre-authorization.
      *
      * When implementing this method, let it return a valid user ID to be
      * set before the login form is handled, otherwise false.
-     *
-     * @return string|false
      */
-    abstract public function preAuthenticate();
+    abstract public function preAuthenticate(): bool|string;
 
     /**
      * @deprecated [2023-02-05] Since CONTENIDO 4.10.2, use {@see cAuthHandlerAbstract::preAuthenticate} instead
@@ -99,28 +87,24 @@ abstract class cAuth
     /**
      * When implementing this method, let this method render the login form.
      */
-    abstract public function displayLoginForm();
+    abstract public function displayLoginForm(): void;
 
     /**
      * Validate the credentials.
      *
-     * When implementing this method, let this method validate the users'
-     * input against the source and return a valid user ID (`int` or `string`) or `false`.
-     *
-     * @return int|string|false
+     * When implementing this method, let this method validate the users' input against
+     * the source and return a valid user ID (`int` or `string`) or `false`.
      */
-    abstract public function validateCredentials();
+    abstract public function validateCredentials(): bool|int|string;
 
     /**
      * Log a successful authentication.
      * This method can be executed to log a successful login.
      */
-    abstract public function logSuccessfulAuth();
+    abstract public function logSuccessfulAuth(): void;
 
     /**
      * Returns true if a user is logged in
-     *
-     * @return bool
      */
     abstract public function isLoggedIn(): bool;
 
@@ -144,7 +128,7 @@ abstract class cAuth
     /**
      * Starts the authentication process.
      */
-    public function start()
+    public function start(): void
     {
         $sess = cRegistry::getSession();
         if (!$this->_in) {
@@ -186,7 +170,7 @@ abstract class cAuth
     /**
      * Restarts the authentication process.
      */
-    public function restart()
+    public function restart(): void
     {
         $this->resetAuthInfo();
         $this->_defaultNobody = false;
@@ -199,7 +183,7 @@ abstract class cAuth
      * @param bool $nobody If the flag set to true, the default authentication is
      *      switched to nobody. (optional, default: false)
      */
-    public function resetAuthInfo(bool $nobody = false)
+    public function resetAuthInfo(bool $nobody = false): void
     {
         $this->auth['uid'] = $nobody ? self::AUTH_UID_NOBODY : '';
         $this->auth['uname'] = $nobody ? self::AUTH_UID_NOBODY : '';
@@ -239,7 +223,7 @@ abstract class cAuth
      *
      * @return bool|string The userid if the user is authenticated, otherwise false.
      */
-    public function isAuthenticated()
+    public function isAuthenticated(): bool|string
     {
         $authInfo = $this->getAuthInfo();
         $userId = $this->getUserId();
@@ -303,11 +287,11 @@ abstract class cAuth
     /**
      * Sets or refreshes the expiration of the authentication.
      *
-     * @param ?int $expiration New expiration (optional, default: NULL = current time plus lifetime minutes)
+     * @param ?int $expiration New expiration (optional, default: null = current time plus lifetime minutes)
      */
-    protected function _setExpiration(?int $expiration = NULL)
+    protected function _setExpiration(?int $expiration = null): void
     {
-        if ($expiration === NULL) {
+        if ($expiration === null) {
             $expiration = time() + (60 * $this->_lifetime);
         }
 
@@ -329,10 +313,10 @@ abstract class cAuth
     /**
      * Sets the authentication info for a user.
      *
-     * @param string|int $userId User ID to set
-     * @param int $expiration [optional] Expiration (optional, default: NULL)
+     * @param int|string $userId User ID to set
+     * @param ?int $expiration [optional] Expiration (optional, default: null)
      */
-    protected function _setAuthInfo($userId, $expiration = NULL)
+    protected function _setAuthInfo(int|string $userId, ?int $expiration = null): void
     {
         $this->auth['uid'] = $userId;
         $this->_setExpiration($expiration);
@@ -389,5 +373,17 @@ abstract class cAuth
         $obj->salt = null;
 
         return $obj;
+    }
+
+    /**
+     * Handles occurred errors.
+     *
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    protected function handleError(Throwable $exception): void
+    {
+        if (function_exists('cError')) {
+            cError($exception->getMessage());
+        }
     }
 }

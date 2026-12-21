@@ -44,7 +44,7 @@ class cAuthHandlerBackend extends cAuth
      *
      * @inheritdoc
      */
-    public function preAuthenticate()
+    public function preAuthenticate(): bool|string
     {
         return false;
     }
@@ -52,7 +52,7 @@ class cAuthHandlerBackend extends cAuth
     /**
      * @deprecated [2023-02-05] Since CONTENIDO 4.10.2, use {@see cAuthHandlerBackend::preAuthenticate} instead
      */
-    public function preAuthorize()
+    public function preAuthorize(): bool|string
     {
         return $this->preAuthenticate();
     }
@@ -62,7 +62,7 @@ class cAuthHandlerBackend extends cAuth
      * @inheritdoc
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function displayLoginForm()
+    public function displayLoginForm(): void
     {
         // @TODO  We need a better solution for this.
         //        One idea could be to set the request/response type in
@@ -81,11 +81,11 @@ class cAuthHandlerBackend extends cAuth
      * @inheritdoc
      * @throws cDbException|cException
      */
-    public function validateCredentials()
+    public function validateCredentials(): bool|int|string
     {
         $username = $_POST['username'] ?? '';
         $password = $_POST['password'] ?? '';
-        $formTmestamp = $_POST['formtimestamp'] ?? '';
+        $formTimestamp = $_POST['formtimestamp'] ?? '';
 
         // add slashes if they are not automatically added
         if (cRegistry::getConfigValue('simulate_magic_quotes') !== true) {
@@ -97,7 +97,7 @@ class cAuthHandlerBackend extends cAuth
             return false;
         }
 
-        if (($formTmestamp + (60 * 15)) < time()) {
+        if (($formTimestamp + (60 * 15)) < time()) {
             return false;
         }
 
@@ -124,10 +124,9 @@ class cAuthHandlerBackend extends cAuth
      * "currentlogintime" and "lastlogintime" in mycontenido.
      *
      * @inheritdoc
-     *
      * @throws cDbException|cException
      */
-    public function logSuccessfulAuth()
+    public function logSuccessfulAuth(): void
     {
         // NOTE: Use globals here
         global $client, $lang, $saveLoginTime;
@@ -178,13 +177,16 @@ class cAuthHandlerBackend extends cAuth
     public function isLoggedIn(): bool
     {
         $userId = $this->getUserId();
-        if (!empty($userId)) {
-            $user = new cApiUser($userId);
+        if (empty($userId)) {
+            return false;
+        }
 
+        try {
+            $user = new cApiUser($userId);
             return $user->get('user_id') != '';
-        } else {
+        } catch (cDbException|cException $e) {
+            $this->handleError($e);
             return false;
         }
     }
-
 }

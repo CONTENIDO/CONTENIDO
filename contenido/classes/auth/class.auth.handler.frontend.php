@@ -28,7 +28,7 @@ class cAuthHandlerFrontend extends cAuth
      *
      * @var bool
      */
-    protected $_defaultNobody = true;
+    protected bool $_defaultNobody = true;
 
     /**
      * Constructor to create an instance of this class.
@@ -47,9 +47,8 @@ class cAuthHandlerFrontend extends cAuth
 
     /**
      * @inheritdoc
-     * @throws cDbException|cException
      */
-    public function preAuthenticate()
+    public function preAuthenticate(): bool|string
     {
         $password = $_POST['password'] ?? '';
 
@@ -60,13 +59,18 @@ class cAuthHandlerFrontend extends cAuth
             return false;
         }
 
-        return $this->validateCredentials();
+        try {
+            return $this->validateCredentials();
+        } catch (cDbException|cException $e) {
+            $this->handleError($e);
+            return false;
+        }
     }
 
     /**
      * @deprecated [2023-02-05] Since CONTENIDO 4.10.2, use {@see cAuthHandlerFrontend::preAuthenticate} instead
      */
-    public function preAuthorize()
+    public function preAuthorize(): bool|string
     {
         return $this->preAuthenticate();
     }
@@ -84,7 +88,7 @@ class cAuthHandlerFrontend extends cAuth
      * @inheritdoc
      * @throws cDbException|cException
      */
-    public function validateCredentials()
+    public function validateCredentials(): bool|int|string
     {
         $username = $_POST['username'] ?? '';
         $password = $_POST['password'] ?? '';
@@ -115,7 +119,7 @@ class cAuthHandlerFrontend extends cAuth
      *
      * @inheritdoc
      */
-    public function logSuccessfulAuth()
+    public function logSuccessfulAuth(): void
     {
     }
 
@@ -125,14 +129,19 @@ class cAuthHandlerFrontend extends cAuth
     public function isLoggedIn(): bool
     {
         $userId = $this->getUserId();
-        if (!empty($userId)) {
+        if (empty($userId)) {
+            return false;
+        }
+
+        try {
             $user = new cApiUser($userId);
             $frontendUser = new cApiFrontendUser($userId);
 
             return $user->get('user_id') != '' || $frontendUser->get('idfrontenduser') != '';
+        } catch (cDbException|cException $e) {
+            $this->handleError($e);
+            return false;
         }
-
-        return false;
     }
 
     /**
