@@ -138,7 +138,7 @@ class cRegistry
 
     /**
      * Returns the two-letter language code (e.g. 'de', 'en', etc.) of the CONTENIDO backend language.
-     * @since CONTENIDO 4.10.2
+     * @since CONTENIDO 4.11.0-alpha
      */
     public static function getBackendLanguageCode(): string
     {
