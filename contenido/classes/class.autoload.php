@@ -62,9 +62,9 @@ class cAutoload
     private static bool $isInitialized = false;
 
     /**
-     * Array keep tracks of loaded classnames and the paths to the class files.
-     * Note, if a class file contains multiple symbols, e.g. `cApiArticleCollection` and `cApiArticle`,
-     * then only the first required symbol will land in the array.
+     * Array to keep track of loaded classnames and the paths to the class files.
+     * Note, if a class file contains multiple symbols, e.g. `cApiArticleCollection`
+     * and `cApiArticle`, then only the first required symbol will land in the array.
      * <pre>
      * $loadedClassFiles['classname'] = '/path/to/the/class.php';
      * </pre>
@@ -154,6 +154,38 @@ class cAutoload
     }
 
     /**
+     * Register a PSR-4 autoloader for a namespace.
+     *
+     * @param string $prefix The namesspace prefix with an ending separator, e.g. 'Foo\\' or 'Foo\\Bar\\'.
+     * @param string $dir The source directory to search for the class files.
+     *      The directory should have an ending directory separator, e.g. '/var/www/html/contenido/plugins/foo/classes/'.
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function registerAutoload(string $prefix, string $dir): void
+    {
+        $prefix .= str_ends_with($prefix, '\\') ? '' : '\\';
+        $dir = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR;
+
+        spl_autoload_register(function (string $class) use ($prefix, $dir): void {
+            $len = strlen($prefix);
+
+            // Ignore classes outside the defined namespace
+            if (strncmp($prefix, $class, $len) !== 0) {
+                return;
+            }
+
+            // Convert namespace separators to directory separators
+            $relativeClass = substr($class, $len);
+            $file = $dir . str_replace('\\', '/', $relativeClass) . '.php';
+
+            if (self::validateClassAndFile($class, $file)) {
+                require_once $file;
+                self::$loadedClassFiles[$class] = $file;
+            }
+        });
+    }
+
+    /**
      * Adding an autoloader class map configuration file.
      * NOTE:
      * Since this autoloader is implemented for CONTENIDO, it doesn't support
@@ -211,7 +243,7 @@ class cAutoload
         // load class file from a class map
         self::loadFile($file);
 
-        self::$loadedClassFiles[$className] = str_replace(self::$conRootPath, '', $file);
+        self::$loadedClassFiles[$className] = $file;
     }
 
     /**
@@ -291,14 +323,14 @@ class cAutoload
         if (class_exists($classname, false)) {
             self::$errors[] = [
                 'class' => $classname,
-                'file' => str_replace(self::$conRootPath, '', $filename),
+                'file' => $filename,
                 'error' => self::ERROR_CLASS_EXISTS
             ];
             return null;
         } elseif (!empty($filename) && !is_file($filename)) {
             self::$errors[] = [
                 'class' => $classname,
-                'file' => str_replace(self::$conRootPath, '', $filename),
+                'file' => $filename,
                 'error' => self::ERROR_FILE_NOT_FOUND
             ];
             return null;
