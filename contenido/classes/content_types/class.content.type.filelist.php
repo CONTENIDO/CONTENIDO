@@ -183,7 +183,7 @@ class cContentTypeFilelist extends cContentTypeAbstractTabbed
      * Reads all settings from the $_rawSettings attribute (XML or plaintext) and stores them in
      * the $_settings attribute (associative array or plaintext).
      */
-    protected function _readSettings()
+    protected function _readSettings(): void
     {
         parent::_readSettings();
         // convert the timestamps to dates
