@@ -23,13 +23,40 @@ $cfg['plugins'][$pluginName] = cRegistry::getBackendPath() . $cfg['path']['plugi
 $client = cRegistry::getClientId();
 $cfgClient = cRegistry::getClientConfig();
 
+$smartyLegacyPlugins = [
+    ['type' => 'modifier', 'name' => 'trim', 'callback' => 'trim'],
+    ['type' => 'modifier', 'name' => 'strlen', 'callback' => 'strlen'],
+    ['type' => 'modifier', 'name' => 'htmlentities', 'callback' => 'htmlentities'],
+    ['type' => 'modifier', 'name' => 'strtoupper', 'callback' => 'strtoupper'],
+    ['type' => 'modifier', 'name' => 'is_array', 'callback' => 'is_array'],
+    ['type' => 'modifier', 'name' => 'in_array', 'callback' => 'in_array'],
+    ['type' => 'modifier', 'name' => 'array_keys', 'callback' => 'array_keys'],
+];
 
-// Load smarty
-if (!defined('SMARTY_DIR')) {
-    define('SMARTY_DIR', $cfg['plugins'][$pluginName] . 'smarty_source/');
-}
+// Plugin configuration
+$cfg['pi_smarty'] = [
+    'pluginName' => $pluginName,
+    'smartyLegacyPlugins' => $smartyLegacyPlugins,
+    'cSmartyFrontend' => [
+        'defaultPaths' => [
+            'template_dir' => $cfgClient[$client]['module']['path'],
+            'cache_dir' => $cfgClient[$client]['cache']['path'] . 'templates_c',
+            'compile_dir' => $cfgClient[$client]['cache']['path'] . 'templates_c'
+        ],
+        'smartyLegacyPlugins' => $smartyLegacyPlugins,
+    ],
+    'cSmartyBackend' => [
+        'defaultPaths' => [
+            'template_dir' => $cfg['path']['contenido'] . 'plugins/smarty_templates/',
+            'cache_dir' => $cfg['path']['contenido_cache'],
+            'compile_dir' => $cfg['path']['contenido_cache'] . 'templates_c/'
+        ],
+        'smartyLegacyPlugins' => $smartyLegacyPlugins,
+    ],
+];
 
-require_once(SMARTY_DIR . 'Smarty.class.php');
+$client = cRegistry::getClientId();
+$cfgClient = cRegistry::getClientConfig();
 
 try {
     new cSmartyFrontend($cfg, $cfgClient[$client], true);
