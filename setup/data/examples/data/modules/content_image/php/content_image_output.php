@@ -28,19 +28,23 @@ if (cRegistry::isBackendEditMode()) {
     $imageEditor = '';
 }
 
+$image = null;
+
 // build class containing all data necessary to display image
 // therefor the image dimensions have to be determined
 if (0 < cString::getStringLength($imageSource)) {
     $clientConfig = cRegistry::getClientConfig(cRegistry::getClientId());
     $filename = str_replace($clientConfig['upl']['htmlpath'], $clientConfig['upl']['path'], $imageSource);
-    list($imageWidth, $imageHeight) = getimagesize($filename);
-    $image = new stdClass();
-    $image->src = $imageSource;
-    $image->alt = $imageDescription;
-    $image->width = $imageWidth;
-    $image->height = $imageHeight;
-} else {
-    $image = NULL;
+    $result = getimagesize($filename);
+    if ($result !== false) {
+        $image = new stdClass();
+        $image->src = $imageSource;
+        $image->alt = $imageDescription;
+        $image->width = $result[0];
+        $image->height = $result[1];
+    } else {
+        cWarning(sprintf('Module content_image: Unable to get image size of %s', $filename));
+    }
 }
 
 // When in backend edit mode add a label so the author
