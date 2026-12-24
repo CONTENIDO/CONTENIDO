@@ -24,16 +24,9 @@ plugin_include('repository', 'custom/FrontendNavigation.php');
  */
 class pApiContentAllocationTreeView extends pApiTree
 {
+    protected cTemplate $template;
 
-    /**
-     * @var cTemplate
-     */
-    protected $_tpl = null;
-
-    /**
-     * @var string
-     */
-    protected $_template = '';
+    protected string $templateFile = '';
 
     /**
      * pApiContentAllocationTreeView constructor
@@ -45,8 +38,8 @@ class pApiContentAllocationTreeView extends pApiTree
         $cfg = cRegistry::getConfig();
 
         parent::__construct($uuid);
-        $this->_tpl = new cTemplate();
-        $this->_template = $cfg['pica']['treetemplate'];
+        $this->template = new cTemplate();
+        $this->templateFile = $cfg['pica']['treetemplate'];
     }
 
     /**
@@ -54,7 +47,7 @@ class pApiContentAllocationTreeView extends pApiTree
      *
      * @throws cException
      */
-    protected function _buildRenderTree(array $tree): array
+    protected function buildRenderTree(array $tree): array
     {
         $idart = cRegistry::getArticleId();
         $sess = cRegistry::getBackendSessionId();
@@ -127,7 +120,7 @@ class pApiContentAllocationTreeView extends pApiTree
             $result[] = $item;
 
             if (count($item_tmp['children'])) {
-                $children = $this->_buildRenderTree($item_tmp['children']);
+                $children = $this->buildRenderTree($item_tmp['children']);
                 $result = array_merge($result, $children);
             }
 
@@ -152,46 +145,46 @@ class pApiContentAllocationTreeView extends pApiTree
                 $result[] = $item;
             }
         }
+
         return $result;
     }
 
     /**
      * Rendering tree
      *
-     * @throws cDbException
-     * @throws cInvalidArgumentException|cException
+     * @throws cDbException|cInvalidArgumentException|cException
      */
     public function renderTree(bool $return = true): ?string
     {
-        $this->_tpl->reset();
+        $this->template->reset();
 
         $tree = $this->fetchTree(); // modified 27.10.2005
         if (!$tree) {
             return null;
         }
 
-        $tree = $this->_buildRenderTree($tree);
+        $tree = $this->buildRenderTree($tree);
 
         $even = true;
         foreach ($tree as $item) {
             $even = !$even;
             $bgcolor = ($even) ? '#FFFFFF' : '#F1F1F1';
-            $this->_tpl->set('d', 'BACKGROUND_COLOR', $bgcolor);
+            $this->template->set('d', 'BACKGROUND_COLOR', $bgcolor);
             foreach ($item as $key => $value) {
-                $this->_tpl->set('d', $key, $value);
+                $this->template->set('d', $key, $value);
             }
-            $this->_tpl->next();
+            $this->template->next();
         }
 
-        $this->_tpl->set('s', 'CATEGORY', i18n("Category", 'content_allocation'));
-        $this->_tpl->set('s', 'ACTIONS', i18n("Actions", 'content_allocation'));
+        $this->template->set('s', 'CATEGORY', i18n("Category", 'content_allocation'));
+        $this->template->set('s', 'ACTIONS', i18n("Actions", 'content_allocation'));
 
         if ($return) {
-            return $this->_tpl->generate($this->_template, true);
-        } else {
-            $this->_tpl->generate($this->_template);
-            return null;
+            return $this->template->generate($this->templateFile, true);
         }
-    }
 
+        $this->template->generate($this->templateFile);
+
+        return null;
+    }
 }
