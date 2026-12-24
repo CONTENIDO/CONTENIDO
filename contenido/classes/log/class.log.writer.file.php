@@ -26,7 +26,7 @@ class cLogWriterFile extends cLogWriter
     /**
      * @var resource Destination handle.
      */
-    protected $_handle;
+    protected $handle;
 
     /**
      * Constructor to create an instance of this class.
@@ -38,7 +38,7 @@ class cLogWriterFile extends cLogWriter
     {
         parent::__construct($options);
 
-        $this->_createHandle();
+        $this->createHandle();
     }
 
     /**
@@ -47,14 +47,14 @@ class cLogWriterFile extends cLogWriter
      * @throws cException if not destination is specified
      * @throws cFileNotFoundException if the destination file could not be read
      */
-    protected function _createHandle()
+    protected function createHandle(): void
     {
         $destination = $this->getOption('destination');
         if (empty($destination)) {
             throw new cException('No destination was specified.');
         }
 
-        if (($this->_handle = fopen($destination, 'a')) === false) {
+        if (($this->handle = fopen($destination, 'a')) === false) {
             throw new cFileNotFoundException('Destination handle could not be created.');
         }
     }
@@ -66,6 +66,6 @@ class cLogWriterFile extends cLogWriter
      */
     public function write(string $message, int $priority): bool
     {
-        return fwrite($this->_handle, $message) != false;
+        return fwrite($this->handle, $message) != false;
     }
 }

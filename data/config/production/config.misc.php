@@ -131,8 +131,17 @@ $cfg['debug']['log_stacktraces'] = true;
 // (bool) Whether SAPI details (request uri with get parameter or cli script with arguments) should be logged. If disabled, the request details is not logged with the corresponding entry in log file.
 $cfg['debug']['log_sapi_details'] = true;
 
+// (bool) Whether frontend details (client id, language, id, article id, module id, container id, etc,) should be logged. If enabled, the size of logged data my increase, use it with care.
+$cfg['debug']['log_frontend_details'] = false;
+
 // (bool) If true, use the field 'urlname' for resolving. 'name' otherwise
 $cfg['urlpathresolve'] = false;
+
+// (bool) If enabled, CONTENIDO will register a globar error handler.
+$cfg['register_global_error_handler'] = false;
+
+// (bool) If enabled, CONTENIDO will register a shutdown handler.
+$cfg['register_shutdown_handler'] = false;
 
 // (array) The available charsets
 $cfg['AvailableCharsets'] = [

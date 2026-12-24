@@ -694,51 +694,7 @@ class cRegistry
      */
     final public static function bootstrap(array $features): void
     {
-        $cfg = self::getConfig();
-
-        $featureClasses = [
-            'sess' => null,
-            'auth' => null,
-            'perm' => null,
-        ];
-
-        foreach (array_keys($featureClasses) as $feature) {
-            if (isset($cfg['bootstrap'][$feature]) && class_exists($cfg['bootstrap'][$feature])) {
-                $featureClasses[$feature] = $cfg['bootstrap'][$feature];
-            } elseif (isset($features[$feature]) && class_exists($features[$feature])) {
-                $featureClasses[$feature] = $features[$feature];
-            }
-        }
-
-        $sessClass = $featureClasses['sess'];
-        $authClass = $featureClasses['auth'];
-        $permClass = $featureClasses['perm'];
-
-        if (isset($sessClass)) {
-            global $sess;
-            if (!$sess instanceof cSession) {
-                /** @var cSession $sess */
-                $sess = new $sessClass();
-                $sess->start();
-            }
-        }
-
-        if (isset($authClass)) {
-            global $auth;
-            if (!$auth instanceof cAuth) {
-                /** @var cAuth $auth */
-                $auth = new $authClass();
-            }
-            $auth->start();
-        }
-
-        if (isset($permClass)) {
-            global $perm;
-            if (!$perm instanceof cPermission) {
-                /** @var cPermission $perm */
-                $perm = new $permClass();
-            }
-        }
+        cBootstrapFrameworkServices::initialize($features, self::getConfig());
 
         self::bootstrapEncodings();
     }
@@ -750,27 +706,7 @@ class cRegistry
      */
     final public static function bootstrapEncodings(bool $forceRefresh = false): void
     {
-        // NOTE: The global variable is needed, since some parts still rely on it!
-        global $encoding;
-
-        $sess = self::getSession();
-        $sess->register('encoding');
-
-        $languageEncodings = self::getAppVar('languageEncodings', []);
-
-        if ($forceRefresh || $languageEncodings === []) {
-            try {
-                $languageCollection = new cApiLanguageCollection();
-                $languageEncodings = $languageCollection->getLanguageIdEncodingMap();
-            } catch (cDbException|cException $e) {
-                cError($e->getMessage());
-                $languageEncodings = [];
-            }
-
-            self::setAppVar('languageEncodings', $languageEncodings);
-        }
-
-        $encoding = $languageEncodings;
+        cBootstrapEncodings::initialize($forceRefresh);
     }
 
     /**

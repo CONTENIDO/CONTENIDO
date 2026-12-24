@@ -77,15 +77,10 @@ class cException extends Exception
     /**
      * Logs this exception no matter if the log flag is set or not.
      */
-    public function log()
+    public function log(): void
     {
-        // construct the log message with all infos and write it via the logger
-        $logMessage = get_class($this) . ' thrown at line ' . $this->getLine() . ' of file ' . $this->getFile() . ".\r\n";
-        $logMessage .= 'Exception message: ' . $this->getMessage() . "\r\n";
-        $logMessage .= "Call stack:\r\n";
-        $logMessage .= $this->getTraceAsString();
-        $logMessage .= "\r\n";
-        $this->_logger->log($logMessage);
+        // Invoke the `cLogError()` it uses more detailed logging depending on set configuration
+        cLogError($this->getMessage());
     }
 
 }

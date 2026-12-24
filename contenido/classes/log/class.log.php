@@ -50,7 +50,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cLog
 {
-
     /**
      * logging level
      *
@@ -115,27 +114,27 @@ class cLog
     /**
      * Contains the local log writer instance.
      */
-    protected cLogWriter $_writer;
+    protected cLogWriter $writer;
 
     /**
      * Contains all shortcut handlers.
      */
-    protected array $_shortcutHandlers = [];
+    protected array $shortcutHandlers = [];
 
     /**
      * Contains all available priorities.
      */
-    protected array $_priorities = [];
+    protected array $priorities = [];
 
     /**
      * Contains all default priorities.
      */
-    protected array $_defaultPriorities = [];
+    protected array $defaultPriorities = [];
 
     /**
      * Contains all buffered messages.
      */
-    protected array $_buffer = [];
+    protected array $buffer = [];
 
     /**
      * Constructor to create an instance of this class.
@@ -184,7 +183,7 @@ class cLog
             $reflection = new ReflectionClass($this);
             self::$prioritiesCache[$className] = array_flip($reflection->getConstants());
         }
-        $this->_priorities = $this->_defaultPriorities = self::$prioritiesCache[$className];
+        $this->priorities = $this->defaultPriorities = self::$prioritiesCache[$className];
     }
 
     /**
@@ -192,7 +191,7 @@ class cLog
      */
     public function getWriter(): cLogWriter
     {
-        return $this->_writer;
+        return $this->writer;
     }
 
     /**
@@ -200,7 +199,7 @@ class cLog
      */
     public function setWriter(cLogWriter $writer): static
     {
-        $this->_writer = $writer;
+        $this->writer = $writer;
 
         return $this;
     }
@@ -226,11 +225,11 @@ class cLog
             $shortcut = cString::getPartOfString($shortcut, 1);
         }
 
-        if (array_key_exists($shortcut, $this->_shortcutHandlers)) {
+        if (array_key_exists($shortcut, $this->shortcutHandlers)) {
             throw new cInvalidArgumentException('The shortcut ' . $shortcut . ' is already in use!');
         }
 
-        $this->_shortcutHandlers[$shortcut] = $handler;
+        $this->shortcutHandlers[$shortcut] = $handler;
 
         return true;
     }
@@ -243,11 +242,11 @@ class cLog
      */
     public function unsetShortcutHandler(string $shortcut): bool
     {
-        if (!in_array($shortcut, $this->_shortcutHandlers)) {
+        if (!in_array($shortcut, $this->shortcutHandlers)) {
             throw new cInvalidArgumentException('The specified shortcut handler does not exist.');
         }
 
-        unset($this->_shortcutHandlers[$shortcut]);
+        unset($this->shortcutHandlers[$shortcut]);
         return true;
     }
 
@@ -259,7 +258,7 @@ class cLog
      */
     public function buffer(string $message, int|string|null $priority = null): void
     {
-        $this->_buffer[] = [$message, $priority];
+        $this->buffer[] = [$message, $priority];
     }
 
     /**
@@ -269,12 +268,12 @@ class cLog
      */
     public function commit(bool $revoke = true): bool
     {
-        if (count($this->_buffer) == 0) {
+        if (count($this->buffer) == 0) {
             cWarning(__FILE__, __LINE__, 'There are no buffered messages to commit.');
             return false;
         }
 
-        foreach ($this->_buffer as $bufferInfo) {
+        foreach ($this->buffer as $bufferInfo) {
             $this->log($bufferInfo[0], $bufferInfo[1]);
         }
 
@@ -290,7 +289,7 @@ class cLog
      */
     public function revoke(): void
     {
-        $this->_buffer = [];
+        $this->buffer = [];
     }
 
     /**
@@ -301,18 +300,18 @@ class cLog
      */
     public function log(string $message, int|string|null $priority = null): void
     {
-        if ($priority && !is_int($priority) && in_array($priority, $this->_priorities)) {
-            $priority = array_search($priority, $this->_priorities);
+        if ($priority && !is_int($priority) && in_array($priority, $this->priorities)) {
+            $priority = array_search($priority, $this->priorities);
         }
 
-        if ($priority === NULL || !array_key_exists($priority, $this->_priorities)) {
+        if ($priority === NULL || !array_key_exists($priority, $this->priorities)) {
             $priority = cSecurity::toInteger($this->getWriter()->getOption('default_priority'));
         }
 
         $logMessage = $this->getWriter()->getOption('log_format');
         $lineEnding = $this->getWriter()->getOption('line_ending');
 
-        foreach ($this->_shortcutHandlers as $shortcut => $handler) {
+        foreach ($this->shortcutHandlers as $shortcut => $handler) {
             if (cString::getPartOfString($shortcut, 0, 1) != '%') {
                 $shortcut = '%' . $shortcut;
             }
@@ -343,15 +342,15 @@ class cLog
             throw new cInvalidArgumentException('Priority name must not be empty.');
         }
 
-        if (in_array($name, $this->_priorities)) {
+        if (in_array($name, $this->priorities)) {
             throw new cInvalidArgumentException('The given priority name already exists.');
         }
 
-        if (array_key_exists($value, $this->_priorities)) {
+        if (array_key_exists($value, $this->priorities)) {
             throw new cInvalidArgumentException('The priority value already exists.');
         }
 
-        $this->_priorities[$value] = $name;
+        $this->priorities[$value] = $name;
     }
 
     /**
@@ -367,17 +366,17 @@ class cLog
             throw new cInvalidArgumentException('Priority name must not be empty.');
         }
 
-        if (!in_array($name, $this->_priorities)) {
+        if (!in_array($name, $this->priorities)) {
             throw new cInvalidArgumentException('Priority name does not exist.');
         }
 
-        if (in_array($name, $this->_defaultPriorities)) {
+        if (in_array($name, $this->defaultPriorities)) {
             throw new cInvalidArgumentException('Removing default priorities is not allowed.');
         }
 
-        $priorityIndex = array_search($name, $this->_priorities);
+        $priorityIndex = array_search($name, $this->priorities);
 
-        unset($this->_priorities[$priorityIndex]);
+        unset($this->priorities[$priorityIndex]);
     }
 
     /**
@@ -391,11 +390,11 @@ class cLog
     {
         $priorityName = cString::toUpperCase($method);
 
-        if (!in_array($priorityName, $this->_priorities)) {
+        if (!in_array($priorityName, $this->priorities)) {
             throw new cInvalidArgumentException('The given priority ' . $priorityName . ' is not supported.');
         }
 
-        $priorityIndex = array_search($priorityName, $this->_priorities);
+        $priorityIndex = array_search($priorityName, $this->priorities);
 
         $this->log($arguments[0], $priorityIndex);
     }
@@ -417,7 +416,7 @@ class cLog
     public function shLevel(array $info): string
     {
         $logLevel = $info['priority'] ?? self::ALERT;
-        return str_pad($this->_priorities[$logLevel], 10, ' ', STR_PAD_BOTH);
+        return str_pad($this->priorities[$logLevel], 10, ' ', STR_PAD_BOTH);
     }
 
     /**

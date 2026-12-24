@@ -287,14 +287,6 @@ function getLanguageNamesByClient($client): array
 function set_magic_quotes_gpc(&$code)
 {
     cDeprecated('The function set_magic_quotes_gpc() is deprecated since 2015-05-21 and is not needed any longer');
-
-    $cfg = cRegistry::getConfig();
-    if (!$cfg['simulate_magic_quotes']) {
-        // get_magic_quotes_gpc() has been deprecated as of PHP 7.4.0, and REMOVED as of PHP 8.0.0.
-        if (version_compare(PHP_VERSION, '8.0', '<') && get_magic_quotes_gpc() == 0) {
-            $code = addslashes($code);
-        }
-    }
 }
 
 /**
@@ -1465,6 +1457,7 @@ function cWarning(...$arguments): void
     $msg = $builder->setTrace((new Exception())->getTrace(), 2)
         ->setAddStackTrace((bool) $cfg['debug']['log_stacktraces'])
         ->setAddSapiDetails((bool) $cfg['debug']['log_sapi_details'])
+        ->setAddFrontendDetails((bool) $cfg['debug']['log_frontend_details'])
         ->build();
 
     try {
@@ -1508,6 +1501,7 @@ function cError(...$arguments): void
     $msg = $builder->setTrace((new Exception())->getTrace(), 2)
         ->setAddStackTrace((bool) $cfg['debug']['log_stacktraces'])
         ->setAddSapiDetails((bool) $cfg['debug']['log_sapi_details'])
+        ->setAddFrontendDetails((bool) $cfg['debug']['log_frontend_details'])
         ->build();
 
     try {
@@ -1534,15 +1528,20 @@ function cError(...$arguments): void
  * their reasons to be logged.
  *
  * @param string $message The error message to log
+ * @param array|null $errorDetails Optional PHP error details. Since
  */
-function cLogError(string $message): void
+function cLogError(string $message, ?array $errorDetails = null): void
 {
     $cfg = cRegistry::getConfig();
 
     $builder = new cLogEntryBuilder($message, 'Error');
+    if ($errorDetails !== null) {
+        $builder->setErrorDetails($errorDetails);
+    }
     $msg = $builder->setTrace((new Exception())->getTrace(), 2)
         ->setAddStackTrace((bool) $cfg['debug']['log_stacktraces'])
         ->setAddSapiDetails((bool) $cfg['debug']['log_sapi_details'])
+        ->setAddFrontendDetails((bool) $cfg['debug']['log_frontend_details'])
         ->build();
 
     try {
@@ -1572,6 +1571,7 @@ function cDeprecated(string $message = ''): void
     $msg = $builder->setTrace((new Exception())->getTrace(), 2)
         ->setAddStackTrace((bool) $cfg['debug']['log_stacktraces'])
         ->setAddSapiDetails((bool) $cfg['debug']['log_sapi_details'])
+        ->setAddFrontendDetails((bool) $cfg['debug']['log_frontend_details'])
         ->build();
 
     try {

@@ -1,4 +1,4 @@
-# Advanced Mod Rewrite Plugin für CONTENIDO >= 4.10.2
+# Advanced Mod Rewrite Plugin für CONTENIDO >= 4.11.0-alpha
 
 ################################################################################
 
