@@ -152,6 +152,22 @@ if ($cfg['php_settings'] && is_array($cfg['php_settings'])) {
 }
 error_reporting($cfg['php_error_reporting']);
 
+// Custom CONTENIDO error handler
+set_error_handler(
+    static function (int $severity, string $message, string $file, int $line): bool {
+        if (!(error_reporting() & $severity)) {
+            return false;
+        }
+
+        // Start narrowly; don't turn notices or deprecations into exceptions.
+        if ($severity !== E_WARNING && $severity !== E_USER_WARNING) {
+            return false;
+        }
+
+        throw new ErrorException($message, 0, $severity, $file, $line);
+    }
+);
+
 // force date.timezone setting
 $timezoneCfg = $cfg['php_settings']['date.timezone'];
 if (!empty($timezoneCfg) && ini_get('date.timezone') !== $timezoneCfg) {
