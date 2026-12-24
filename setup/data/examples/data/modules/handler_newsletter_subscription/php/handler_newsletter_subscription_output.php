@@ -370,3 +370,5 @@ if (!class_exists('NewsletterJobCollection')) {
     $tpl->assign('CONTENT', $sMessage);
     $tpl->display($sTemplate);
 }
+
+?>
