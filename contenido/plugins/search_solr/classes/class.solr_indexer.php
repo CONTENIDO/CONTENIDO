@@ -41,10 +41,9 @@ class SolrIndexer
 
     /**
      * IDs of articles to be updated / added / deleted.
-     *
-     * @var int[]
+     * Indexed array where the value is an associative article data entry, see {@see Solr::createArticleDataEntry()}
      */
-    private array $articleIds;
+    private array $articleDataEntries;
 
     /**
      * CEC chain function for updating an article in the Solr core (index).
@@ -90,14 +89,14 @@ class SolrIndexer
             $categoryLanguageId = $categoryLanguage->isLoaded() ? $articleLanguage->get('idlang') : 0;
         }
 
-        self::handleStoringOfContentEntry([
-            'idclient' => (int) $clientId,
-            'idlang' => (int) $languageId,
-            'idcat' => (int) $categoryId,
-            'idcatlang' => (int) $categoryLanguageId,
-            'idart' => (int) ($articleId ?? 0),
-            'idartlang' => (int) ($articleLanguageId ?? 0)
-        ]);
+        self::handleStoringOfContentEntry(Solr::createArticleDataEntry(
+            (int) $clientId,
+            (int) $languageId,
+            (int) $categoryId,
+            (int) $categoryLanguageId,
+            (int) ($articleId ?? 0),
+            (int) ($articleLanguageId ?? 0),
+        ));
     }
 
     /**
@@ -111,14 +110,14 @@ class SolrIndexer
      *
      * include.con_editcontent.php
      *
-     * @param array $articleIds of article to be updated
+     * @param array $articleDataEntry of article to be updated
      */
-    public static function handleStoringOfContentEntry(array $articleIds)
+    public static function handleStoringOfContentEntry(array $articleDataEntry): void
     {
         try {
             // build indexer instance
             $indexer = new self([
-                $articleIds
+                $articleDataEntry
             ]);
             // update given articles
             $indexer->updateArticles();
@@ -135,11 +134,11 @@ class SolrIndexer
     /**
      * Create client instance (connect to Apache Solr) and aggregate it.
      *
-     * @param array $articleIds IDs of articles to be handled
+     * @param array $articleDataEntries List of article data entries, see {@see Solr::createArticleDataEntry()}.
      */
-    public function __construct(array $articleIds)
+    public function __construct(array $articleDataEntries)
     {
-        $this->articleIds = $articleIds;
+        $this->articleDataEntries = $articleDataEntries;
     }
 
     /**
@@ -179,7 +178,7 @@ class SolrIndexer
     public function addArticles(): void
     {
         $toAdd = [];
-        foreach ($this->articleIds as $articleIds) {
+        foreach ($this->articleDataEntries as $articleIds) {
             // skip if article should not be indexed
             if (!$this->isIndexable((int) $articleIds['idartlang'])) {
                 continue;
@@ -303,7 +302,7 @@ class SolrIndexer
     public function deleteArticles(): void
     {
         $toDelete = [];
-        foreach ($this->articleIds as $articleIds) {
+        foreach ($this->articleDataEntries as $articleIds) {
             if (!isset($toDelete[$articleIds['idlang']])) {
                 $toDelete[$articleIds['idlang']] = [
                     'idclient' => $articleIds['idclient'],

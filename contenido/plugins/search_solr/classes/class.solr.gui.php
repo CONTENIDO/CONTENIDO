@@ -311,19 +311,12 @@ class SolrRightBottomPage extends cGuiPage
                 art_lang.idartlang
             ;");
 
-        $articleIds = [];
+        $articleData = [];
         while ($db->nextRecord()) {
-            $articleIds[] = [
-                'idclient' => cSecurity::toInteger($db->f('idclient')),
-                'idlang' => cSecurity::toInteger($db->f('idlang')),
-                'idcat' => cSecurity::toInteger($db->f('idcat')),
-                'idcatlang' => cSecurity::toInteger($db->f('idcatlang')),
-                'idart' => cSecurity::toInteger($db->f('idart')),
-                'idartlang' => cSecurity::toInteger($db->f('idartlang'))
-            ];
+            $articleData[] = Solr::createArticleDataEntryFromDb($db);
         }
 
-        $indexer = new SolrIndexer($articleIds);
+        $indexer = new SolrIndexer($articleData);
         $indexer->updateArticles();
 
         return (new cGuiNotification())
@@ -369,23 +362,15 @@ class SolrRightBottomPage extends cGuiPage
                 art_lang.idartlang
             ;");
 
-        $articleIds = [];
+        $articleData = [];
         while ($db->nextRecord()) {
-            $articleIds[] = [
-                'idclient' => cSecurity::toInteger($db->f('idclient')),
-                'idlang' => cSecurity::toInteger($db->f('idlang')),
-                'idcat' => cSecurity::toInteger($db->f('idcat')),
-                'idcatlang' => cSecurity::toInteger($db->f('idcatlang')),
-                'idart' => cSecurity::toInteger($db->f('idart')),
-                'idartlang' => cSecurity::toInteger($db->f('idartlang'))
-            ];
+            $articleData[] = Solr::createArticleDataEntryFromDb($db);
         }
 
-        $indexer = new SolrIndexer($articleIds);
+        $indexer = new SolrIndexer($articleData);
         $indexer->deleteArticles();
 
         return (new cGuiNotification())
             ->returnNotification(cGuiNotification::LEVEL_OK, 'core was deleted');
     }
-
 }

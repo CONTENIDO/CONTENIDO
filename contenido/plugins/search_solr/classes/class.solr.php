@@ -19,22 +19,15 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class Solr
 {
-
     /**
-     * name of this plugin
-     *
-     * @var string
+     * Name of this plugin
      */
     private static string $name = 'search_solr';
 
     /**
-     * @param mixed $whatever
-     * @param null $file
-     * @param null $line
-     *
      * @throws cInvalidArgumentException
      */
-    public static function log(mixed $whatever, $file = null, $line = null): void
+    public static function log(mixed $whatever, ?string $file = null, ?int $line = null): void
     {
         static $start = 0;
         if (0 == $start) {
@@ -258,5 +251,49 @@ class Solr
         $message = $e->getMessage();
 
         return $cGuiNotification->returnNotification($level, $message);
+    }
+
+    /**
+     * See {@see Solr::createArticleDataEntry()}
+     */
+    public static function createArticleDataEntryFromDb(cDb $db): array
+    {
+        return self::createArticleDataEntry(
+            cSecurity::toInteger($db->f('idclient')),
+            cSecurity::toInteger($db->f('idlang')),
+            cSecurity::toInteger($db->f('idcat')),
+            cSecurity::toInteger($db->f('idcatlang')),
+            cSecurity::toInteger($db->f('idart')),
+            cSecurity::toInteger($db->f('idartlang')),
+        );
+    }
+
+    /**
+     * @return array{
+     *     idclient: int,
+     *     idlang: int,
+     *     idcat: int,
+     *     idcatlang: int,
+     *     idart: int,
+     *     idartlang: int,
+     * }
+     */
+    public static function createArticleDataEntry(
+        int $clientId,
+        int $languageId,
+        int $categoryId,
+        int $categoryLanguageId,
+        int $articleId,
+        int $articleLanguageId,
+    ): array
+    {
+        return [
+            'idclient' => $clientId,
+            'idlang' => $languageId,
+            'idcat' => $categoryId,
+            'idcatlang' => $categoryLanguageId,
+            'idart' => $articleId,
+            'idartlang' => $articleLanguageId,
+        ];
     }
 }

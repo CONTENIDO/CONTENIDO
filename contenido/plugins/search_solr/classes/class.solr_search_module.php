@@ -64,7 +64,7 @@ class SolrSearchModule
     }
 
     /**
-     * @throws cException|cInvalidArgumentException|SmartyException
+     * @throws cException|cInvalidArgumentException|\Smarty\Exception
      */
     public function render(): void
     {
