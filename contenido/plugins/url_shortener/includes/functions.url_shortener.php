@@ -25,7 +25,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  * @return string rendered HTML code
  * @throws cDbException|cException
  */
-function pius_editFormAdditionalRows($articleId, $languageId, $clientId, $disabled)
+function pius_editFormAdditionalRows($articleId, $languageId, $clientId, $disabled): string
 {
     $disabled = cSecurity::toBoolean($disabled);
 
@@ -54,7 +54,7 @@ function pius_editFormAdditionalRows($articleId, $languageId, $clientId, $disabl
         0,
         '',
         $disabled,
-        NULL,
+        null,
         '',
         'textField'
     );
@@ -72,7 +72,7 @@ function pius_editFormAdditionalRows($articleId, $languageId, $clientId, $disabl
  * @param array $values the values which are saved
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function pius_conSaveArtAfter($articleId, $values)
+function pius_conSaveArtAfter($articleId, $values): void
 {
     // if not all parameters have been given, do nothing
     if (!isset($_POST['url_shortener_shorturl']) || !isset($articleId)) {
@@ -155,7 +155,7 @@ function pius_conSaveArtAfter($articleId, $values)
  * @return string The error message describing the given error code
  * @throws cDbException|cException
  */
-function pius_getErrorMessage($errorCode, ?cApiShortUrl $shortUrlItem = NULL)
+function pius_getErrorMessage($errorCode, ?cApiShortUrl $shortUrlItem = null): string
 {
     switch ($errorCode) {
         case cApiShortUrlCollection::ERR_INVALID_CHARS:
@@ -171,7 +171,7 @@ function pius_getErrorMessage($errorCode, ?cApiShortUrl $shortUrlItem = NULL)
         case cApiShortUrlCollection::ERR_ALREADY_EXISTS:
             $message = i18n('The entered short URL already exists!', 'url_shortener');
             $message .= '<br />';
-            if ($shortUrlItem !== NULL) {
+            if ($shortUrlItem !== null) {
                 // add the client name to the error message
                 $clientColl = new cApiClientCollection();
                 $message .= i18n('Client', 'url_shortener') . ': ' . $clientColl->getClientname($shortUrlItem->get('idclient'));
@@ -204,7 +204,7 @@ function pius_getErrorMessage($errorCode, ?cApiShortUrl $shortUrlItem = NULL)
  *
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function pius_afterLoadPlugins()
+function pius_afterLoadPlugins(): void
 {
     $requestUri = $_SERVER['REQUEST_URI'] ?? '';
     $shorturl = cString::getPartOfString($requestUri, cString::findLastPos($requestUri, '/') + 1);
@@ -228,7 +228,7 @@ function pius_afterLoadPlugins()
  * @return int Number of deleted entries
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function pius_conDeleteArtAfter($articleId)
+function pius_conDeleteArtAfter($articleId): int
 {
     $count = 0;
     if (cRegistry::getPerm()->have_perm_area_action('url_shortener', 'url_shortener_delete')) {
