@@ -23,123 +23,21 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PimPluginSetupUninstall extends PimPluginSetup
 {
-    /**
-     * Foldername of installed plugin
-     *
-     * @var string
-     */
-    private $pluginFoldername = '';
+    private string $pluginFoldername = '';
 
-    /**
-     * @var cApiAreaCollection
-     */
-    protected $apiAreaCollection;
+    protected cApiAreaCollection $apiAreaCollection;
 
-    /**
-     * @var cApiActionCollection
-     */
-    protected $apiActionCollection;
+    protected cApiActionCollection $apiActionCollection;
 
-    /**
-     * @var cApiFileCollection
-     */
-    protected $apiFileCollection;
+    protected cApiFileCollection $apiFileCollection;
 
-    /**
-     * @var cApiFrameFileCollection
-     */
-    protected $apiFrameFileCollection;
+    protected cApiFrameFileCollection $apiFrameFileCollection;
 
-    /**
-     * @var cApiNavMainCollection
-     */
-    protected $apiNavMainCollection;
+    protected cApiNavMainCollection $apiNavMainCollection;
 
-    /**
-     * @var cApiNavSubCollection
-     */
-    protected $apiNavSubCollection;
+    protected cApiNavSubCollection $apiNavSubCollection;
 
-    /**
-     * @var cApiTypeCollection
-     */
-    protected $apiTypeCollection;
-
-    // GET and SET methods for the installation routine
-
-    /**
-     * Set variable for plugin foldername
-     */
-    public function setPluginFoldername(string $foldername)
-    {
-        $this->pluginFoldername = cSecurity::escapeString($foldername);
-    }
-
-    /**
-     * Initializing and set variable for cApiAreaCollection
-     */
-    private function setApiAreaCollection(cApiAreaCollection $apiAreaCollection)
-    {
-        $this->apiAreaCollection = $apiAreaCollection;
-    }
-
-    /**
-     * Initializing and set variable for cApiActionCollection
-     */
-    private function setApiActionCollection(cApiActionCollection $apiActionCollection)
-    {
-        $this->apiActionCollection = $apiActionCollection;
-    }
-
-    /**
-     * Initializing and set variable for cApiAFileCollection
-     */
-    private function setApiFileCollection(cApiFileCollection $apiFileCollection)
-    {
-        $this->apiFileCollection = $apiFileCollection;
-    }
-
-    /**
-     * Initializing and set variable for cApiFrameFileCollection
-     */
-    private function setApiFrameFileCollection(cApiFrameFileCollection $apiFrameFileCollection)
-    {
-        $this->apiFrameFileCollection = $apiFrameFileCollection;
-    }
-
-    /**
-     * Initializing and set variable for cApiNavMainFileCollection
-     */
-    private function setApiNavMainCollection(cApiNavMainCollection $apiNavMainCollection)
-    {
-        $this->apiNavMainCollection = $apiNavMainCollection;
-    }
-
-    /**
-     * Initializing and set variable for cApiNavSubCollection
-     */
-    private function setApiNavSubCollection(cApiNavSubCollection $apiNavSubCollection)
-    {
-        $this->apiNavSubCollection = $apiNavSubCollection;
-    }
-
-    /**
-     * Initializing and set variable for cApiTypeCollection
-     */
-    private function setApiTypeCollection(cApiTypeCollection $apiTypeCollection)
-    {
-        $this->apiTypeCollection = $apiTypeCollection;
-    }
-
-    /**
-     * Get method for foldername of installed plugin
-     */
-    protected function getPluginFoldername(): string
-    {
-        return $this->pluginFoldername;
-    }
-
-    // Begin of uninstallation routine
+    protected cApiTypeCollection $apiTypeCollection;
 
     /**
      * Construct function
@@ -158,6 +56,82 @@ class PimPluginSetupUninstall extends PimPluginSetup
         $this->setApiTypeCollection(new cApiTypeCollection());
     }
 
+    // GET and SET methods for the installation routine
+
+    /**
+     * Set variable for plugin foldername
+     */
+    public function setPluginFoldername(string $foldername): void
+    {
+        $this->pluginFoldername = cSecurity::escapeString($foldername);
+    }
+
+    /**
+     * Initializing and set variable for cApiAreaCollection
+     */
+    private function setApiAreaCollection(cApiAreaCollection $apiAreaCollection): void
+    {
+        $this->apiAreaCollection = $apiAreaCollection;
+    }
+
+    /**
+     * Initializing and set variable for cApiActionCollection
+     */
+    private function setApiActionCollection(cApiActionCollection $apiActionCollection): void
+    {
+        $this->apiActionCollection = $apiActionCollection;
+    }
+
+    /**
+     * Initializing and set variable for cApiAFileCollection
+     */
+    private function setApiFileCollection(cApiFileCollection $apiFileCollection): void
+    {
+        $this->apiFileCollection = $apiFileCollection;
+    }
+
+    /**
+     * Initializing and set variable for cApiFrameFileCollection
+     */
+    private function setApiFrameFileCollection(cApiFrameFileCollection $apiFrameFileCollection): void
+    {
+        $this->apiFrameFileCollection = $apiFrameFileCollection;
+    }
+
+    /**
+     * Initializing and set variable for cApiNavMainFileCollection
+     */
+    private function setApiNavMainCollection(cApiNavMainCollection $apiNavMainCollection): void
+    {
+        $this->apiNavMainCollection = $apiNavMainCollection;
+    }
+
+    /**
+     * Initializing and set variable for cApiNavSubCollection
+     */
+    private function setApiNavSubCollection(cApiNavSubCollection $apiNavSubCollection): void
+    {
+        $this->apiNavSubCollection = $apiNavSubCollection;
+    }
+
+    /**
+     * Initializing and set variable for cApiTypeCollection
+     */
+    private function setApiTypeCollection(cApiTypeCollection $apiTypeCollection): void
+    {
+        $this->apiTypeCollection = $apiTypeCollection;
+    }
+
+    /**
+     * Get method for foldername of installed plugin
+     */
+    protected function getPluginFoldername(): string
+    {
+        return $this->pluginFoldername;
+    }
+
+    // Begin of uninstallation routine
+
     /**
      * Uninstall function
      *
@@ -165,7 +139,7 @@ class PimPluginSetupUninstall extends PimPluginSetup
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function uninstall($sql = true)
+    public function uninstall(bool $sql = true): void
     {
         // Dependencies checks
         $this->uninstallCheckDependencies();
@@ -260,7 +234,7 @@ class PimPluginSetupUninstall extends PimPluginSetup
      * @throws cException
      * @throws cInvalidArgumentException
      */
-    private function uninstallCheckDependencies()
+    private function uninstallCheckDependencies(): void
     {
         // Call checkDependencies function at PimPlugin class
         // Function returns true or false
@@ -295,7 +269,7 @@ class PimPluginSetupUninstall extends PimPluginSetup
      * @throws cException
      * @throws cInvalidArgumentException
      */
-    public function uninstallDir()
+    public function uninstallDir(): void
     {
         // delete folders
         $folderPath = PimPluginHelper::getPluginsFolderPath() . $this->getPluginFoldername();
@@ -304,9 +278,15 @@ class PimPluginSetupUninstall extends PimPluginSetup
         if (parent::$guiPage instanceof cGuiPage) {
             // success message
             if (!cFileHandler::exists($folderPath)) {
-                parent::info(sprintf(i18n('The plugin folder <strong>%s</strong> has been successfully uninstalled.', 'pim'), $this->getPluginFoldername()));
+                parent::info(sprintf(
+                    i18n('The plugin folder <strong>%s</strong> has been successfully uninstalled.', 'pim'),
+                    $this->getPluginFoldername()
+                ));
             } elseif (cFileHandler::exists($folderPath)) {
-                parent::error(sprintf(i18n('The plugin folder <strong>%s</strong> could not be uninstalled.', 'pim'), $this->getPluginFoldername()));
+                parent::error(sprintf(
+                    i18n('The plugin folder <strong>%s</strong> could not be uninstalled.', 'pim'),
+                    $this->getPluginFoldername()
+                ));
             }
         }
     }

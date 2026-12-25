@@ -23,21 +23,8 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PimPluginSetupStatus extends PimPluginSetup
 {
+    protected cApiNavSubCollection $apiNavSubCollection;
 
-    /**
-     * @var cApiNavSubCollection
-     */
-    protected $apiNavSubCollection;
-
-    /**
-     * Initializing and set variable for cApiNavSubCollection
-     */
-    private function setApiNavSubCollection(cApiNavSubCollection $apiNavSubCollection)
-    {
-        $this->apiNavSubCollection = $apiNavSubCollection;
-    }
-
-    // Begin of installation routine
 
     /**
      * Construct function
@@ -51,11 +38,21 @@ class PimPluginSetupStatus extends PimPluginSetup
     }
 
     /**
+     * Initializing and set variable for cApiNavSubCollection
+     */
+    private function setApiNavSubCollection(cApiNavSubCollection $apiNavSubCollection): void
+    {
+        $this->apiNavSubCollection = $apiNavSubCollection;
+    }
+
+    // Begin of installation routine
+
+    /**
      * Change plugin active status
      *
      * @throws cException
      */
-    public function changeActiveStatus(int $pluginId)
+    public function changeActiveStatus(int $pluginId): void
     {
         // Set pluginId
         self::setPluginId($pluginId);
@@ -78,7 +75,7 @@ class PimPluginSetupStatus extends PimPluginSetup
             // Plugin is online and now we change status to offline
 
             // Dependencies check
-            $this->_updateCheckDependencies();
+            $this->updateCheckDependencies();
 
             $plugin->set('active', 0);
             $plugin->store();
@@ -120,7 +117,7 @@ class PimPluginSetupStatus extends PimPluginSetup
      * @throws cException
      * @throws cInvalidArgumentException
      */
-    private function _updateCheckDependencies()
+    private function updateCheckDependencies(): void
     {
         // Call checkDependencies function at PimPlugin class
         // Function returns true or false
@@ -142,7 +139,7 @@ class PimPluginSetupStatus extends PimPluginSetup
      * @param int $online (equivalent to column name), 0 or 1
      * @throws cDbException|cException
      */
-    private function changeNavSubStatus(int $idnavs, int $online)
+    private function changeNavSubStatus(int $idnavs, int $online): void
     {
         $this->apiNavSubCollection->setWhere('idnavs', cSecurity::toInteger($idnavs));
         $this->apiNavSubCollection->query();

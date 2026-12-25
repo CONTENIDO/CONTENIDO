@@ -45,125 +45,83 @@ class PimPluginSetup
      */
     public const PLUGIN_SQL_PREFIX = '!PLUGIN_PREFIX!';
 
-    /**
-     * PimPluginCollection instance
-     *
-     * @var PimPluginCollection
-     */
-    protected $pimPluginCollection;
+    protected PimPluginCollection $pimPluginCollection;
 
-    /**
-     * PimPluginRelationsCollection instance
-     *
-     * @var PimPluginRelationsCollection
-     */
-    protected $pimPluginRelationsCollection;
+    protected PimPluginRelationsCollection $pimPluginRelationsCollection;
 
     /**
      * Initializing variables
      * Variable for installation / update mode, extracted or uploaded file?
      * See also {@see self::SUPPORTED_MODES} constants.
-     *
-     * @var int
      */
-    public static $mode = 0;
+    public static int $mode = 0;
 
-    /**
-     * @var cGuiPage
-     */
-    protected static $guiPage;
+    protected static ?cGuiPage $guiPage = null;
 
-    /**
-     * @var PimPluginArchiveExtractor
-     */
-    protected static $pimPluginArchiveExtractor;
+    protected static ?PimPluginArchiveExtractor $pimPluginArchiveExtractor = null;
 
     /**
      * Help variable.
      * If this variable is true PIM does not run uninstall and install
      * sql file. Standard value: false (update sql file does not exist)
-     *
-     * @var bool
      */
-    private static $updateSqlFileExist = false;
+    private static bool $updateSqlFileExist = false;
 
     /**
      * XML variables
      * General information of plugin
-     *
-     * @var SimpleXMLElement
      */
-    public static $xmlGeneral;
+    public static ?SimpleXMLElement $xmlGeneral = null;
 
     /**
      * Plugin requirements
-     *
-     * @var SimpleXMLElement
      */
-    public static $xmlRequirements;
+    public static ?SimpleXMLElement $xmlRequirements = null;
 
     /**
      * Plugin dependencies
-     *
-     * @var SimpleXMLElement
      */
-    public static $xmlDependencies;
+    public static ?SimpleXMLElement $xmlDependencies = null;
 
     /**
      * CONTENIDO areas: *_area
-     *
-     * @var SimpleXMLElement
      */
-    public static $xmlArea;
+    public static ?SimpleXMLElement $xmlArea = null;
 
     /**
      * CONTENIDO actions: *_actions
-     *
-     * @var SimpleXMLElement
      */
-    public static $xmlActions;
+    public static ?SimpleXMLElement $xmlActions = null;
 
     /**
      * CONTENIDO frames: *_frame_files and *_files
-     *
-     * @var SimpleXMLElement
      */
-    public static $xmlFrames;
+    public static ?SimpleXMLElement $xmlFrames = null;
 
     /**
      * CONTENIDO main navigations: *_nav_main
-     *
-     * @var SimpleXMLElement
      */
-    public static $xmlNavMain;
+    public static ?SimpleXMLElement $xmlNavMain = null;
 
     /**
      * CONTENIDO sub navigations: *_nav_sub
-     *
-     * @var SimpleXMLElement
      */
-    public static $xmlNavSub;
+    public static ?SimpleXMLElement $xmlNavSub = null;
 
     /**
      * CONTENIDO content types: *_type
-     *
-     * @var SimpleXMLElement
      */
-    public static $xmlContentType;
+    public static ?SimpleXMLElement $xmlContentType = null;
 
     /**
      * Id of selected/new plugin
-     *
-     * @var int
      */
-    protected static $pluginId = 0;
+    protected static int $pluginId = 0;
 
     /**
      * Name of selected plugin
-     *
-     * @var string
      */
-    protected static $pluginName = '';
+    protected static string $pluginName = '';
 
     public function __construct()
     {
@@ -181,7 +139,7 @@ class PimPluginSetup
      * - Mode 3: Plugin is uninstalled
      * - Mode 4: Plugin is updated
      */
-    public static function setMode(int $mode)
+    public static function setMode(int $mode): void
     {
         if (in_array($mode, self::SUPPORTED_MODES)) {
             self::$mode = $mode;
@@ -191,7 +149,7 @@ class PimPluginSetup
     /**
      * Setter method for cGuiPage class
      */
-    public function setPageClass(cGuiPage $page)
+    public function setPageClass(cGuiPage $page): void
     {
         self::$guiPage = $page;
     }
@@ -199,7 +157,7 @@ class PimPluginSetup
     /**
      * Setter method to change updateSqlFileExist variable
      */
-    protected function setUpdateSqlFileExist(bool $value)
+    protected function setUpdateSqlFileExist(bool $value): void
     {
         self::$updateSqlFileExist = $value;
     }
@@ -211,7 +169,7 @@ class PimPluginSetup
      * @param string $tempArchiveName Name of Zip archive
      * @throws cException
      */
-    protected static function setPimPluginArchiveExtractor(string $tempArchiveNewPath, string $tempArchiveName)
+    protected static function setPimPluginArchiveExtractor(string $tempArchiveNewPath, string $tempArchiveName): void
     {
         self::$pimPluginArchiveExtractor = new PimPluginArchiveExtractor($tempArchiveNewPath, $tempArchiveName);
     }
@@ -219,7 +177,7 @@ class PimPluginSetup
     /**
      * Set temporary xml content to static variables
      */
-    private function setXml(SimpleXMLElement $xml)
+    private function setXml(SimpleXMLElement $xml): void
     {
         // General plugin information
         self::$xmlGeneral = $xml->general;
@@ -252,7 +210,7 @@ class PimPluginSetup
     /**
      * Setter method for PluginId
      */
-    public function setPluginId(int $pluginId = 0)
+    public function setPluginId(int $pluginId = 0): void
     {
         self::$pluginId = $pluginId;
     }
@@ -260,7 +218,7 @@ class PimPluginSetup
     /**
      * Setter method for PluginName
      */
-    public function setPluginName(string $pluginName = '')
+    public function setPluginName(string $pluginName = ''): void
     {
         self::$pluginName = $pluginName;
     }
@@ -328,7 +286,6 @@ class PimPluginSetup
                         i18n('Plugin Manager could not find a temporary CONTENIDO directory. Also, it is not possible to create a temporary directory at <em>%s</em>. You have to create it manually.', 'pim'),
                         $tempArchiveNewPath
                     ));
-                    return false;
                 }
             }
 
@@ -355,7 +312,6 @@ class PimPluginSetup
                     i18n('Plugin Manager could not open the archive file <em>%s</em>. See logs fore more details.', 'pim'),
                     $tempArchiveName
                 ));
-                return false;
             }
 
             // Get plugin.xml information
@@ -367,7 +323,6 @@ class PimPluginSetup
             $this->setXml(simplexml_load_string($xmlData));
         } else {
             self::error(i18n('Invalid Xml document. Please contact the plugin author.', 'pim'));
-            return false;
         }
 
         return true;
@@ -454,14 +409,12 @@ class PimPluginSetup
     {
         if (cString::getPartOfString($_FILES['package']['name'], -4) != ".zip") {
             self::error(i18n('Plugin Manager accepts only Zip archives', 'pim'));
-            return false;
         }
         return true;
     }
 
     /**
      * Validate Xml source
-     * @param string $xml
      */
     private function validXml(string $xml): bool
     {
@@ -476,7 +429,7 @@ class PimPluginSetup
     /**
      * Initialize and set variable for PimPluginCollection class
      */
-    private function setPimPluginCollection(PimPluginCollection $pimPluginCollection)
+    private function setPimPluginCollection(PimPluginCollection $pimPluginCollection): void
     {
         $this->pimPluginCollection = $pimPluginCollection;
     }
@@ -484,7 +437,7 @@ class PimPluginSetup
     /**
      * Initialize and set variable for PimPluginRelationsCollection class
      */
-    private function setPimPluginRelationsCollection(PimPluginRelationsCollection $pimPluginRelationsCollection)
+    private function setPimPluginRelationsCollection(PimPluginRelationsCollection $pimPluginRelationsCollection): void
     {
         $this->pimPluginRelationsCollection = $pimPluginRelationsCollection;
     }
@@ -558,10 +511,8 @@ class PimPluginSetup
 
     /**
      * Info function, passes the message to the GUI pages' displayOk function.
-     *
-     * @param string $message
      */
-    protected static function info(string $message = '')
+    protected static function info(string $message = ''): void
     {
         self::$guiPage->displayOk($message);
     }

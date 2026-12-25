@@ -24,16 +24,12 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PimPluginViewDependencies
 {
-
     /**
-     * @var string Path to the folder containing all plugins.
+     * Path to the folder containing all plugins.
      */
-    private static $pluginsFoldername = '';
+    private static string $pluginsFoldername = '';
 
-    /**
-     * @var SimpleXMLElement
-     */
-    private static $tempXml;
+    private static ?SimpleXMLElement $tempXml = null;
 
     /**
      * Construct function
@@ -46,7 +42,7 @@ class PimPluginViewDependencies
     /**
      * Setter method for pluginFoldername
      */
-    private function setPluginsFoldername(string $pluginsFoldername)
+    private function setPluginsFoldername(string $pluginsFoldername): void
     {
         self::$pluginsFoldername = $pluginsFoldername;
     }
@@ -88,7 +84,6 @@ class PimPluginViewDependencies
     /**
      * Get dependencies from extracted plugins
      *
-     * @param SimpleXMLElement $tempXml
      * @return string Plugin dependency
      * @throws cException
      */

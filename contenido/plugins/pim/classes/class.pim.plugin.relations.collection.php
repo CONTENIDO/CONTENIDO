@@ -64,11 +64,10 @@ class PimPluginRelationsCollection extends ItemCollection
  */
 class PimPluginRelations extends Item
 {
-
     /**
-     * @var string Error storage
+     * @var Error storage
      */
-    protected $error;
+    protected string $error;
 
     /**
      * Constructor Function
@@ -120,5 +119,4 @@ class PimPluginRelations extends Item
 
         return $value;
     }
-
 }

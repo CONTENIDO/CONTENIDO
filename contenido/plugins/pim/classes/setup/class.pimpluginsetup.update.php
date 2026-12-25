@@ -36,7 +36,7 @@ class PimPluginSetupUpdate extends PimPluginSetup
         parent::__construct();
 
         // Check same plugin (uuid)
-        $this->_checkSamePlugin();
+        $this->checkSamePlugin();
 
         // Check for update specific sql files
         $this->updateSql();
@@ -58,7 +58,7 @@ class PimPluginSetupUpdate extends PimPluginSetup
      *
      * @throws cException
      */
-    private function _checkSamePlugin()
+    private function checkSamePlugin(): void
     {
         $this->pimPluginCollection->setWhere('idplugin', parent::getPluginId());
         $this->pimPluginCollection->query();
@@ -88,6 +88,7 @@ class PimPluginSetupUpdate extends PimPluginSetup
         $tempSqlFilename = parent::$pimPluginArchiveExtractor->extractArchiveFileToVariable($tempSqlFilename, false);
 
         $pattern = '/^(CREATE TABLE IF NOT EXISTS|INSERT INTO|UPDATE|ALTER TABLE) `?' . parent::PLUGIN_SQL_PREFIX . '([a-zA-Z0-9\-_]+)`?\b/';
+
         return $this->processSetupSql($tempSqlFilename, $pattern);
     }
 
@@ -103,9 +104,8 @@ class PimPluginSetupUpdate extends PimPluginSetup
         $this->pimPluginCollection->query();
         if ($result = $this->pimPluginCollection->next()) {
             return $result->get('version');
-        } else {
-            return '';
         }
-    }
 
+        return '';
+    }
 }
