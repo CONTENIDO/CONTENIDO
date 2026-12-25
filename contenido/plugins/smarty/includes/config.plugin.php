@@ -26,6 +26,7 @@ $cfgClient = cRegistry::getClientConfig();
 $smartyLegacyPlugins = [
     ['type' => 'modifier', 'name' => 'trim', 'callback' => 'trim'],
     ['type' => 'modifier', 'name' => 'strlen', 'callback' => 'strlen'],
+    ['type' => 'modifier', 'name' => 'strpos', 'callback' => 'strpos'],
     ['type' => 'modifier', 'name' => 'htmlentities', 'callback' => 'htmlentities'],
     ['type' => 'modifier', 'name' => 'strtoupper', 'callback' => 'strtoupper'],
     ['type' => 'modifier', 'name' => 'is_array', 'callback' => 'is_array'],
