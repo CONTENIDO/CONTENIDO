@@ -113,7 +113,12 @@ function url_is_uri($sUrl)
 }
 
 /// Repair some selected link
-if (!empty($_GET['idcontent']) && !empty($_GET['idartlang']) && !empty($_GET['oldlink']) && !empty($_GET['repairedlink'])) {
+if (
+    !empty($_GET['idcontent'])
+    && !empty($_GET['idartlang'])
+    && !empty($_GET['oldlink'])
+    && !empty($_GET['repairedlink'])
+) {
     $requestIdArtLang = cSecurity::toInteger($_GET['idartlang']);
 
     if ($_GET['redirect']) {
@@ -134,8 +139,8 @@ if (!empty($_GET['idcontent']) && !empty($_GET['idartlang']) && !empty($_GET['ol
             "SELECT `value` FROM `%s` WHERE `idcontent` = %d AND `idartlang` = %d",
             cDb::getTableName('content'),
             $requestIdContent,
-            $requestIdArtLang)
-        ;
+            $requestIdArtLang
+        );
         $db->nextRecord();
 
         // Generate new value
@@ -256,23 +261,23 @@ if ($sCache_errors && $requestLive != 1) {
         // Search the text
         $aSearchIDInfosNonID = $searchLinks->search(
             $value,
-            $db->f('idart'),
-            $db->f('title'),
-            $db->f('idcat'),
-            $db->f('namecat'),
-            $db->f('idlang'),
-            $db->f('idartlang'),
-            $db->f('idcontent')
+            (int) $db->f('idart'),
+            (string) $db->f('title'),
+            (int) $db->f('idcat'),
+            (string) $db->f('namecat'),
+            (int) $db->f('idlang'),
+            (int) $db->f('idartlang'),
+            (int) $db->f('idcontent')
         );
 
         // Search front_content.php-links
         if ($requestMode != 2) {
             cLinkcheckerTester::searchFrontContentLinks(
                 $value,
-                $db->f('idart'),
-                $db->f('title'),
-                $db->f('idcat'),
-                $db->f('namecat')
+                (int) $db->f('idart'),
+                (string) $db->f('title'),
+                (int) $db->f('idcat'),
+                (string) $db->f('namecat')
             );
         }
     }
@@ -296,23 +301,23 @@ if ($sCache_errors && $requestLive != 1) {
     while ($db->nextRecord()) {
         // Search the text
         $aSearchIDInfosNonID = $searchLinks->search(
-            $db->f('redirect_url'),
-            $db->f('idart'),
-            $db->f('title'),
-            $db->f('idcat'),
-            $db->f('namecat'),
-            $db->f('idlang'),
-            $db->f('idartlang')
+            (string) $db->f('redirect_url'),
+            (int) $db->f('idart'),
+            (string) $db->f('title'),
+            (int) $db->f('idcat'),
+            (string) $db->f('namecat'),
+            (int) $db->f('idlang'),
+            (int) $db->f('idartlang')
         );
 
         // Search front_content.php-links
         if ($requestMode != 2) {
             cLinkcheckerTester::searchFrontContentLinks(
-                $db->f('redirect_url'),
-                $db->f('idart'),
-                $db->f('title'),
-                $db->f('idcat'),
-                $db->f('namecat')
+                $db->f('redirect_url', ''),
+                (int) $db->f('idart'),
+                (string) $db->f('title'),
+                (int) $db->f('idcat'),
+                (string) $db->f('namecat')
             );
         }
     }

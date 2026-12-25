@@ -47,10 +47,8 @@ class cLinkcheckerRepair
 
     /**
      * Checks link and generate a repaired version
-     *
-     * @return string|bool
      */
-    public function checkLink(string $link)
+    public function checkLink(string $link): bool|string
     {
         foreach ($this->errorTypes as $errorTypeKey => $errorType) {
             if (cString::getPartOfString($link, 0, cString::getStringLength($errorType)) == $errorType) {
