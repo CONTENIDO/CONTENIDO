@@ -29,20 +29,15 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PifaExporter
 {
-
     /**
      * The PIFA form to export.
-     *
-     * @var PifaForm
      */
-    private $_form;
+    private PifaForm $form;
 
     /**
      * The XML writer that is used to create the export XML file.
-     *
-     * @var cXmlWriter
      */
-    private $_writer;
+    private cXmlWriter $writer;
 
     /**
      * Create an instance.
@@ -53,11 +48,11 @@ class PifaExporter
     public function __construct(PifaForm $pifaForm)
     {
         // aggregate PIFA form
-        $this->_form = $pifaForm;
+        $this->form = $pifaForm;
 
         // build XML writer
-        $this->_writer = new cXmlWriter();
-        $this->_writer->getDomDocument()->formatOutput = true;
+        $this->writer = new cXmlWriter();
+        $this->writer->getDomDocument()->formatOutput = true;
     }
 
     /**
@@ -66,25 +61,25 @@ class PifaExporter
      *
      * @param bool $addData if form data should be included in export
      * @return string created XML
+     * @throws DOMException
+     * @throws PifaException
+     * @throws cDbException
      */
-    public function export($addData)
+    public function export(bool $addData): string
     {
         // add pifa (root) element
-        $pifa = $this->_writer->addElement('pifa');
+        $pifa = $this->writer->addElement('pifa');
 
         // add form & fields structure
-        $this->_addForm($pifa, $this->_form);
+        $this->addForm($pifa, $this->form);
 
         // optionally add gathered data
         if ($addData) {
-            $this->_addData($pifa, $this->_form);
+            $this->addData($pifa, $this->form);
         }
 
-        // create XML
-        $xml = $this->_writer->saveToString();
-
-        // return XML
-        return $xml;
+        // create XML and return
+        return $this->writer->saveToString();
     }
 
     /**
@@ -93,8 +88,9 @@ class PifaExporter
      *
      * @param DOMElement $parent to add element to
      * @param PifaForm $pifaForm to create XML for
+     * @throws DOMException
      */
-    private function _addForm(DOMElement $parent, PifaForm $pifaForm)
+    private function addForm(DOMElement $parent, PifaForm $pifaForm): void
     {
         // build attributes
         $attr = [];
@@ -109,11 +105,11 @@ class PifaExporter
         $attr = array_filter($attr);
 
         // add element
-        $formElem = $this->_writer->addElement('form', '', $parent, $attr);
+        $formElem = $this->writer->addElement('form', '', $parent, $attr);
 
         // add child elements
-        foreach ($this->_form->getFields() as $pifaField) {
-            $this->_addField($formElem, $pifaField);
+        foreach ($this->form->getFields() as $pifaField) {
+            $this->addField($formElem, $pifaField);
         }
     }
 
@@ -123,13 +119,14 @@ class PifaExporter
      *
      * @param DOMElement $parent to add element to
      * @param PifaField $pifaField to create XML for
+     * @throws DOMException
      */
-    private function _addField(DOMElement $parent, PifaField $pifaField)
+    private function addField(DOMElement $parent, PifaField $pifaField): void
     {
         // build attributes
         $attr = [];
         $attr['rank'] = $pifaField->get('field_rank');
-        $attr['type'] = $this->_getFieldTypeName($pifaField->get('field_type'));
+        $attr['type'] = $this->getFieldTypeName((int) $pifaField->get('field_type'));
         $attr['column'] = $pifaField->get('column_name');
         $attr['default'] = $pifaField->get('default_value');
         if ($pifaField->get('obligatory')) {
@@ -140,15 +137,15 @@ class PifaExporter
         $attr = array_filter($attr);
 
         // add element
-        $fieldElem = $this->_writer->addElement('field', '', $parent, $attr);
+        $fieldElem = $this->writer->addElement('field', '', $parent, $attr);
 
         // add child elements
-        $this->_addLabel($fieldElem, $pifaField);
-        $this->_addHelp($fieldElem, $pifaField);
-        $this->_addError($fieldElem, $pifaField);
-        $this->_addRule($fieldElem, $pifaField);
-        $this->_addClasses($fieldElem, $pifaField);
-        $this->_addOptions($fieldElem, $pifaField);
+        $this->addLabel($fieldElem, $pifaField);
+        $this->addHelp($fieldElem, $pifaField);
+        $this->addError($fieldElem, $pifaField);
+        $this->addRule($fieldElem, $pifaField);
+        $this->addClasses($fieldElem, $pifaField);
+        $this->addOptions($fieldElem, $pifaField);
     }
 
     /**
@@ -156,12 +153,13 @@ class PifaExporter
      *
      * @param DOMElement $parent to add element to
      * @param PifaField $pifaField to create XML for
+     * @throws DOMException
      */
-    private function _addLabel(DOMElement $parent, PifaField $pifaField)
+    private function addLabel(DOMElement $parent, PifaField $pifaField): void
     {
         // get value
         $value = strip_tags($pifaField->get('label'));
-        if (0 === cString::getStringLength(trim($value))) {
+        if (cString::getStringLength(trim($value)) === 0) {
             return;
         }
 
@@ -175,7 +173,7 @@ class PifaExporter
         $attr = array_filter($attr);
 
         // add element
-        $this->_writer->addElement('label', $value, $parent, $attr);
+        $this->writer->addElement('label', $value, $parent, $attr);
     }
 
     /**
@@ -184,17 +182,18 @@ class PifaExporter
      *
      * @param DOMElement $parent to add element to
      * @param PifaField $pifaField to create XML for
+     * @throws DOMException
      */
-    private function _addHelp(DOMElement $parent, PifaField $pifaField)
+    private function addHelp(DOMElement $parent, PifaField $pifaField): void
     {
         // get value
         $value = $pifaField->get('help_text');
-        if (0 === cString::getStringLength(trim($value))) {
+        if (cString::getStringLength(trim($value)) === 0) {
             return;
         }
 
         // add element
-        $this->_writer->addElement('help', $value, $parent, [], true);
+        $this->writer->addElement('help', $value, $parent, [], true);
     }
 
     /**
@@ -203,17 +202,18 @@ class PifaExporter
      *
      * @param DOMElement $parent to add element to
      * @param PifaField $pifaField to create XML for
+     * @throws DOMException
      */
-    private function _addError(DOMElement $parent, PifaField $pifaField)
+    private function addError(DOMElement $parent, PifaField $pifaField): void
     {
         // get value
         $value = $pifaField->get('error_message');
-        if (0 === cString::getStringLength(trim($value))) {
+        if (cString::getStringLength(trim($value)) === 0) {
             return;
         }
 
         // add element
-        $this->_writer->addElement('error', $value, $parent, [], true);
+        $this->writer->addElement('error', $value, $parent, [], true);
     }
 
     /**
@@ -222,17 +222,18 @@ class PifaExporter
      *
      * @param DOMElement $parent to add element to
      * @param PifaField $pifaField to create XML for
+     * @throws DOMException
      */
-    private function _addRule(DOMElement $parent, PifaField $pifaField)
+    private function addRule(DOMElement $parent, PifaField $pifaField): void
     {
         // get value
         $value = $pifaField->get('rule');
-        if (0 === cString::getStringLength(trim($value))) {
+        if (cString::getStringLength(trim($value)) === 0) {
             return;
         }
 
         // add element
-        $this->_writer->addElement('rule', $value, $parent, [], true);
+        $this->writer->addElement('rule', $value, $parent, [], true);
     }
 
     /**
@@ -241,8 +242,9 @@ class PifaExporter
      *
      * @param DOMElement $parent to add element to
      * @param PifaField $pifaField to create XML for
+     * @throws DOMException
      */
-    private function _addClasses(DOMElement $parent, PifaField $pifaField)
+    private function addClasses(DOMElement $parent, PifaField $pifaField): void
     {
         $cssClasses = $pifaField->get('css_class');
         $cssClasses = trim($cssClasses);
@@ -255,11 +257,11 @@ class PifaExporter
         }
 
         // add element
-        $classesElem = $this->_writer->addElement('classes', '', $parent);
+        $classesElem = $this->writer->addElement('classes', '', $parent);
 
         // add child elements
         foreach ($cssClasses as $value) {
-            $this->_writer->addElement('class', $value, $classesElem);
+            $this->writer->addElement('class', $value, $classesElem);
         }
     }
 
@@ -269,8 +271,9 @@ class PifaExporter
      *
      * @param DOMElement $parent to add element to
      * @param PifaField $pifaField to create XML for
+     * @throws DOMException
      */
-    private function _addOptions(DOMElement $parent, PifaField $pifaField)
+    private function addOptions(DOMElement $parent, PifaField $pifaField): void
     {
         // add child elements
         $optionLabels = $pifaField->get('option_labels');
@@ -298,7 +301,7 @@ class PifaExporter
         }
 
         // add element
-        $optionsElem = $this->_writer->addElement('options', $pifaField->get('rule'), $parent, $attr);
+        $optionsElem = $this->writer->addElement('options', $pifaField->get('rule'), $parent, $attr);
 
         for ($i = 0; $i < $count; $i++) {
             // build attributes
@@ -307,7 +310,7 @@ class PifaExporter
             $attr = array_filter($attr);
 
             // add element
-            $this->_writer->addElement('option', $optionLabels[$i], $optionsElem, $attr);
+            $this->writer->addElement('option', $optionLabels[$i], $optionsElem, $attr);
         }
     }
 
@@ -319,8 +322,11 @@ class PifaExporter
      *
      * @param DOMElement $parent to add element to
      * @param PifaForm $pifaForm to create XML for
+     * @throws DOMException
+     * @throws PifaException
+     * @throws cDbException
      */
-    private function _addData(DOMElement $parent, PifaForm $pifaForm)
+    private function addData(DOMElement $parent, PifaForm $pifaForm): void
     {
         // get fields from form
         $fields = $pifaForm->getFields();
@@ -330,7 +336,6 @@ class PifaExporter
 
         // get all column names as array
         $columns = [];
-        /** @var PifaField $pifaField */
         foreach ($fields as $pifaField) {
             $columns[] = $pifaField->get('column_name');
         }
@@ -343,39 +348,37 @@ class PifaExporter
         }
 
         // add element (if form has fields and data)
-        $dataElem = $this->_writer->addElement('data', '', $parent);
+        $dataElem = $this->writer->addElement('data', '', $parent);
 
         // add data rows
         foreach ($data as $row) {
             // build attributes
             $attr = [];
-            if ((bool)$pifaForm->get('with_timestamp')) {
+            if (cSecurity::toBoolean($pifaForm->get('with_timestamp'))) {
                 $attr['timestamp'] = $row['pifa_timestamp'];
             }
             $attr = array_filter($attr);
 
             // add element
-            $rowElem = $this->_writer->addElement('row', '', $dataElem, $attr);
+            $rowElem = $this->writer->addElement('row', '', $dataElem, $attr);
 
             // append value
-            foreach ($columns as $index => $columnName) {
+            foreach ($columns as $columnName) {
                 // build attributes
                 $attr = [];
                 $attr['name'] = $columnName;
                 $attr = array_filter($attr);
 
                 // add element
-                $this->_writer->addElement('col', $row[$columnName], $rowElem, $attr, true);
+                $this->writer->addElement('col', $row[$columnName], $rowElem, $attr, true);
             }
         }
     }
 
     /**
      * Map a numeric PIFA field ID to a name that may be used as translatable token (i18n).
-     *
-     * @param int $fieldTypeId to map
      */
-    private function _getFieldTypeName($fieldTypeId): string
+    private function getFieldTypeName(int $fieldTypeId): string
     {
         $fieldTypeNames = [
             PifaField::INPUTTEXT => 'INPUTTEXT',

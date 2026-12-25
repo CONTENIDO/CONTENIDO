@@ -88,7 +88,7 @@ class PifaLeftBottomPage extends cGuiPage
 
         // get all forms of current client in current language
         $forms = PifaFormCollection::getByClientAndLang($clientId, $languageId);
-        if (false === $forms) {
+        if (!$forms) {
             return '<!-- no forms for current client/language -->';
         }
 
@@ -227,7 +227,7 @@ class PifaRightBottomFormPage extends cGuiPage
      * and its values are stored in the appropriate model.
      *
      * @throws PifaException if form could not be loaded
-     * @throws cDbException|cException
+     * @throws cDbException|cException|\Smarty\Exception
      */
     public function __construct()
     {
@@ -284,7 +284,7 @@ class PifaRightBottomFormPage extends cGuiPage
      * @throws PifaException if the given action is unknown
      * @throws PifaIllegalStateException if permissions are missing
      * @throws cDbException
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
     protected function _dispatch($action, $notification = '')
     {
@@ -296,7 +296,7 @@ class PifaRightBottomFormPage extends cGuiPage
             throw new PifaIllegalStateException($msg);
         }
 
-        if (NULL === $action) {
+        if (null === $action) {
             $cGuiNotification = new cGuiNotification();
             $notification = $cGuiNotification->returnNotification(cGuiNotification::LEVEL_INFO, Pifa::i18n('please select a form'));
             $this->set('s', 'notification', $notification);
@@ -357,7 +357,7 @@ class PifaRightBottomFormPage extends cGuiPage
      *
      * @return string|false
      * @throws cDbException
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
     private function _showForm()
     {
@@ -380,7 +380,7 @@ class PifaRightBottomFormPage extends cGuiPage
             $methodValue = $this->_pifaForm->get('method');
             $withTimestampValue = (bool)$this->_pifaForm->get('with_timestamp');
         } else {
-            $idform = NULL;
+            $idform = null;
 
             // read item data from form
             $nameValue = empty($_POST['name']) ? '' : $_POST['name'];
@@ -449,32 +449,22 @@ class PifaRightBottomFormPage extends cGuiPage
         $oldDataTable = null;
         $oldWithTimestamp = null;
 
-        switch (Pifa::getTimestampSetting()) {
-            case Pifa::TIMESTAMP_NEVER:
-                $withTimestamp = false;
-                break;
-            case Pifa::TIMESTAMP_BYFORM:
-                $withTimestamp = 'on' === $_POST['with_timestamp'];
-                break;
-            case Pifa::TIMESTAMP_ALWAYS:
-            default:
-                $withTimestamp = true;
-                break;
-        }
+        $withTimestamp = match (Pifa::getTimestampSetting()) {
+            Pifa::TIMESTAMP_NEVER => false,
+            Pifa::TIMESTAMP_BYFORM => 'on' === $_POST['with_timestamp'],
+            default => true,
+        };
 
         // validate item data
-        if (0 === cString::getStringLength($name)) {
+        if (cString::getStringLength($name) === 0) {
             $msg = Pifa::i18n('EMPTY_FORMNAME_ERROR');
             throw new PifaException($msg);
         }
-        if (0 === cString::getStringLength($dataTable)) {
+        if (cString::getStringLength($dataTable) === 0) {
             $msg = Pifa::i18n('EMPTY_DATETABLENAME_ERROR');
             throw new PifaException($msg);
         }
-        if (!in_array($method, [
-            'GET',
-            'POST',
-        ])) {
+        if (!in_array($method, ['GET', 'POST'])) {
             $msg = Pifa::i18n('FORM_METHOD_ERROR');
             throw new PifaException($msg);
         }
@@ -482,7 +472,7 @@ class PifaRightBottomFormPage extends cGuiPage
         if ($isLoaded) {
             // remember old table values
             $oldDataTable = $this->_pifaForm->get('data_table');
-            $oldWithTimestamp = (bool)$this->_pifaForm->get('with_timestamp');
+            $oldWithTimestamp = (bool) $this->_pifaForm->get('with_timestamp');
         } else {
             // create new item for given client & language
             $pifaFormCollection = new PifaFormCollection();
@@ -503,10 +493,10 @@ class PifaRightBottomFormPage extends cGuiPage
         if ($dataTable !== $this->_pifaForm->get('data_table')) {
             $this->_pifaForm->set('data_table', $dataTable);
         }
-        if (0 !== strcasecmp($method, $this->_pifaForm->get('method'))) {
+        if (strcasecmp($method, $this->_pifaForm->get('method')) !== 0) {
             $this->_pifaForm->set('method', $method);
         }
-        if ($withTimestamp !== (bool)$this->_pifaForm->get('with_timestamp')) {
+        if ($withTimestamp !== (bool) $this->_pifaForm->get('with_timestamp')) {
             $this->_pifaForm->set('with_timestamp', $withTimestamp);
         }
 
@@ -515,7 +505,7 @@ class PifaRightBottomFormPage extends cGuiPage
             // HINT: passing the old values is correct!
             // The new values have already been stored inside the pifaForm
             // object!
-            $this->_pifaForm->alterTable($oldDataTable, $oldWithTimestamp);
+            $this->_pifaForm->alterTable((string) $oldDataTable, $oldWithTimestamp);
         } else {
             // create table
             $this->_pifaForm->createTable($withTimestamp);
@@ -532,7 +522,7 @@ class PifaRightBottomFormPage extends cGuiPage
     private function _deleteForm()
     {
         $this->_pifaForm->delete();
-        $this->_pifaForm = NULL;
+        $this->_pifaForm = null;
     }
 
 }
@@ -625,7 +615,7 @@ class PifaRightBottomFormFieldsPage extends cGuiPage
      *
      * @throws PifaException if the given action is unknown
      * @throws PifaIllegalStateException if permissions are missing
-     * @throws cDbException|cException
+     * @throws cDbException|cException|\Smarty\Exception
      */
     protected function _dispatch($action, $notification = '')
     {
@@ -637,7 +627,7 @@ class PifaRightBottomFormFieldsPage extends cGuiPage
             throw new PifaIllegalStateException($msg);
         }
 
-        if (NULL === $action) {
+        if (null === $action) {
             $this->set('s', 'notification', Pifa::i18n('please select a form'));
             $this->set('s', 'content', '');
             return;
@@ -664,15 +654,15 @@ class PifaRightBottomFormFieldsPage extends cGuiPage
     /**
      * @return string|false
      * @throws cDbException
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
     private function _showFields()
     {
         $cfg = cRegistry::getConfig();
 
-        $idform = $idfield = NULL;
-        $fields = NULL;
-        $editField = $deleteField = NULL;
+        $idform = $idfield = null;
+        $fields = null;
+        $editField = $deleteField = null;
         if ($this->_pifaForm->isLoaded()) {
 
             $idform = $this->_pifaForm->get('idform');
@@ -701,7 +691,6 @@ class PifaRightBottomFormFieldsPage extends cGuiPage
         $columnNames = [];
         $includesCaptcha = false;
 
-        /** @var PifaField $field */
         foreach ($this->_pifaForm->getFields() as $field) {
             $columnNames[] = $field->get('column_name');
             if ((int)$field->get('field_type') === PifaField::CAPTCHA) {
@@ -721,8 +710,8 @@ class PifaRightBottomFormFieldsPage extends cGuiPage
         }
 
         // check for captcha usage
-        if ($includesCaptcha && (cString::getStringLength(getEffectiveSetting('pifa-recaptcha', 'sitekey', '')) === 0
-                || cString::getStringLength(getEffectiveSetting('pifa-recaptcha', 'secret', '')) === 0)) {
+        if ($includesCaptcha && (cString::getStringLength(getEffectiveSetting('pifa-recaptcha', 'sitekey')) === 0
+                || cString::getStringLength(getEffectiveSetting('pifa-recaptcha', 'secret')) === 0)) {
             $captcha_notification = $cGuiNotification->returnNotification(
                 cGuiNotification::LEVEL_WARNING,
                 Pifa::i18n('This form is configured with a captcha, but its settings were not defined.') . "<br>" .
@@ -815,7 +804,7 @@ class PifaRightBottomFormDataPage extends cGuiPage
      * and its values are stored in the appropriate model.
      *
      * @throws PifaException if form could not be loaded
-     * @throws cDbException|cException
+     * @throws cDbException|cException|\Smarty\Exception
      */
     public function __construct()
     {
@@ -871,7 +860,7 @@ class PifaRightBottomFormDataPage extends cGuiPage
      *
      * @throws PifaException if the given action is unknown
      * @throws PifaIllegalStateException if permissions are missing
-     * @throws cDbException|cException|SmartyException
+     * @throws cDbException|cException|\Smarty\Exception
      */
     protected function _dispatch($action, $notification = '')
     {
@@ -883,7 +872,7 @@ class PifaRightBottomFormDataPage extends cGuiPage
             throw new PifaIllegalStateException($msg);
         }
 
-        if (NULL === $action) {
+        if (null === $action) {
             $this->set('s', 'notification', Pifa::i18n('please select a form'));
             $this->set('s', 'content', '');
             return;
@@ -909,7 +898,7 @@ class PifaRightBottomFormDataPage extends cGuiPage
 
     /**
      * @return false|string
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
     private function _showData()
     {
@@ -962,11 +951,9 @@ class PifaRightBottomFormDataPage extends cGuiPage
                 if (!isset($entry['pifa_timestamp'])) {
                     $newEntry = [];
                     foreach ($entry as $key => $value) {
+                        $newEntry[$key] = $value;
                         if ($key === 'id') {
-                            $newEntry[$key] = $value;
                             $newEntry['pifa_timestamp'] = '';
-                        } else {
-                            $newEntry[$key] = $value;
                         }
                     }
                     $data[$pos] = $newEntry;
@@ -1038,7 +1025,7 @@ class PifaRightBottomFormExportPage extends cGuiPage
      * and its values are stored in the appropriate model.
      *
      * @throws PifaException if form could not be loaded
-     * @throws cDbException|cException|SmartyException
+     * @throws cDbException|cException|\Smarty\Exception
      */
     public function __construct()
     {
@@ -1098,7 +1085,7 @@ class PifaRightBottomFormExportPage extends cGuiPage
      * @throws PifaException if the given action is unknown
      * @throws PifaIllegalStateException if permissions are missing
      * @throws cDbException
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
     protected function _dispatch($action, $notification = '')
     {
@@ -1127,7 +1114,7 @@ class PifaRightBottomFormExportPage extends cGuiPage
 
     /**
      * @return false|string
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
     private function _exportForm()
     {
@@ -1177,7 +1164,7 @@ class PifaRightBottomFormImportPage extends cGuiPage
      * PifaRightBottomFormImportPage constructor.
      * Dispatches the current action and displays a notification.
      *
-     * @throws cDbException|cException|SmartyException
+     * @throws cDbException|cException|\Smarty\Exception
      */
     public function __construct()
     {
@@ -1219,7 +1206,7 @@ class PifaRightBottomFormImportPage extends cGuiPage
      * @throws PifaException if the given action is unknown
      * @throws PifaIllegalStateException if permissions are missing
      * @throws cDbException
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
     protected function _dispatch($action, $notification = '')
     {
@@ -1268,7 +1255,7 @@ class PifaRightBottomFormImportPage extends cGuiPage
      *
      * @param bool $showTableNameField
      * @return string|false
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
     private function _importFormGet($showTableNameField = false)
     {
@@ -1306,7 +1293,7 @@ class PifaRightBottomFormImportPage extends cGuiPage
      * PifaImporter. Eventually a notification is displayed.
      *
      * @return string|false
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
     private function _importFormPost()
     {
@@ -1314,7 +1301,7 @@ class PifaRightBottomFormImportPage extends cGuiPage
 
         // read XML from file
         $xml = file_get_contents($_FILES['xml']['tmp_name']);
-        $tableName = $_POST['table_name'] ?? NULL;
+        $tableName = $_POST['table_name'] ?? null;
 
         // check read operation
         if (false === $xml) {

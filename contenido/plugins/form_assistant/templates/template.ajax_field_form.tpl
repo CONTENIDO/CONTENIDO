@@ -123,7 +123,7 @@ OPTION VALUES
         <div id="options-list">
             {assign var="options" value=$field->getOptions()}
 
-            {if NULL neq $options}
+            {if null neq $options}
                 {foreach from=$options item=option name=option}
                     {include
                     file=$partialOptionRow
@@ -144,7 +144,7 @@ OPTION VALUES
             </div>
         {/if}
 
-        {if NULL neq $optionClasses}
+        {if null neq $optionClasses}
             <label for="option_class">{$trans.externalOptionsDatasource}</label>
             <select id="option_class" name="option_class">
                 {foreach from=$optionClasses item=optionClass}

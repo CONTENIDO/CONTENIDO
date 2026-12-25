@@ -20,11 +20,8 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class Pifa
 {
-
     /**
-     * These constants describe if forms have a timestamp.
-     *
-     * @var string
+     * @var string These constants describe if forms have a timestamp.
      */
     public const TIMESTAMP_NEVER = 'never';
 
@@ -33,20 +30,12 @@ class Pifa
     public const TIMESTAMP_ALWAYS = 'always';
 
     /**
-     * name of this plugin
-     *
-     * @var string
+     * Name of this plugin
      */
-    private static $name = 'form_assistant';
+    private static string $name = 'form_assistant';
 
-    /**
-     *
-     * @var int
-     */
-    private static $_timestampSetting = NULL;
+    private static ?int $_timestampSetting = null;
 
-    /**
-     */
     public static function getName(): string
     {
         return self::$name;
@@ -90,27 +79,14 @@ class Pifa
         }
     }
 
-    /**
-     *
-     * @param string $level
-     * @param string $note
-     *
-     * @return string
-     */
-    public static function getNote($level, $note)
+    public static function getNote(string $level, string $note): string
     {
         $note = self::i18n($note);
         $notification = new cGuiNotification();
         return $notification->returnNotification($level, $note);
     }
 
-    /**
-     *
-     * @param string $note
-     *
-     * @return string
-     */
-    public static function getError($note)
+    public static function getError(string $note): string
     {
         return self::getNote(cGuiNotification::LEVEL_ERROR, $note);
     }
@@ -119,11 +95,13 @@ class Pifa
      *
      * @param Exception $e
      *
+     * @throws cDbException
+     * @throws cException
      * @throws cInvalidArgumentException
      */
-    public static function logException(Exception $e)
+    public static function logException(Exception $e): void
     {
-        if (getSystemProperty('debug', 'debug_for_plugins') == 'true') {
+        if (getSystemProperty('debug', 'debug_for_plugins') === 'true') {
             $cfg = cRegistry::getConfig();
 
             $log = new cLog(cLogWriter::factory('file', [
@@ -138,10 +116,9 @@ class Pifa
     /**
      * TODO build method to display erro & info box and just call it from here
      *
-     * @param Exception $e
      * @param bool $showTrace if trace should be displayed too
      */
-    public static function displayException(Exception $e, $showTrace = false)
+    public static function displayException(Exception $e, bool $showTrace = false): void
     {
         header($_SERVER['SERVER_PROTOCOL'] . ' 500 ' . self::i18n('INTERNAL_SERVER_ERROR'), true, 500);
 
@@ -171,13 +148,9 @@ class Pifa
     }
 
     /**
-     * Creates a notification widget in order to display an exception message in
-     * backend.
-     *
-     * @param Exception $e
-     * @return string
+     * Creates a notification widget in order to display an exception message in backend.
      */
-    public static function notifyException(Exception $e)
+    public static function notifyException(Exception $e): string
     {
         $cGuiNotification = new cGuiNotification();
         $level = cGuiNotification::LEVEL_ERROR;
@@ -189,14 +162,12 @@ class Pifa
     /**
      * Returns array of extension classes that subclass the given $parentClass.
      *
-     * @param string $parentClass
-     * @return array
-     * @throws PifaException
+     * @throws PifaException|ReflectionException
      */
-    public static function getExtensionClasses($parentClass)
+    public static function getExtensionClasses(string $parentClass): array
     {
         // ignore if extensions folder is missing
-        if (false === ($handle = cDirHandler::read(self::getPath() . 'extensions/'))) {
+        if (($handle = cDirHandler::read(self::getPath() . 'extensions/')) === false) {
             return [];
         }
 
@@ -207,13 +178,13 @@ class Pifa
             $matchCount = preg_match('/^class\.pifa\.([^\.]+)\.php$/', $file, $matches);
 
             // REGEX failure ... just call Mr. T!
-            if (false === $matchCount) {
+            if ($matchCount === false) {
                 $msg = self::i18n('EXTENSION_REGEX_ERROR');
                 throw new PifaException($msg);
             }
 
             // some other file .. just skip it
-            if (0 === $matchCount) {
+            if ($matchCount === 0) {
                 continue;
             }
 
@@ -326,11 +297,9 @@ class Pifa
      *
      * @see https://www.paulferrett.com/2009/php-camel-case-functions/
      *
-     * @param bool $force
-     *
      * @return string $str translated into camel caps
      */
-    public static function getTimestampSetting($force = false)
+    public static function getTimestampSetting(bool $force = false): string
     {
         if (is_null(self::$_timestampSetting) || $force) {
             self::$_timestampSetting = getEffectiveSetting('pifa', 'timestamp', self::TIMESTAMP_ALWAYS);
@@ -342,19 +311,15 @@ class Pifa
                 self::$_timestampSetting = self::TIMESTAMP_ALWAYS;
             }
         }
-        return self::$_timestampSetting;
+
+        return (string) self::$_timestampSetting;
     }
 
     /**
      * Determine if page is called via HTTPS.
-     *
-     * @return bool
      */
-    public static function isHttps()
+    public static function isHttps(): bool
     {
-        $isHttps = false;
-        $isHttps |= 443 === $_SERVER['SERVER_PORT'];
-        $isHttps |= array_key_exists('HTTP_X_SSL_CIPHER', $_SERVER);
-        return $isHttps;
+        return cIsHttpsRequest();
     }
 }
