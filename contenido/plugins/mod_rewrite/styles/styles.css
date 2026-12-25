@@ -86,7 +86,7 @@ body.mrPlugin {
     color: #0060b1;
     padding-left: 15px;
     margin-right: 5px;
-    background: transparent url(../../../images/collapsed.gif) no-repeat center left;
+    background: transparent url(../../../images/collapsed.gif) no-repeat left center;
 }
 
 /**
@@ -100,7 +100,6 @@ body.mrPluginTest {
 
 .mrPluginTest .con_navbar {
     height: auto;
-    vertical-align: auto;
 }
 
 .mrPluginTest .mr_header_box form {

@@ -29,10 +29,8 @@ class PiModRewrite extends PiModRewriteBase
 
     /**
      * Database instance
-     *
-     * @var cDb
      */
-    private static $db;
+    private static ?cDb $db = null;
 
     /**
      * The initialization method, it is to call at least once, it is also possible to call multiple times
@@ -42,7 +40,7 @@ class PiModRewrite extends PiModRewriteBase
      * @param int $clientId Client id
      * @throws cInvalidArgumentException
      */
-    public static function initialize(int $clientId)
+    public static function initialize(int $clientId): void
     {
         PiModRewriteConfigurationService::getInstance()->loadConfiguration($clientId, true);
         self::$db = cRegistry::getDb();
@@ -936,7 +934,7 @@ class PiModRewrite extends PiModRewriteBase
      * @param bool $onlyEmpty Flag to reset only empty items
      * @throws cDbException|cInvalidArgumentException
      */
-    public static function recreateCategoriesAliases(bool $onlyEmpty = false)
+    public static function recreateCategoriesAliases(bool $onlyEmpty = false): void
     {
         $db = cRegistry::getDb();
         $aCats = [];
@@ -969,14 +967,13 @@ class PiModRewrite extends PiModRewriteBase
     /**
      * Returns the list of all empty category aliases
      *
-     * @param bool $bOnlyNumber
-     * @return array|int
+     * @param bool $countEmpty Flag to return the number of empty category aliases.
      * @throws cDbException
      */
-    public static function getEmptyCategoriesAliases(bool $bOnlyNumber = true)
+    public static function getEmptyCategoriesAliases(bool $countEmpty = true): array|int
     {
         $db = cRegistry::getDb();
-        $return = ($bOnlyNumber) ? 0 : [];
+        $return = $countEmpty ? 0 : [];
 
         // get all empty categories
         $sql = "SELECT name, idcat, idlang FROM " . cDb::getTableName('cat_lang')
@@ -984,7 +981,7 @@ class PiModRewrite extends PiModRewriteBase
 
         $db->query($sql);
 
-        if ($bOnlyNumber) {
+        if ($countEmpty) {
             $return = cSecurity::toInteger($db->numRows());
         } else {
             while ($db->nextRecord()) {
@@ -1001,7 +998,7 @@ class PiModRewrite extends PiModRewriteBase
      * @param bool $onlyEmpty Flag to reset only empty items
      * @throws cDbException
      */
-    public static function recreateArticlesAliases(bool $onlyEmpty = false)
+    public static function recreateArticlesAliases(bool $onlyEmpty = false): void
     {
         $db = cRegistry::getDb();
 
@@ -1025,12 +1022,12 @@ class PiModRewrite extends PiModRewriteBase
     /**
      * Returns a list of all empty article aliases, either the number of found
      *
-     * @param bool $onlyNumber Flag to return number of rows instead the array
+     * @param bool $countEmpty Flag to return number of rows instead the array
      * @return array<int, array{0: string, 1: int, 2: int}>|int List of articles (array of [title, idart, idlang]),
      *      or number of rows.
      * @throws cDbException
      */
-    public static function getEmptyArticlesAliases(bool $onlyNumber = true)
+    public static function getEmptyArticlesAliases(bool $countEmpty = true): array|int
     {
         $db = cRegistry::getDb();
 
@@ -1039,7 +1036,7 @@ class PiModRewrite extends PiModRewriteBase
             "SELECT `title`, `idart`, `idlang` FROM `%s` WHERE `urlname` IS NULL OR `urlname` = ''",
             cDb::getTableName('art_lang')
         );
-        if ($onlyNumber) {
+        if ($countEmpty) {
             return $db->numRows();
         }
 
@@ -1061,7 +1058,7 @@ class PiModRewrite extends PiModRewriteBase
      *
      * @throws cDbException|cInvalidArgumentException
      */
-    public static function resetAliases()
+    public static function resetAliases(): void
     {
         self::recreateCategoriesAliases();
         self::recreateArticlesAliases();
@@ -1075,7 +1072,7 @@ class PiModRewrite extends PiModRewriteBase
      * @param bool $onlyEmpty Flag to reset only empty items
      * @throws cDbException|cInvalidArgumentException
      */
-    public static function recreateAliases(bool $onlyEmpty = false)
+    public static function recreateAliases(bool $onlyEmpty = false): void
     {
         self::recreateCategoriesAliases($onlyEmpty);
         self::recreateArticlesAliases($onlyEmpty);
