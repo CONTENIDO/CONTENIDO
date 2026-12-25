@@ -25,16 +25,16 @@ class SIWECOSCollection extends ItemCollection
     use cItemCollectionIdsByClientIdAndLanguageIdTrait;
 
     /**
-     * @var string Client id foreign key field name
+     * Client id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkClientIdName = 'idclient';
+    private string $fkClientIdName = 'idclient';
 
     /**
-     * @var string Language id foreign key field name
+     * Language id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkLanguageIdName = 'idlang';
+    private string $fkLanguageIdName = 'idlang';
 
     /**
      * SIWECOSCollection constructor.
@@ -55,18 +55,16 @@ class SIWECOSCollection extends ItemCollection
     /**
      * Get forms of given client in given language.
      *
-     * @param $clientId
-     * @param $languageId
      * @throws cDbException|cException|SIWECOSException
      */
-    public static function getByClientAndLang($clientId, $languageId): array
+    public static function getByClientAndLang(int $clientId, int $languageId): array
     {
-        if (0 >= cSecurity::toInteger($clientId)) {
+        if (0 >= $clientId) {
             $msg = i18n('ERR_MISSING_CLIENT', 'siwecos');
             throw new SIWECOSException($msg);
         }
 
-        if (0 >= cSecurity::toInteger($languageId)) {
+        if (0 >= $languageId) {
             $msg = i18n('ERR_MISSING_LANG', 'siwecos');
             throw new SIWECOSException($msg);
         }
@@ -77,11 +75,9 @@ class SIWECOSCollection extends ItemCollection
     /**
      * Get forms according to given params.
      *
-     * @param $clientId
-     * @param $languageId
      * @throws cDbException
      */
-    private static function _getBy($clientId, $languageId): array
+    private static function _getBy(int $clientId, int $languageId): array
     {
         global $idsiwecos;
 
@@ -96,8 +92,8 @@ class SIWECOSCollection extends ItemCollection
             "SELECT *
             FROM `" . cDb::getTableName('siwecos') . "`
             WHERE
-                `idclient` = " . cSecurity::toInteger($clientId) . "
-                AND `idlang` = " . cSecurity::toInteger($languageId) . "
+                `idclient` = " . $clientId . "
+                AND `idlang` = " . $languageId . "
                 " . $str . "
             ;"
         );
@@ -124,11 +120,9 @@ class SIWECOSCollection extends ItemCollection
 class SIWECOS extends Item
 {
     /**
-     * name of this plugin
-     *
-     * @var string
+     * Name of this plugin
      */
-    private static $_name = 'siwecos';
+    private static string $_name = 'siwecos';
 
     /**
      * SIWECOS constructor.
@@ -146,7 +140,7 @@ class SIWECOS extends Item
     }
 
     /**
-     * get pluginsname
+     * Get plugin name
      */
     public static function getName(): string
     {
@@ -157,7 +151,7 @@ class SIWECOS extends Item
      * @param Exception $e
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public static function logException(Exception $e)
+    public static function logException(Exception $e): void
     {
         if (getSystemProperty('debug', 'debug_for_plugins') == 'true') {
             $cfg = cRegistry::getConfig();
