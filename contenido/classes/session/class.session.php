@@ -92,6 +92,14 @@ class cSession
     }
 
     /**
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function getId(): ?string
+    {
+        return $this->id;
+    }
+
+    /**
      * Registers a global variable which will become persistent
      *
      * @param string $things The name of the variable (e.g. "idclient")
