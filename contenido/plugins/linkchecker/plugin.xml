@@ -10,7 +10,7 @@
         <copyright>four for business AG</copyright>
         <mail>info@4fb.de</mail>
         <website>https://www.4fb.de</website>
-        <version>3.1.1</version>
+        <version>4.0.0</version>
     </general>
 
     <requirements php="8.0">
