@@ -456,9 +456,9 @@ class cTinyMCEEditor extends cWYSIWYGEditor
         // Set browser windows
         // Difference between file and image browser is with (file) or without categories/articles (image)
         $template = new cTemplate();
-        $template->set('s', 'IMAGEBROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=imagebrowser');
-        $template->set('s', 'FILEBROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=filebrowser');
-        $template->set('s', 'MEDIABROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=imagebrowser');
+        $template->set('s', 'IMAGEBROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=imagebrowser');
+        $template->set('s', 'FILEBROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=filebrowser');
+        $template->set('s', 'MEDIABROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=imagebrowser');
         $template->set('s', 'FRONTEND_PATH', $this->_sFrontendUrl);
 
         // Calculate the configuration

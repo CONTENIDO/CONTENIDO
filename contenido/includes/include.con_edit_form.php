@@ -628,7 +628,7 @@ if (
         $col = new cApiInUseCollection();
 
         // Remove all own marks
-        $col->removeSessionMarks($sess->id);
+        $col->removeSessionMarks($sess->getId());
 
         if (false === $isAdmin) {
             if (
@@ -638,7 +638,7 @@ if (
                 )
                 && $tmp_locked != 1
             ) {
-                $col->markInUse('article', $tmp_idartlang, $sess->id, $auth->getUserId());
+                $col->markInUse('article', $tmp_idartlang, $sess->getId(), $auth->getUserId());
                 $inUse = false;
                 if (
                     $versioningState == $versioning::STATE_SIMPLE
@@ -657,7 +657,7 @@ if (
                 )
                 && $tmp_locked == 1
             ) {
-                $col->markInUse('article', $tmp_idartlang, $sess->id, $auth->getUserId());
+                $col->markInUse('article', $tmp_idartlang, $sess->getId(), $auth->getUserId());
                 $inUse = true;
                 $disabled = 'disabled="disabled"';
                 $page->displayWarning(i18n('This article is currently frozen and can not be edited!'));

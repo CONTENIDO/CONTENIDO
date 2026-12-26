@@ -73,7 +73,7 @@ if (!isset($aCacheName['errors'])) {
     $aCacheName['errors'] = '';
 }
 $aCacheName = [
-    'errors' => $sess->id,
+    'errors' => $sess->getId(),
     'errorsCount' => $aCacheName['errors'] . 'ErrorsCountChecked'
 ];
 $oCache = new cFileCache([
@@ -445,7 +445,7 @@ if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
                 } else {
                     // Repair link
                     $repaired_question = i18n("Linkchecker has found a way to repair your wrong link. Do you want to automatically repair the link to the URL below?", $pluginName);
-                    $url = $aUrl['contenido'] . 'main.php?area=linkchecker&frame=4&contenido=' . $sess->id
+                    $url = $aUrl['contenido'] . 'main.php?area=linkchecker&frame=4&contenido=' . $sess->getId()
                         . '&action=linkchecker&mode=' . $requestMode . '&idcontent=' . $aRow[$i]['idcontent']
                         . '&idartlang=' . $aRow[$i]['idartlang'] . '&oldlink=' . base64_encode($aRow[$i]['url'])
                         . '&repairedlink=' . base64_encode($repaired_link) . '&redirect=' . $aRow[$i]['redirect'];

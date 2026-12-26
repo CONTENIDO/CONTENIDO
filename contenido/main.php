@@ -81,7 +81,7 @@ if ($cfg['use_pseudocron'] && $frame == 1) {
 $appendparameters = $_REQUEST['appendparameters'] ?? '';
 if (in_array($frame, [1, 4]) && $appendparameters != 'filebrowser') {
     $col = new cApiInUseCollection();
-    $col->removeSessionMarks($sess->id);
+    $col->removeSessionMarks($sess->getId());
     $col->removeOldMarks();
 }
 

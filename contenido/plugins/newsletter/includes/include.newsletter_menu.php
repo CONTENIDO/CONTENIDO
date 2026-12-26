@@ -302,7 +302,7 @@ $oPagerLink->setCustom('restrictgroup', $requestRestrictGroup);
 $oPagerLink->setCustom('frame', 2);
 $oPagerLink->setCustom('area', $area);
 $oPagerLink->enableAutomaticParameterAppend();
-$oPagerLink->setCustom('contenido', $sess->id);
+$oPagerLink->setCustom('contenido', $sess->getId());
 // Note, that after the "page" parameter no "pagerlink" parameter is specified -
 // it is not used, as the JS below only uses the INNER html and the "pagerlink"
 // parameter is

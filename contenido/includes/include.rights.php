@@ -67,7 +67,7 @@ if (!is_array($right_list)) {
     $right_list = cRights::getRightsList();
 }
 
-$oTpl->set('s', 'SESS_ID', $sess->id);
+$oTpl->set('s', 'SESS_ID', $sess->getId());
 $oTpl->set('s', 'ACTION_URL', $sess->url('main.php'));
 $oTpl->set('s', 'TYPE_ID', 'userid');
 $oTpl->set('s', 'USER_ID', $userid);

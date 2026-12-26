@@ -145,7 +145,7 @@ if ($action === 'news_job_run' && $perm->have_perm_area_action($area, $action) &
 
     $oFrmOptions = new cGuiTableForm('frmOptions');
     $oFrmOptions->setTableClass('generic mgb10');
-    $oFrmOptions->setVar('contenido', $sess->id);
+    $oFrmOptions->setVar('contenido', $sess->getId());
     $oFrmOptions->setVar('area', $area);
     $oFrmOptions->setVar('action', $action);
     $oFrmOptions->setVar('frame', $frame);

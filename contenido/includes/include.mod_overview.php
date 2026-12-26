@@ -208,7 +208,7 @@ $oPagerLink->setCustom('sortorder', $sortorder);
 $oPagerLink->setCustom('frame', $frame);
 $oPagerLink->setCustom('area', $area);
 $oPagerLink->enableAutomaticParameterAppend();
-$oPagerLink->setCustom('contenido', $sess->id);
+$oPagerLink->setCustom('contenido', $sess->getId());
 $oPager = new cGuiObjectPager("02420d6b-a77e-4a97-9395-7f6be480f497", $iItemCount, $elemPerPage, $page, $oPagerLink, 'page', $pagerl);
 
 //add slashes, to insert in javascript

@@ -44,10 +44,10 @@ if ($idart > 0) {
 
     // Remove all own marks
     $col = new cApiInUseCollection();
-    $col->removeSessionMarks($sess->id);
+    $col->removeSessionMarks($sess->getId());
 
     if (($obj = $col->checkMark('article', $idartlang)) === false || $obj->get('userid') == $auth->getUserId()) {
-        $col->markInUse('article', $idartlang, $sess->id, $auth->getUserId());
+        $col->markInUse('article', $idartlang, $sess->getId(), $auth->getUserId());
         $inUse = false;
         $disabled = '';
     } else {
@@ -63,9 +63,9 @@ if ($idart > 0) {
 } else {
     // Remove all own marks
     $col = new cApiInUseCollection();
-    $col->removeSessionMarks($sess->id);
+    $col->removeSessionMarks($sess->getId());
     if (($obj = $col->checkMark('categorytpl', $idcat)) === false || $obj->get('userid') == $auth->getUserId()) {
-        $col->markInUse('categorytpl', $idcat, $sess->id, $auth->getUserId());
+        $col->markInUse('categorytpl', $idcat, $sess->getId(), $auth->getUserId());
         $inUse = false;
         $disabled = '';
     } else {
@@ -404,7 +404,7 @@ $script = <<<JS
         }
     }
 
-    // Con.getFrame('right_top').location.href = "main.php?area=con&frame=3&idcat=0&contenido={$sess->id}";
+    // Con.getFrame('right_top').location.href = "main.php?area=con&frame=3&idcat=0&contenido={$sess->getId()}";
     artObj = Con.getFrame('left_top').artObj;
     artObj.disable();
 })(Con, Con.$);

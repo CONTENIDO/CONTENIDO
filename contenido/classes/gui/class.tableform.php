@@ -401,7 +401,7 @@ class cGuiTableForm
         $tpl->set('s', 'METHOD', $this->formmethod);
         $tpl->set('s', 'ACTION', $this->formaction);
 
-        $this->formvars[$sess->name] = $sess->id;
+        $this->formvars[$sess->name] = $sess->getId();
 
         $tpl->set('s', 'HIDDEN_VALUES', $this->renderHiddenValues());
 

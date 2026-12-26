@@ -74,7 +74,7 @@ abstract class PiModRewriteControllerAbstract
         $this->view->area = $this->area;
         $this->view->frame = $this->frame;
         $this->view->contenido = $this->contenido;
-        $this->view->sessid = $sess->id;
+        $this->view->sessid = $sess->getId();
         $this->view->lng_more_information = i18n('More information', $this->pluginName);
 
         $this->init();

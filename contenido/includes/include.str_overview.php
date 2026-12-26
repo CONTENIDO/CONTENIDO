@@ -936,7 +936,7 @@ $tpl->set('s', 'HREF_ACTION', $sess->url("main.php?frame=$frame&area=$area"));
 $tpl->set('s', 'CON_IMAGES', $backendUrl . $cfg['path']['images']);
 
 // Generate input fields for category new layer and category edit layer
-$oSession = new cHTMLHiddenField($sess->name, $sess->id);
+$oSession = new cHTMLHiddenField($sess->name, $sess->getId());
 $oActionEdit = new cHTMLHiddenField('action', 'str_renamecat');
 $oArea = new cHTMLHiddenField('area', 'str');
 $oIdcat = new cHTMLHiddenField('idcat');

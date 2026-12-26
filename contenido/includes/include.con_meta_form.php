@@ -148,11 +148,11 @@ if ($art->getField('created')) {
     $col = new cApiInUseCollection();
 
     // Remove all own marks
-    $col->removeSessionMarks($sess->id);
+    $col->removeSessionMarks($sess->getId());
     $obj = $col->checkMark('article', $art->getField('idartlang'));
 
     if ($obj === false || $obj->get('userid') == $auth->getUserId()) {
-        $col->markInUse('article', $art->getField('idartlang'), $sess->id, $auth->getUserId());
+        $col->markInUse('article', $art->getField('idartlang'), $sess->getId(), $auth->getUserId());
         $disabled = '';
     } else {
         $vuser = new cApiUser($obj->get('userid'));

@@ -744,7 +744,7 @@ foreach ($extraLanguages as $idExtraLangTemp) {
     $idExtraLangCount++;
 }
 
-$pagerLink->setCustom('contenido', $sess->id);
+$pagerLink->setCustom('contenido', $sess->getId());
 $pager = new cGuiObjectPager(
     '02420d6b-a77e-4a97-9395-7f6be480f471',
     $counter,

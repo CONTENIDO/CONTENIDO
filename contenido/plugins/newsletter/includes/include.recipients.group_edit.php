@@ -411,7 +411,7 @@ if ($oRGroup->isLoaded() && $oRGroup->get('idclient') == $client && $oRGroup->ge
     $oPagerLink->setCustom('frame', $frame);
     $oPagerLink->setCustom('area', $area);
     // oPagerLink->enableAutomaticParameterAppend();
-    $oPagerLink->setCustom('contenido', $sess->id);
+    $oPagerLink->setCustom('contenido', $sess->getId());
 
     $oMemberPager = new cGuiObjectPager(
         "d82a3ff0-52d9-11db-b0de-0800200c9a66", $iMembers, $requestMemberElemPerPage,
@@ -610,7 +610,7 @@ if ($oRGroup->isLoaded() && $oRGroup->get('idclient') == $client && $oRGroup->ge
     $oPagerLink->setCustom('frame', $frame);
     $oPagerLink->setCustom('area', $area);
     // oPagerLink->enableAutomaticParameterAppend();
-    $oPagerLink->setCustom('contenido', $sess->id);
+    $oPagerLink->setCustom('contenido', $sess->getId());
 
     $oOutsiderPager = new cGuiObjectPager(
         "4d3a7330-52eb-11db-b0de-0800200c9a66", $iOutsiders, $requestOutsiderElemPerPage,
