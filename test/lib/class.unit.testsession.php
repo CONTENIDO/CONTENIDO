@@ -31,19 +31,19 @@ class cUnitTestSession extends cSession
     {
     }
 
-    protected function _rSerialize($value, string $label, string &$str)
+    protected function _rSerialize(mixed $value, string $label, string &$str): void
     {
     }
 
-    public function freeze()
+    public function freeze(): void
     {
     }
 
-    public function thaw()
+    public function thaw(): void
     {
     }
 
-    public function delete()
+    public function delete(): void
     {
     }
 
