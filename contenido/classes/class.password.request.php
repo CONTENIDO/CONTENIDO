@@ -29,56 +29,35 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cPasswordRequest
 {
+    /** The CONTENIDO database object */
+    protected cDb $_db;
 
-    /**
-     * @var cDb The CONTENIDO database object
-     */
-    protected $_db;
+    /** The CONTENIDO configuration array */
+    protected array $_cfg;
 
-    /**
-     * @var array The CONTENIDO configuration array
-     */
-    protected $_cfg;
+    /** The CONTENIDO template object */
+    protected cTemplate $_tpl;
 
-    /**
-     * @var cTemplate The CONTENIDO template object
-     */
-    protected $_tpl;
+    /** Username of user which requests password */
+    protected string $_username;
 
-    /**
-     * @var string Username of user which requests password
-     */
-    protected $_username;
+    /** string E-mail address of user which requests password */
+    protected string $_email;
 
-    /**
-     * @var string E-mail address of user which requests password
-     */
-    protected $_email;
+    /** Time in minutes after which user is allowed to request a new password */
+    protected int $_reloadTime;
 
-    /**
-     * @var int Time in minutes after which user is allowed to request a new password
-     */
-    protected $_reloadTime;
+    /** Length of validation token, which is generated automatically */
+    protected int $_tokenLength;
 
-    /**
-     * @var int Length of validation token, which is generated automatically
-     */
-    protected $_tokenLength;
+    /** Defines if passwort request is enabled or disabled. Default: This feature is enabled */
+    protected bool $_isEnabled;
 
-    /**
-     * @var bool Defines if passwort request is enabled or disabled. Default: This feature is enabled
-     */
-    protected $_isEnabled;
+    /** E-mail address of the sender */
+    protected string $_senderMail;
 
-    /**
-     * @var string E-mail address of the sender
-     */
-    protected $_senderMail;
-
-    /**
-     * @var string Name of the sender
-     */
-    protected $_senderName;
+    /** Name of the sender */
+    protected string $_senderName;
 
     /**
      * Constructor to create an instance of this class.
@@ -104,15 +83,14 @@ class cPasswordRequest
 
         // get system-property, which defines if password request is enabled
         // (true) or disabled (false) : default to enabled
-        $sEnable = getSystemProperty('pw_request', 'enable');
-        $this->_isEnabled = !($sEnable == 'false');
+        $this->_isEnabled = !(getSystemProperty('pw_request', 'enable') === 'false');
 
         // get system-property for senders mail and validate mail address, if not
         // set use standard sender
         $senderMail = getSystemProperty('system', 'mail_sender');
         $validator = cValidatorFactory::getInstance('email');
         if ($validator->isValid($senderMail)) {
-            $this->_senderMail = $senderMail;
+            $this->_senderMail = (string) $senderMail;
         } else {
             $this->_senderMail = 'info@contenido.org';
         }
@@ -120,7 +98,7 @@ class cPasswordRequest
         // get system-property for senders name, if not set use CONTENIDO Backend
         $senderName = getSystemProperty('system', 'mail_sender_name');
         if ($senderName != '') {
-            $this->_senderName = $senderName;
+            $this->_senderName = (string) $senderName;
         } else {
             $this->_senderName = 'CONTENIDO Backend';
         }
@@ -282,7 +260,7 @@ class cPasswordRequest
      *
      * @throws cDbException|cException|cInvalidArgumentException|DateMalformedStringException
      */
-    protected function _renderNewPwForm()
+    protected function _renderNewPwForm(): void
     {
         $messages = [];
         if (($_POST['action'] ?? null) === 'reset_pw') {
@@ -518,7 +496,7 @@ class cPasswordRequest
      *
      * @throws cDbException|cException|cInvalidArgumentException|DateMalformedStringException
      */
-    protected function _handleResetPw()
+    protected function _handleResetPw(): void
     {
         $this->_tpl->set('s', 'JS_CALL', 'showResetFormLayer();');
         $username = cSecurity::toString($_POST['user_name']);
@@ -599,12 +577,12 @@ class cPasswordRequest
         }
 
         // try to set password
-        $res = $oApiUser->setPassword($pw);
+        $result = $oApiUser->setPassword($pw);
 
         // check if password was accepted by cApiUser class
-        if (cApiUser::PASS_OK !== $res) {
+        if (cApiUser::PASS_OK !== $result) {
             // password not accepted, present error message from cApiUser class to end user
-            $msg = cApiUser::getErrorString($res);
+            $msg = cApiUser::getErrorString($result);
             $this->_tpl->set('s', 'RESET_MESSAGE', $msg);
             $this->_tpl->set('s', 'RESET_LABEL', '');
             $this->_renderNewPwForm();
@@ -687,6 +665,7 @@ class cPasswordRequest
             $mailer->sendMail($from, $this->_email, $subject, $body);
             return true;
         } catch (cDbException|cInvalidArgumentException|cException $e) {
+            $e->log();
             return false;
         }
     }
