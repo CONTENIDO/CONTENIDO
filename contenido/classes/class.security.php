@@ -130,7 +130,8 @@ class cSecurity
     {
         return match (gettype($value)) {
             'integer' => $value,
-            'boolean', 'double', 'string' => intval($value),
+            'boolean', 'string' => intval($value),
+            'double' => is_finite($value) ? intval($value) : 0,
             default => 0,
         };
     }
