@@ -163,7 +163,7 @@ class cAuthHandlerFrontend extends cAuth
                 $userDetails->salt = $frontendUser->get('salt');
             }
         } catch (cDbException|cException $e) {
-            $e->log();
+            $this->handleError($e);
         }
     }
 }

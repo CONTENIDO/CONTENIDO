@@ -22,7 +22,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 abstract class cAuth
 {
-
     /**
      * Authentication user ID for nobody.
      *
@@ -37,8 +36,12 @@ abstract class cAuth
      */
     public const AUTH_UID_FORM = 'form';
 
+    /** @var int Default expiration timestamp (of Date 9999-12-31 23:59:59) */
+    private const DEFAULT_EXPIRATION_TS = 253402300799;
+
     /**
      * The global auth information array.
+     * This property needs to be public since {@see cSession} has to set it!
      *
      * This array has these keys:
      * - uid = user_id for backend users and idfrontenduser for frontendusers
@@ -60,14 +63,14 @@ abstract class cAuth
     protected bool $_defaultNobody = false;
 
     /**
-     * The "in flag".
-     * Nobody knows for which reason it exists.
+     * Flag about registered auth variable in the session.
+     * TODO This could be replaced against a {@see cSession::isRegistered()} call.
      */
-    private bool $_in = false;
+    private bool $isRegistered = false;
 
     /**
      * Property used for session persistency, by {@see cSession}.
-     * This property needs to be public since {@see cSession} has to set it!
+     * This property needs to be public since {@see cSession} has to access it!
      */
     public array $persistent_slots = ['auth'];
 
@@ -131,9 +134,9 @@ abstract class cAuth
     public function start(): void
     {
         $sess = cRegistry::getSession();
-        if (!$this->_in) {
+        if (!$this->isRegistered) {
             $sess->register('auth');
-            $this->_in = true;
+            $this->isRegistered = true;
         }
 
         if ($this->isAuthenticated()) {
@@ -160,7 +163,7 @@ abstract class cAuth
             }
 
             if ($this->_defaultNobody) {
-                $this->_setAuthInfo(self::AUTH_UID_NOBODY, 0x7fffffff);
+                $this->_setAuthInfo(self::AUTH_UID_NOBODY, self::DEFAULT_EXPIRATION_TS);
             } else {
                 $this->_fetchLoginForm();
             }
@@ -188,8 +191,7 @@ abstract class cAuth
         $this->auth['uid'] = $nobody ? self::AUTH_UID_NOBODY : '';
         $this->auth['uname'] = $nobody ? self::AUTH_UID_NOBODY : '';
         $this->auth['perm'] = '';
-        // TODO 0x7fffffff is the timestamp 2147483647. This means it won't work after the date 19.01.2038!
-        $this->_setExpiration($nobody ? 0x7fffffff : 0);
+        $this->_setExpiration($nobody ? self::DEFAULT_EXPIRATION_TS : 0);
     }
 
     /**
@@ -230,9 +232,9 @@ abstract class cAuth
 
         if (!empty($userId) && (($this->_lifetime <= 0) || (time() < $authInfo['exp']))) {
             return $userId;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
@@ -304,7 +306,7 @@ abstract class cAuth
     protected function _fetchLoginForm()
     {
         $sess = cRegistry::getSession();
-        $this->_setAuthInfo(self::AUTH_UID_FORM, 0x7fffffff);
+        $this->_setAuthInfo(self::AUTH_UID_FORM, self::DEFAULT_EXPIRATION_TS);
         $this->displayLoginForm();
         $sess->freeze();
         exit();
@@ -382,8 +384,8 @@ abstract class cAuth
      */
     protected function handleError(Throwable $exception): void
     {
-        if (function_exists('cError')) {
-            cError($exception->getMessage());
+        if (function_exists('cLogError')) {
+            cLogError($exception->getMessage());
         }
     }
 }

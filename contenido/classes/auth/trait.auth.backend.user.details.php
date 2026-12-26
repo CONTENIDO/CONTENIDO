@@ -33,8 +33,8 @@ trait cAuthBackendUserDetailsTrait
                 $userDetails->password = $userItem->get('password');
                 $userDetails->salt = $userItem->get('salt');
             }
-        } catch (cDbException|cException $e) {
-            $e->log();
+        } catch (cDbException|cException $exception) {
+            cLogError($exception->getMessage());
         }
     }
 }
