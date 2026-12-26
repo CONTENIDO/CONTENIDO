@@ -34,7 +34,7 @@ class Pifa
      */
     private static string $name = 'form_assistant';
 
-    private static ?int $_timestampSetting = null;
+    private static ?string $_timestampSetting = null;
 
     public static function getName(): string
     {
