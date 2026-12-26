@@ -41,8 +41,9 @@ class WorkflowItems extends ItemCollection
      */
     public function delete($id)
     {
+        $workflowItemId = (int) $id;
         $item = new WorkflowItem();
-        $item->loadByPrimaryKey($id);
+        $item->loadByPrimaryKey($workflowItemId);
         $pos = cSecurity::toInteger($item->get('position'));
         $workflowId = cSecurity::toInteger($item->get('idworkflow'));
         $db = cRegistry::getDb();
@@ -57,7 +58,7 @@ class WorkflowItems extends ItemCollection
         $db->query(
             'SELECT `idusersequence` FROM `%s` WHERE `idworkflowitem` = %d',
             cDb::getTableName('workflow_user_sequences'),
-            $id
+            $workflowItemId
         );
         while ($db->nextRecord()) {
             $userSequencesToDelete[] = cSecurity::toInteger($db->f('idusersequence'));
@@ -66,10 +67,10 @@ class WorkflowItems extends ItemCollection
         $db->query(
             'DELETE FROM `%s` WHERE `idworkflowitem` = %d',
             cDb::getTableName('workflow_actions'),
-            $id
+            $workflowItemId
         );
 
-        $this->updateArtAllocation($id, 1);
+        $this->updateArtAllocation($workflowItemId, true);
 
         if (count($userSequencesToDelete) > 0) {
             $userSequencesToDelete = implode(',', $userSequencesToDelete);
@@ -83,11 +84,9 @@ class WorkflowItems extends ItemCollection
     }
 
     /**
-     * @param int $workflowItemId
-     * @param bool $delete
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function updateArtAllocation($workflowItemId, $delete = false)
+    public function updateArtAllocation(int $workflowItemId, bool $delete = false): void
     {
         global $idworkflow;
 
@@ -123,8 +122,8 @@ class WorkflowItems extends ItemCollection
             parent::delete($workflowItemId);
         }
 
-        foreach ($articleLanguageIds as $iIdArtLang) {
-            piwf_setUserSequence($iIdArtLang, $idworkflow);
+        foreach ($articleLanguageIds as $articleLanguageId) {
+            piwf_setUserSequence($articleLanguageId, (int) $idworkflow);
         }
     }
 
@@ -146,7 +145,7 @@ class WorkflowItems extends ItemCollection
             return false;
         }
 
-        $pos1ID = $item->getField('idworkflowitem');
+        $pos1ID = (int) $item->getField('idworkflowitem');
 
         $this->select("`idworkflow` = {$workflowId} AND `position` = {$pos2}");
         if (($item = $this->next()) === false) {
@@ -154,7 +153,7 @@ class WorkflowItems extends ItemCollection
             return false;
         }
 
-        $pos2ID = $item->getField('idworkflowitem');
+        $pos2ID = (int) $item->getField('idworkflowitem');
 
         $item = new WorkflowItem();
         $item->loadByPrimaryKey($pos1ID);
@@ -239,7 +238,7 @@ class WorkflowItem extends Item
      */
     public function getStepRights(): array
     {
-        $workflowItemId = $this->get('idworkflowitem');
+        $workflowItemId = (int) $this->get('idworkflowitem');
         $workflowActions = new WorkflowActions();
         $actions = $workflowActions->getAvailableWorkflowActions();
 

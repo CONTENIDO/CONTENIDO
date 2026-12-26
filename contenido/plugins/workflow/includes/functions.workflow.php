@@ -17,11 +17,9 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 cInclude('includes', 'functions.con.php');
 
 /**
- * @param int|string $listId
- * @param int|string $default
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function piwf_getUsers($listId, $default): string
+function piwf_getUsers(int|string $listId, int|string $default): string
 {
     $cfg = cRegistry::getConfig();
     $auth = cRegistry::getAuth();
@@ -80,10 +78,9 @@ function piwf_getUsers($listId, $default): string
 }
 
 /**
- * @param string $userId
  * @throws cDbException|cException
  */
-function piwf_isCurrentEditor($userId): bool
+function piwf_isCurrentEditor(string $userId): bool
 {
     $auth = cRegistry::getAuth();
 
@@ -110,12 +107,9 @@ function piwf_isCurrentEditor($userId): bool
 }
 
 /**
- * @param int $articleLanguageId
- * @param int $userSequenceId
- * @return bool|string
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function piwf_getActionSelect($articleLanguageId, $userSequenceId)
+function piwf_getActionSelect(int $articleLanguageId, int $userSequenceId): ?string
 {
     $articleLanguageId = cSecurity::toInteger($articleLanguageId);
     $userSequenceId = cSecurity::toInteger($userSequenceId);
@@ -133,9 +127,8 @@ function piwf_getActionSelect($articleLanguageId, $userSequenceId)
     $userSequence->loadByPrimaryKey($userSequenceId);
 
     $workflowItem = $userSequence->getWorkflowItem();
-
-    if ($workflowItem === false) {
-        return false;
+    if (!$workflowItem) {
+        return null;
     }
 
     $wfRights = $workflowItem->getStepRights();
@@ -180,26 +173,24 @@ function piwf_getActionSelect($articleLanguageId, $userSequenceId)
         $bExistOption = true;
     }
 
-    if ($bExistOption)
-        return $wfSelect->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true);
-    else {
-        return false;
+    if ($bExistOption) {
+        return (string) $wfSelect->generate(
+            $cfg['path']['templates'] . $cfg['templates']['generic_select'],
+            true
+        );
     }
+
+    return null;
 }
 
 /**
  * function for inserting todos in wokflow_art_allocation used, when a workflow
  * is associated with a category in content->category
  *
- * @param int $articleLanguageId
- * @param int $defaultWorkflowId
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function piwf_setUserSequence($articleLanguageId, $defaultWorkflowId): bool
+function piwf_setUserSequence(int $articleLanguageId, int $defaultWorkflowId): bool
 {
-    $articleLanguageId = cSecurity::toInteger($articleLanguageId);
-    $defaultWorkflowId = cSecurity::toInteger($defaultWorkflowId);
-
     $wfaa = new WorkflowArtAllocations();
     $wfaa->select("idartlang = $articleLanguageId");
 
@@ -217,19 +208,19 @@ function piwf_setUserSequence($articleLanguageId, $defaultWorkflowId): bool
         // Get the first idusersequence for the new item
         $workflowItems = new WorkflowItems();
         $workflowItems->select("idworkflow = $defaultWorkflowId AND position = 1");
-        $firstitem = 0;
+        $firsItemId = 0;
         if (($obj = $workflowItems->next()) !== false) {
-            $firstitem = cSecurity::toInteger($obj->get('idworkflowitem'));
+            $firsItemId = cSecurity::toInteger($obj->get('idworkflowitem'));
         }
 
         $workflowUserSequences = new WorkflowUserSequences();
-        $workflowUserSequences->select("idworkflowitem = $firstitem AND position = 1'");
+        $workflowUserSequences->select("idworkflowitem = $firsItemId AND position = 1'");
 
         if (($obj = $workflowUserSequences->next()) !== false) {
             $firstIDUserSequence = $obj->get('idusersequence');
         }
 
-        $newObj->set('idusersequence', $firstIDUserSequence);
+        $newObj->set('idusersequence', $firstIDUserSequence ?? 0);
         $newObj->store();
 
         return true;
@@ -242,16 +233,11 @@ function piwf_setUserSequence($articleLanguageId, $defaultWorkflowId): bool
  * Returns current user sequence, either from workflow article allocations or
  * from workflow user sequences.
  *
- * @param int $articleLanguageId Article language id
- * @param int $defaultWorkflowId Default workflow id
- * @return int|false of found user sequence or false
+ * @return ?int Id of found user sequence or null
  * @throws cDbException|cException
  */
-function piwf_getCurrentUserSequence($articleLanguageId, $defaultWorkflowId)
+function piwf_getCurrentUserSequence(int $articleLanguageId, int $defaultWorkflowId): ?int
 {
-    $articleLanguageId = cSecurity::toInteger($articleLanguageId);
-    $defaultWorkflowId = cSecurity::toInteger($defaultWorkflowId);
-
     $wfaa = new WorkflowArtAllocations();
     $wfaa->select("idartlang = $articleLanguageId");
     $userSequenceId = 0;
@@ -261,80 +247,70 @@ function piwf_getCurrentUserSequence($articleLanguageId, $defaultWorkflowId)
     }
 
     if ($userSequenceId == 0) {
-        if ($associatedUserSequence != false) {
+        if ($associatedUserSequence) {
             $newObj = $associatedUserSequence;
         } else {
             $newObj = $wfaa->create($articleLanguageId);
-
             if (!$newObj) {
-                return false;
+                return null;
             }
         }
 
         // Get the first idusersequence for the new item
         $workflowItems = new WorkflowItems();
         $workflowItems->select("idworkflow = $defaultWorkflowId AND position = 1");
-        $firstitem = 0;
+        $firsItemId = 0;
         if (($obj = $workflowItems->next()) !== false) {
-            $firstitem = $obj->get('idworkflowitem');
+            $firsItemId = (int) $obj->get('idworkflowitem');
         }
 
         $workflowUserSequences = new WorkflowUserSequences();
-        $workflowUserSequences->select("idworkflowitem = $firstitem AND position = 1");
+        $workflowUserSequences->select("idworkflowitem = $firsItemId AND position = 1");
 
         if (($obj = $workflowUserSequences->next()) !== false) {
-            $firstIDUserSequence = $obj->get('idusersequence');
+            $firstIDUserSequence = (int) $obj->get('idusersequence');
         }
 
-        $newObj->set('idusersequence', $firstIDUserSequence);
+        $newObj->set('idusersequence', $firstIDUserSequence ?? 0);
         $newObj->store();
 
         $userSequenceId = $newObj->get('idusersequence');
     }
 
-    return $userSequenceId;
+    return (int) $userSequenceId;
 }
 
 /**
- * @param int $articleLanguageId
- * @return bool|string
  * @throws cDbException|cException
  */
-function piwf_getLastWorkflowStatus($articleLanguageId)
+function piwf_getLastWorkflowStatus(int $articleLanguageId): ?string
 {
     $articleLanguageId = cSecurity::toInteger($articleLanguageId);
 
     $wfaa = new WorkflowArtAllocations();
     $wfaa->select("idartlang = $articleLanguageId");
-    if (($associatedUserSequence = $wfaa->next()) !== false) {
-        $laststatus = $associatedUserSequence->get('laststatus');
-    } else {
-        return false;
+    $associatedUserSequence = $wfaa->next();
+    if (!$associatedUserSequence) {
+        return null;
     }
 
-    switch ($laststatus) {
-        case "reject":
-            return (i18n("Rejected", "workflow"));
-        case "revise":
-            return (i18n("Revised", "workflow"));
-        case "last":
-            return (i18n("Last", "workflow"));
-        case "confirm":
-            return (i18n("Confirmed", "workflow"));
-        default:
-            return (i18n("None", "workflow"));
-    }
+    $laststatus = $associatedUserSequence->get('laststatus');
+
+    return match ($laststatus) {
+        "reject" => (i18n("Rejected", "workflow")),
+        "revise" => (i18n("Revised", "workflow")),
+        "last" => (i18n("Last", "workflow")),
+        "confirm" => (i18n("Confirmed", "workflow")),
+        default => (i18n("None", "workflow")),
+    };
 }
 
 /**
- * @param int $articleLanguageId
- * @param string $action
  * @throws cDbException|cException
  */
-function piwf_doWorkflowAction($articleLanguageId, $action)
+function piwf_doWorkflowAction(int $articleLanguageId, string $action): void
 {
     $idcat = cRegistry::getCategoryId();
-    $articleLanguageId = cSecurity::toInteger($articleLanguageId);
 
     switch ($action) {
         case "last":
@@ -346,15 +322,18 @@ function piwf_doWorkflowAction($articleLanguageId, $action)
                 $userSequence->loadByPrimaryKey($obj->get('idusersequence'));
 
                 $workflowItem = $userSequence->getWorkflowItem();
+                if (!$workflowItem) {
+                    return;
+                }
 
                 $idworkflow = cSecurity::toInteger($workflowItem->get('idworkflow'));
-                $newpos = cSecurity::toInteger($workflowItem->get('position') - 1);
-                if ($newpos < 1) {
-                    $newpos = 1;
+                $newPos = cSecurity::toInteger($workflowItem->get('position') - 1);
+                if ($newPos < 1) {
+                    $newPos = 1;
                 }
 
                 $workflowItems = new WorkflowItems();
-                $workflowItems->select("idworkflow = $idworkflow AND position = " . $newpos);
+                $workflowItems->select("idworkflow = $idworkflow AND position = " . $newPos);
 
                 if (($nextObj = $workflowItems->next()) !== false) {
                     $userSequences = new WorkflowUserSequences();
@@ -379,12 +358,15 @@ function piwf_doWorkflowAction($articleLanguageId, $action)
                 $userSequence->loadByPrimaryKey($obj->get('idusersequence'));
 
                 $workflowItem = $userSequence->getWorkflowItem();
+                if (!$workflowItem) {
+                    return;
+                }
 
                 $idworkflow = cSecurity::toInteger($workflowItem->get('idworkflow'));
-                $newpos = cSecurity::toInteger($workflowItem->get('position') + 1);
+                $newPos = cSecurity::toInteger($workflowItem->get('position') + 1);
 
                 $workflowItems = new WorkflowItems();
-                $workflowItems->select("idworkflow = $idworkflow AND position = " . $newpos);
+                $workflowItems->select("idworkflow = $idworkflow AND position = " . $newPos);
 
                 if (($nextObj = $workflowItems->next()) !== false) {
                     $userSequences = new WorkflowUserSequences();
@@ -423,12 +405,15 @@ function piwf_doWorkflowAction($articleLanguageId, $action)
                 $userSequence->loadByPrimaryKey($obj->get('idusersequence'));
 
                 $workflowItem = $userSequence->getWorkflowItem();
+                if (!$workflowItem) {
+                    return;
+                }
 
                 $idworkflow = cSecurity::toInteger($workflowItem->get('idworkflow'));
-                $newpos = 1;
+                $newPos = 1;
 
                 $workflowItems = new WorkflowItems();
-                $workflowItems->select("idworkflow = $idworkflow AND position = " . $newpos);
+                $workflowItems->select("idworkflow = $idworkflow AND position = " . $newPos);
 
                 if (($nextObj = $workflowItems->next()) !== false) {
                     $userSequences = new WorkflowUserSequences();
@@ -450,8 +435,7 @@ function piwf_doWorkflowAction($articleLanguageId, $action)
             $sql = "SELECT `idart`, `idlang` FROM `%s` WHERE `idartlang` = %d";
             $db->query($sql, cDb::getTableName('art_lang'), $articleLanguageId);
             $db->nextRecord();
-            $articleId = $db->f('idart');
-            $languageId = $db->f('idlang');
+            $articleId = (int) $db->f('idart');
 
             $newidart = conCopyArticle($articleId, $idcat, "foo");
 
@@ -461,13 +445,10 @@ function piwf_doWorkflowAction($articleLanguageId, $action)
 }
 
 /**
- * @param int $userSequenceId
- * @return bool|mixed
  * @throws cDbException|cException
  */
-function piwf_getWorkflowForUserSequence($userSequenceId)
+function piwf_getWorkflowForUserSequence(int $userSequenceId): ?int
 {
-    $userSequenceId = cSecurity::toInteger($userSequenceId);
     $userSequences = new WorkflowUserSequences();
     $userSequences->select("`idusersequence` = $userSequenceId");
 
@@ -476,19 +457,14 @@ function piwf_getWorkflowForUserSequence($userSequenceId)
         $workflowItems = new WorkflowItems();
         $workflowItems->select("`idworkflowitem` = '$workflowItemId'");
         if (($obj = $workflowItems->next()) !== false) {
-            return $obj->get('idworkflow');
+            return (int) $obj->get('idworkflow');
         }
     }
 
-    return false;
+    return null;
 }
 
-/**
- * @param int|string $listId
- * @param int|string $default
- * @param int $categoryId
- */
-function piwf_workflowSelect($listId, $default, $categoryId): string
+function piwf_workflowSelect(int|string $listId, int $default, int $categoryId): string
 {
     global $workflowSelectBox;
 
@@ -511,29 +487,23 @@ function piwf_workflowSelect($listId, $default, $categoryId): string
     return $workflowSelectBox->render() . $sButton;
 }
 
-/**
- * @param int $categoryId
- */
-function piwf_workflowInherit($categoryId): string
+function piwf_workflowInherit(int $categoryId): string
 {
-    $categoryId = cSecurity::toInteger($categoryId);
     $cfg = cRegistry::getConfig();
     $frame = cRegistry::getFrame();
     $area = cRegistry::getArea();
     $sess = cRegistry::getSession();
 
-    $sUrl = $sess->url("main.php?area=$area&frame=$frame&modidcat=$categoryId&action=workflow_inherit_down");
-    return '<a class="con_img_button mgr5" href="' . $sUrl . '"><img src="' . $cfg['path']['images'] . 'pfeil_runter.gif" alt="" title="' . i18n("Inherit workflow to sub-categories", "workflow") . '"></a>';
+    $url = $sess->url("main.php?area=$area&frame=$frame&modidcat=$categoryId&action=workflow_inherit_down");
+
+    return '<a class="con_img_button mgr5" href="' . $url . '"><img src="' . $cfg['path']['images'] . 'pfeil_runter.gif" alt="" title="' . i18n("Inherit workflow to sub-categories", "workflow") . '"></a>';
 }
 
-
 /**
- * @param int $categoryId
  * @throws cDbException|cException
  */
-function piwf_getWorkflowForCat($categoryId): int
+function piwf_getWorkflowForCat(int $categoryId): int
 {
-    $categoryId = cSecurity::toInteger($categoryId);
     $lang = cRegistry::getLanguageId();
 
     $idcatlang = piwf_getCatLang($categoryId, $lang);
@@ -553,14 +523,10 @@ function piwf_getWorkflowForCat($categoryId): int
 }
 
 /**
- * @param $categoryId
- * @param $languageId
  * @throws cDbException
  */
-function piwf_getCatLang($categoryId, $languageId): int
+function piwf_getCatLang(int $categoryId, int $languageId): int
 {
-    $categoryId = cSecurity::toInteger($categoryId);
-    $languageId = cSecurity::toInteger($languageId);
     // Get the idcatlang
     $oCatLangColl = new cApiCategoryLanguageCollection();
     $aIds = $oCatLangColl->getIdsByWhereClause('idlang = ' . $languageId . ' AND idcat = ' . $categoryId);
@@ -586,15 +552,15 @@ function piwf_prepareWorkflowItems(): string
     $workflowworkflows = new Workflows();
 
     if ($action === 'workflow_inherit_down') {
-        $tmp = strDeeperCategoriesArray($modidcat);
-        $asworkflow = piwf_getWorkflowForCat($modidcat);
+        $tmp = strDeeperCategoriesArray((int) $modidcat);
+        $asWorkflowId = piwf_getWorkflowForCat((int) $modidcat);
 
         $wfa = new WorkflowAllocations();
 
         foreach ($tmp as $tmp_cat) {
-            $idcatlang = piwf_getCatLang($tmp_cat, $lang);
+            $idcatlang = piwf_getCatLang((int) $tmp_cat, $lang);
 
-            if ($asworkflow == 0) {
+            if ($asWorkflowId == 0) {
                 $wfa->select("idcatlang = $idcatlang");
 
                 if (($item = $wfa->next()) !== false) {
@@ -607,17 +573,17 @@ function piwf_prepareWorkflowItems(): string
                         'offline' => true
                     ]);
                     while ($oArticle = $oArticles->nextArticle()) {
-                        piwf_setUserSequence($oArticle->getField('idartlang'), -1);
+                        piwf_setUserSequence((int) $oArticle->getField('idartlang'), -1);
                     }
                 }
             } else {
                 $wfa->select("idcatlang = $idcatlang");
 
                 if (($item = $wfa->next()) !== false) {
-                    $item->setWorkflow($asworkflow);
+                    $item->setWorkflow($asWorkflowId);
                     $item->store();
                 } else {
-                    $wfa->create($asworkflow, $idcatlang);
+                    $wfa->create($asWorkflowId, $idcatlang);
                     // generate user sequences for listing in tasklist for each
                     // included article
                     $oArticles = new cArticleCollector([
@@ -626,7 +592,7 @@ function piwf_prepareWorkflowItems(): string
                         'offline' => true
                     ]);
                     while ($oArticle = $oArticles->nextArticle()) {
-                        piwf_setUserSequence($oArticle->getField('idartlang'), $asworkflow);
+                        piwf_setUserSequence((int) $oArticle->getField('idartlang'), $asWorkflowId);
                     }
                 }
             }
@@ -634,30 +600,30 @@ function piwf_prepareWorkflowItems(): string
     }
 
     if ($action === 'workflow_cat_assign') {
-        $seltpl = 'wfselect' . $modidcat;
+        $selKey = 'wfselect' . $modidcat;
 
         $wfa = new WorkflowAllocations();
-        $idcatlang = piwf_getCatLang($modidcat, $lang);
+        $idcatlang = piwf_getCatLang((int) $modidcat, $lang);
 
         // associate workflow with category
-        if (isset($GLOBALS[$seltpl]) && $GLOBALS[$seltpl] != 0) {
+        $_workflowId = (int) ($GLOBALS[$selKey] ?? null);
+        if ($_workflowId > 0) {
             $wfa->select("idcatlang = $idcatlang");
             if (($item = $wfa->next()) !== false) {
-                $item->setWorkflow($GLOBALS[$seltpl]);
+                $item->setWorkflow($_workflowId);
                 $item->store();
             } else {
-                $wfa->create($GLOBALS[$seltpl], $idcatlang);
+                $wfa->create($_workflowId, $idcatlang);
             }
 
-            // generate user sequences for listing in tasklist for each included
-            // article
+            // generate user sequences for listing in tasklist for each included article
             $oArticles = new cArticleCollector([
                 'idcat' => $modidcat,
                 'start' => true,
                 'offline' => true
             ]);
             while ($oArticle = $oArticles->nextArticle()) {
-                piwf_setUserSequence($oArticle->getField('idartlang'), $GLOBALS[$seltpl]);
+                piwf_setUserSequence((int) $oArticle->getField('idartlang'), $_workflowId);
             }
         } else {
             // unlink workflow with category
@@ -675,7 +641,7 @@ function piwf_prepareWorkflowItems(): string
                 'offline' => true
             ]);
             while ($oArticle = $oArticles->nextArticle()) {
-                piwf_setUserSequence($oArticle->getField('idartlang'), -1);
+                piwf_setUserSequence((int) $oArticle->getField('idartlang'), -1);
             }
         }
     }
@@ -713,17 +679,16 @@ function piwf_prepareWorkflowItems(): string
  * @param int $categoryId
  * @param string $type
  * @throws cDbException|cException
+ * @cecFunction
  */
 function piwf_categoryRenderColumn($categoryId, $type): string
 {
     $categoryId = cSecurity::toInteger($categoryId);
     $value = '';
-    switch ($type) {
-        case 'workflow':
-            $wfForCat = piwf_getWorkflowForCat($categoryId);
-            $value = piwf_workflowInherit($categoryId);
-            $value .= '<span data-action-workflow-init="render_select" data-idcat="' . $categoryId . '" data-workflow="' . $wfForCat . '"></span>';
-            break;
+    if ($type === 'workflow') {
+        $wfForCat = piwf_getWorkflowForCat($categoryId);
+        $value = piwf_workflowInherit($categoryId);
+        $value .= '<span data-action-workflow-init="render_select" data-idcat="' . $categoryId . '" data-workflow="' . $wfForCat . '"></span>';
     }
 
     return $value;
@@ -733,6 +698,7 @@ function piwf_categoryRenderColumn($categoryId, $type): string
  * Returns the code to add to the page end at the category overview page.
  *
  * @throws cDbException|cException|cInvalidArgumentException
+ * @cecFunction
  */
 function piwf_categoryPageEnd(): string
 {
@@ -794,6 +760,7 @@ function piwf_categoryPageEnd(): string
 
 /**
  * @throws cDbException|cException|cInvalidArgumentException
+ * @cecFunction
  */
 function piwf_categoryColumns(array $array): array
 {
@@ -804,6 +771,7 @@ function piwf_categoryColumns(array $array): array
 
 /**
  * @throws cDbException|cException
+ * @cecFunction
  */
 function piwf_processActions(array $array): array
 {
@@ -835,6 +803,7 @@ function piwf_processActions(array $array): array
  * @param string $type
  * @return string
  * @throws cDbException|cException
+ * @cecFunction
  */
 function piwf_renderAction($categoryId, $articleId, $articleLanguageId, $type): string
 {
@@ -855,7 +824,7 @@ function piwf_renderAction($categoryId, $articleId, $articleLanguageId, $type): 
 
     if (piwf_isCurrentEditor($associatedUserSequence->get('iduser'))) {
         // Query rights for this user
-        $wfRights = $workflowItem->getStepRights();
+        $wfRights = $workflowItem ? $workflowItem->getStepRights() : [];
     } else {
         $wfRights = [];
     }
@@ -890,6 +859,7 @@ function piwf_renderAction($categoryId, $articleId, $articleLanguageId, $type): 
 
 /**
  * @throws cDbException|cException
+ * @cecFunction
  */
 function piwf_processArticleColumns(array $array): array
 {
@@ -900,7 +870,7 @@ function piwf_processArticleColumns(array $array): array
 
     if ($action === 'workflow_do_action') {
         $selectedAction = 'wfselect' . $modidartlang;
-        piwf_doWorkflowAction($modidartlang, $GLOBALS[$selectedAction]);
+        piwf_doWorkflowAction((int) $modidartlang, $GLOBALS[$selectedAction] ?? '');
     }
 
     $defaultWorkflowId = piwf_getWorkflowForCat($categoryId);
@@ -936,6 +906,7 @@ function piwf_processArticleColumns(array $array): array
  * @param int $articleId
  * @param string $user User id
  * @throws cDbException|cException
+ * @cecFunction
  */
 function piwf_allowArticleEdit($languageId, $categoryId, $articleId, $user): bool
 {
@@ -944,31 +915,35 @@ function piwf_allowArticleEdit($languageId, $categoryId, $articleId, $user): boo
     $articleId = cSecurity::toInteger($articleId);
 
     $defaultWorkflowId = piwf_getWorkflowForCat($categoryId);
-
-    if ($defaultWorkflowId == 0) {
+    if ($defaultWorkflowId <= 0) {
         return true;
     }
 
     $articleLanguageId = getArtLang($articleId, $languageId);
-    $userSequenceId = piwf_getCurrentUserSequence($articleLanguageId, $defaultWorkflowId);
+    if ($articleLanguageId <= 0) {
+        return true;
+    }
+    $userSequenceId = piwf_getCurrentUserSequence((int) $articleLanguageId, $defaultWorkflowId);
+    if (!$userSequenceId) {
+        return true;
+    }
     $associatedUserSequence = new WorkflowUserSequence();
     $associatedUserSequence->loadByPrimaryKey($userSequenceId);
 
     $currentEditor = $associatedUserSequence->get('iduser');
-
     $workflowItem = $associatedUserSequence->getWorkflowItem();
 
     if (piwf_isCurrentEditor($associatedUserSequence->get('iduser'))) {
-        $wfRights = $workflowItem->getStepRights();
+        $wfRights = $workflowItem ? $workflowItem->getStepRights() : [];
     } else {
         $wfRights = [];
     }
 
     if (!empty($wfRights['articleedit'])) {
         return true;
-    } else {
-        return false;
     }
+
+    return false;
 }
 
 /**
@@ -977,6 +952,7 @@ function piwf_allowArticleEdit($languageId, $categoryId, $articleId, $user): boo
  * @param int $articleLanguageId
  * @param string $column
  * @throws cDbException|cException|cInvalidArgumentException
+ * @cecFunction
  */
 function piwf_renderColumn($categoryId, $articleId, $articleLanguageId, $column): string
 {
@@ -997,11 +973,10 @@ function piwf_renderColumn($categoryId, $articleId, $articleLanguageId, $column)
     $associatedUserSequence->loadByPrimaryKey($userSequenceId);
 
     $currentEditor = $associatedUserSequence->get('iduser');
-
     $workflowItem = $associatedUserSequence->getWorkflowItem();
 
     if (piwf_isCurrentEditor($associatedUserSequence->get('iduser'))) {
-        $wfRights = $workflowItem->getStepRights();
+        $wfRights = $workflowItem ? $workflowItem->getStepRights() : [];
         $mayEdit = true;
     } else {
         $wfRights = '';
@@ -1010,30 +985,23 @@ function piwf_renderColumn($categoryId, $articleId, $articleLanguageId, $column)
 
     switch ($column) {
         case 'wftitle':
-            if ($wfRights['articleedit'] == true) {
-                $mtitle = $articleTitleLink;
-            } else {
-                $mtitle = strip_tags($articleTitleLink);
-            }
-            return ($mtitle);
+            return $wfRights['articleedit'] ? $articleTitleLink : strip_tags($articleTitleLink);
         case 'wfstep':
-            if ($workflowItem === false) {
-                return 'nobody';
-            }
-
-            return ($workflowItem->get('position') . '.) ' . $workflowItem->get('name'));
+            return $workflowItem
+                ? $workflowItem->get('position') . '.) ' . $workflowItem->get('name')
+                : 'nobody';
         case 'wfeditor':
-            $sEditor = getGroupOrUserName($currentEditor);
-            if (!$sEditor) {
-                $sEditor = 'nobody';
-            }
-            return $sEditor;
+            $editor = getGroupOrUserName($currentEditor);
+            return $editor ?: 'nobody';
         case 'wfaction':
             $defaultWorkflowId = piwf_getWorkflowForCat($categoryId);
             $userSequenceId = piwf_getCurrentUserSequence($articleLanguageId, $defaultWorkflowId);
+            if (!$userSequenceId) {
+                return '';
+            }
 
-            $sActionSelect = piwf_getActionSelect($articleLanguageId, $userSequenceId);
-            if (!$sActionSelect) {
+            $actionSelect = piwf_getActionSelect($articleLanguageId, $userSequenceId);
+            if (!$actionSelect) {
                 $mayEdit = false;
             }
 
@@ -1044,26 +1012,21 @@ function piwf_renderColumn($categoryId, $articleId, $articleLanguageId, $column)
             $form->setVar('idcat', $categoryId);
             $form->setVar('modidartlang', $articleLanguageId);
             $form->setVar('idtpl', $idtpl);
-            $form->appendContent('<table cellspacing="0" border="0"><tr><td>' . $sActionSelect . '</td><td>');
+            $form->appendContent('<table cellspacing="0" border="0"><tr><td>' . $actionSelect . '</td><td>');
             $form->appendContent('<input type="image" src="' . cRegistry::getBackendUrl() . $cfg['path']['images'] . "submit.gif" . '" alt=""></tr></table>');
 
-            if ($mayEdit == true) {
-                return ($form->render());
-            } else {
-                return '--- ' . i18n("None") . ' ---';
-            }
+            return $mayEdit ? $form->render() : '--- ' . i18n("None") . ' ---';
 
         case 'wflaststatus':
-            $sStatus = piwf_getLastWorkflowStatus($articleLanguageId);
-            if (!$sStatus) {
-                $sStatus = '--- ' . i18n("None") . ' ---';
-            }
-            return $sStatus;
+            return piwf_getLastWorkflowStatus($articleLanguageId) ?? '--- ' . i18n("None") . ' ---';
     }
 
     return '';
 }
 
+/**
+ * @cecFunction
+ */
 function piwf_createTasksFolder(): array
 {
     $sess = cRegistry::getSession();
@@ -1072,7 +1035,7 @@ function piwf_createTasksFolder(): array
     $item = [];
 
     // Create workflow tasks folder
-    $mstr = sprintf(
+    $multiLink = sprintf(
         '<a href="javascript:void(0)" onclick="Con.multiLink(\'%s\', \'%s\', \'%s\', \'%s\')">%s</a>',
         'right_bottom',
         $sess->url("main.php?area=con_workflow&frame=4"),
@@ -1082,17 +1045,15 @@ function piwf_createTasksFolder(): array
     );
 
     $item['image'] = '<img alt="" src="' . cRegistry::getBackendUrl() . $cfg['path']['plugins'] . 'workflow/images/workflow_erstellen.gif">';
-    $item['title'] = $mstr;
+    $item['title'] = $multiLink;
 
     return $item;
 }
 
 /**
- * @param string|int $listId
- * @param mixed $default
  * @throws cInvalidArgumentException|cException
  */
-function piwf_getTimeUnitSelector($listId, $default): string
+function piwf_getTimeUnitSelector(int $listId, mixed $default): string
 {
     $cfg = cRegistry::getConfig();
     $timeUnits = [];
@@ -1126,11 +1087,9 @@ function piwf_getTimeUnitSelector($listId, $default): string
 }
 
 /**
- * @param int $workflowId
- * @param int $workflowItemId
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function piwf_getWorkflowList($workflowId, $workflowItemId): string
+function piwf_getWorkflowList(int $workflowId, int $workflowItemId): string
 {
     $cfg = cRegistry::getConfig();
     $backendUrl = cRegistry::getBackendUrl();
@@ -1143,18 +1102,18 @@ function piwf_getWorkflowList($workflowId, $workflowItemId): string
     while ($workflowItem = $workflowItems->next()) {
         $pos = $workflowItem->get('position');
         $name = preg_replace("/\"/", "", ($workflowItem->get('name')));
-        $id = cSecurity::toInteger($workflowItem->get('idworkflowitem'));
+        $_workflowItemId = cSecurity::toInteger($workflowItem->get('idworkflowitem'));
 
         $editItem = new cHTMLLink();
         $editItem->setClass("con_img_button show_item");
         $editItem->setCLink("workflow_steps", 4, "workflow_step_edit");
-        $editItem->setCustom('idworkflowitem', $id);
+        $editItem->setCustom('idworkflowitem', $_workflowItemId);
         $editItem->setCustom('idworkflow', $workflowId);
 
         $moveUp = new cHTMLLink();
         $moveUp->setClass('con_img_button');
         $moveUp->setCLink("workflow_steps", 4, "workflow_step_up");
-        $moveUp->setCustom('idworkflowitem', $id);
+        $moveUp->setCustom('idworkflowitem', $_workflowItemId);
         $moveUp->setCustom('idworkflow', $workflowId);
         $moveUp->setCustom('position', $pos);
         $moveUp->setAlt(i18n("Move step up", "workflow"));
@@ -1163,7 +1122,7 @@ function piwf_getWorkflowList($workflowId, $workflowItemId): string
         $moveDown = new cHTMLLink();
         $moveDown->setClass('con_img_button');
         $moveDown->setCLink("workflow_steps", 4, "workflow_step_down");
-        $moveDown->setCustom('idworkflowitem', $id);
+        $moveDown->setCustom('idworkflowitem', $_workflowItemId);
         $moveDown->setCustom('idworkflow', $workflowId);
         $moveDown->setCustom('position', $pos);
         $moveDown->setAlt(i18n("Move step down", "workflow"));
@@ -1172,31 +1131,31 @@ function piwf_getWorkflowList($workflowId, $workflowItemId): string
         $deleteStep = new cHTMLLink();
         $deleteStep->setClass('con_img_button');
         $deleteStep->setCLink("workflow_steps", 4, "workflow_step_delete");
-        $deleteStep->setCustom('idworkflowitem', $id);
+        $deleteStep->setCustom('idworkflowitem', $_workflowItemId);
         $deleteStep->setCustom('idworkflow', $workflowId);
         $deleteStep->setCustom('position', $pos);
         $deleteStep->setAlt(i18n("Delete step", "workflow"));
         $deleteStep->setContent('<img src="' . $backendUrl . $cfg['path']['plugins'] . "workflow/images/workflow_step_delete.gif" . '">');
 
-        $ui->setTitle($id, "$pos. $name");
-        $ui->setLink($id, $editItem);
+        $ui->setTitle($_workflowItemId, "$pos. $name");
+        $ui->setLink($_workflowItemId, $editItem);
 
         if ($pos > 1) {
-            $ui->setActions($id, "moveup", $moveUp->render());
+            $ui->setActions($_workflowItemId, "moveup", $moveUp->render());
         } else {
-            $ui->setActions($id, "moveup", '<span class="con_img_button_off"></span>');
+            $ui->setActions($_workflowItemId, "moveup", '<span class="con_img_button_off"></span>');
         }
 
         if ($pos < $workflowItems->count()) {
-            $ui->setActions($id, "movedown", $moveDown->render());
+            $ui->setActions($_workflowItemId, "movedown", $moveDown->render());
         } else {
-            $ui->setActions($id, "movedown", '<span class="con_img_button_off"></span>');
+            $ui->setActions($_workflowItemId, "movedown", '<span class="con_img_button_off"></span>');
         }
 
-        $ui->setActions($id, "delete", $deleteStep->render());
+        $ui->setActions($_workflowItemId, "delete", $deleteStep->render());
 
-        if ($workflowItemId === $id) {
-            $ui->setMarked($id);
+        if ($workflowItemId === $_workflowItemId) {
+            $ui->setMarked($_workflowItemId);
         }
     }
 
@@ -1204,10 +1163,9 @@ function piwf_getWorkflowList($workflowId, $workflowItemId): string
 }
 
 /**
- * @param int $workflowId
  * @throws cInvalidArgumentException|cException
  */
-function piwf_createNewWorkflow($workflowId): string
+function piwf_createNewWorkflow(int $workflowId): string
 {
     $cfg = cRegistry::getConfig();
     $backendUrl = cRegistry::getBackendUrl();
@@ -1229,18 +1187,16 @@ function piwf_createNewWorkflow($workflowId): string
 }
 
 /**
- * @param int $workflowId
- * @param int $workflowItemId
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function piwf_editWorkflowStep($workflowId, $workflowItemId): string
+function piwf_editWorkflowStep(int $workflowId, int $workflowItemId): string
 {
     global $availableWorkflowActions;
 
     $workflowItem = new WorkflowItem();
 
-    if ($workflowItem->loadByPrimaryKey($workflowItemId) == false) {
-        return "&nbsp;";
+    if (!$workflowItem->loadByPrimaryKey($workflowItemId)) {
+        return '&nbsp;';
     }
 
     $area = cRegistry::getArea();
@@ -1250,7 +1206,7 @@ function piwf_editWorkflowStep($workflowId, $workflowItemId): string
 
     $stepName = str_replace('\\', '', conHtmlSpecialChars($workflowItem->get('name')));
     $stepDescription = str_replace('\\', '', conHtmlSpecialChars($workflowItem->get('description')));
-    $id = $workflowItem->get('idworkflowitem');
+    $workflowItemId = (int) $workflowItem->get('idworkflowitem');
     $task = $workflowItem->get('idtask');
 
     $form = new cGuiTableForm('workflow_edit');
@@ -1270,7 +1226,12 @@ function piwf_editWorkflowStep($workflowId, $workflowItemId): string
     $actions = '';
 
     foreach ($availableWorkflowActions as $key => $value) {
-        $oCheckbox = new cHTMLCheckbox("wfactions[" . $key . "]", "1", "wfactions[" . $key . "]1", $workflowActions->get($id, $key));
+        $oCheckbox = new cHTMLCheckbox(
+            "wfactions[" . $key . "]",
+            "1",
+            "wfactions[" . $key . "]1",
+            $workflowActions->get($workflowItemId, $key)
+        );
         $oCheckbox->setLabelText($value);
         $actions .= $oCheckbox->toHtml();
     }
@@ -1282,11 +1243,9 @@ function piwf_editWorkflowStep($workflowId, $workflowItemId): string
 }
 
 /**
- * @param int $workflowId
- * @param int $workflowItemId
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function piwf_getWorkflowUsers($workflowId, $workflowItemId): string
+function piwf_getWorkflowUsers(int $workflowId, int $workflowItemId): string
 {
     $cfg = cRegistry::getConfig();
     $backendUrl = cRegistry::getBackendUrl();
@@ -1305,7 +1264,7 @@ function piwf_getWorkflowUsers($workflowId, $workflowItemId): string
         $email = $workflowItem->get('emailnoti');
         $escalation = $workflowItem->get('escalationnoti');
         $timeUnit = $workflowItem->get('timeunit');
-        $id = $workflowItem->get('idusersequence');
+        $userSequenceId = $workflowItem->get('idusersequence');
 
         $moveUp = new cHTMLLink();
         $moveUp->setCLink("workflow_steps", 4, "workflow_user_up");
@@ -1328,42 +1287,42 @@ function piwf_getWorkflowUsers($workflowId, $workflowItemId): string
         $deleteStep->setCustom('idworkflowitem', $workflowItemId);
         $deleteStep->setCustom('idworkflow', $workflowId);
         $deleteStep->setCustom('position', $pos);
-        $deleteStep->setCustom('idusersequence', $id);
+        $deleteStep->setCustom('idusersequence', $userSequenceId);
         $deleteStep->setAlt(i18n("Delete user", "workflow"));
         $deleteStep->setContent('<img src="' . $backendUrl . $cfg['path']['plugins'] . "workflow/images/workflow_step_delete.gif" . '">');
 
-        $title = "$pos. " . piwf_getUsers($id, $userId);
+        $title = "$pos. " . piwf_getUsers($userSequenceId, $userId);
 
-        $oTxtTime = new cHTMLTextbox('wftimelimit' . $id, $timeLimit, 3, 6);
+        $oTxtTime = new cHTMLTextbox('wftimelimit' . $userSequenceId, $timeLimit, 3, 6);
         $title .= $oTxtTime->render();
-        $title .= piwf_getTimeUnitSelector($id, $timeUnit);
+        $title .= piwf_getTimeUnitSelector((int) $userSequenceId, $timeUnit);
         $altMail = i18n("Notify this user via E-Mail", "workflow");
         $altNoti = i18n("Escalate to this user via E-Mail", "workflow");
 
-        $oCheckbox = new cHTMLCheckbox("wfemailnoti[" . $id . "]", "1", "wfemailnoti[" . $id . "]1", $email);
-        $title .= $oCheckbox->toHtml(false) . '<label for="wfemailnoti[' . $id . ']1"><img alt="' . $altMail . '" title="' . $altMail . '" src="' . $backendUrl . $cfg['path']['plugins'] . 'workflow/images/workflow_email_noti.gif"></label>';
+        $oCheckbox = new cHTMLCheckbox("wfemailnoti[" . $userSequenceId . "]", "1", "wfemailnoti[" . $userSequenceId . "]1", $email);
+        $title .= $oCheckbox->toHtml(false) . '<label for="wfemailnoti[' . $userSequenceId . ']1"><img alt="' . $altMail . '" title="' . $altMail . '" src="' . $backendUrl . $cfg['path']['plugins'] . 'workflow/images/workflow_email_noti.gif"></label>';
 
-        $oCheckbox = new cHTMLCheckbox("wfescalnoti[" . $id . "]", "1", "wfescalnoti[" . $id . "]1", $escalation);
-        $title .= $oCheckbox->toHtml(false) . '<label for="wfescalnoti[' . $id . ']1"><img alt="' . $altNoti . '" title="' . $altNoti . '" src="' . $backendUrl . $cfg['path']['plugins'] . 'workflow/images/workflow_escal_noti.gif"></label>';
+        $oCheckbox = new cHTMLCheckbox("wfescalnoti[" . $userSequenceId . "]", "1", "wfescalnoti[" . $userSequenceId . "]1", $escalation);
+        $title .= $oCheckbox->toHtml(false) . '<label for="wfescalnoti[' . $userSequenceId . ']1"><img alt="' . $altNoti . '" title="' . $altNoti . '" src="' . $backendUrl . $cfg['path']['plugins'] . 'workflow/images/workflow_escal_noti.gif"></label>';
 
-        $ui->setTitle($id, $title);
-        $ui->setLink($id, null);
+        $ui->setTitle($userSequenceId, $title);
+        $ui->setLink($userSequenceId, null);
 
         if ($pos > 1) {
-            $ui->setActions($id, "moveup", $moveUp->render());
+            $ui->setActions($userSequenceId, "moveup", $moveUp->render());
         } else {
-            $ui->setActions($id, "moveup", '<img src="images/spacer.gif" width="15" height="1">');
+            $ui->setActions($userSequenceId, "moveup", '<img src="images/spacer.gif" width="15" height="1">');
         }
 
         if ($pos < $workflowUsers->count()) {
-            $ui->setActions($id, "movedown", $moveDown->render());
+            $ui->setActions($userSequenceId, "movedown", $moveDown->render());
         } else {
-            $ui->setActions($id, "movedown", '<img src="images/spacer.gif" width="15" height="1">');
+            $ui->setActions($userSequenceId, "movedown", '<img src="images/spacer.gif" width="15" height="1">');
         }
 
-        $ui->setActions($id, "delete", $deleteStep->render());
+        $ui->setActions($userSequenceId, "delete", $deleteStep->render());
 
-        $ui->setImage($id, $backendUrl . $cfg['path']['plugins'] . "workflow/images/workflow_user.gif");
+        $ui->setImage($userSequenceId, $backendUrl . $cfg['path']['plugins'] . "workflow/images/workflow_user.gif");
     }
 
     $createStep = new cHTMLLink();

@@ -16,10 +16,8 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 
 global $idworkflow, $wfname, $wfdescription;
 
-/**
- * @var int $frame
- * @var string $area
- */
+$area = cRegistry::getArea();
+$frame = cRegistry::getFrame();
 
 $requestIdWorkflow = cSecurity::toInteger($_GET['idworkflow'] ?? '0');
 

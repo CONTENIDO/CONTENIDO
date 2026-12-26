@@ -87,8 +87,8 @@ class WorkflowUserSequences extends ItemCollection
             cDb::getTableName('workflow_art_allocation'),
             $userSequenceId
         );
-        foreach ($articleLanguageIds as $iIdArtLang) {
-            piwf_setUserSequence($iIdArtLang, $idworkflow);
+        foreach ($articleLanguageIds as $articleLanguageId) {
+            piwf_setUserSequence($articleLanguageId, (int) $idworkflow);
         }
     }
 
@@ -242,18 +242,17 @@ class WorkflowUserSequence extends Item
     /**
      * Returns the associated workflowItem for this user sequence
      *
-     * @return bool|WorkflowItem
      * @throws cDbException|cException
      */
-    public function getWorkflowItem()
+    public function getWorkflowItem(): ?WorkflowItem
     {
         if ($this->isLoaded()) {
             $workflowItem = new WorkflowItem();
             $workflowItem->loadByPrimaryKey($this->values['idworkflowitem']);
             return $workflowItem;
-        } else {
-            return false;
         }
+
+        return null;
     }
 
     /**

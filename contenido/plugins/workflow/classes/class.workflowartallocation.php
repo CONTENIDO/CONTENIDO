@@ -35,14 +35,11 @@ class WorkflowArtAllocations extends ItemCollection
     }
 
     /**
-     * @param $articleLanguageId
-     * @return WorkflowArtAllocation|false
+     * @return ?WorkflowArtAllocation
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function create($articleLanguageId)
+    public function create(int $articleLanguageId)
     {
-        $articleLanguageId = cSecurity::toInteger($articleLanguageId);
-
         $this->db->query(
             "SELECT `idartlang` FROM `%s` WHERE idartlang = %d",
             cDb::getTableName('art_lang'),
@@ -50,13 +47,13 @@ class WorkflowArtAllocations extends ItemCollection
         );
         if (!$this->db->nextRecord()) {
             $this->lasterror = i18n("Article doesn't exist", "workflow");
-            return false;
+            return null;
         }
 
         $this->select("`idartlang` = $articleLanguageId");
         if ($this->next() !== false) {
             $this->lasterror = i18n("Article is already assigned to a usersequence step.", "workflow");
-            return false;
+            return null;
         }
 
         $newItem = $this->createNewItem();
@@ -91,10 +88,9 @@ class WorkflowArtAllocation extends Item
     }
 
     /**
-     * @return bool|WorkflowItem
      * @throws cDbException|cException
      */
-    public function getWorkflowItem()
+    public function getWorkflowItem(): ?WorkflowItem
     {
         $userSequence = new WorkflowUserSequence();
         $userSequence->loadByPrimaryKey($this->values['idusersequence']);
@@ -105,10 +101,10 @@ class WorkflowArtAllocation extends Item
     /**
      * Returns the current item position
      *
-     * @return mixed|false
+     * @return mixed The value or null
      * @throws cDbException|cException
      */
-    public function currentItemPosition()
+    public function currentItemPosition(): mixed
     {
         $workflowItemId = cSecurity::toInteger($this->get('idworkflowitem'));
 
@@ -117,16 +113,16 @@ class WorkflowArtAllocation extends Item
 
         if (($item = $workflowItems->next()) !== false) {
             return $item->get('position');
-        } else {
-            return false;
         }
+
+        return null;
     }
 
     /**
      * Returns the current user position.
-     * @return mixed|false
+     * @return {@see Item::get()}
      */
-    public function currentUserPosition()
+    public function currentUserPosition(): mixed
     {
         return $this->get('position');
     }
@@ -199,32 +195,7 @@ class WorkflowArtAllocation extends Item
 
                 $startTime = time();
 
-                // TODO Code is redundant with contenido/plugins/workflow/cronjobs/advance_workflow.php
-                switch ($timeUnit) {
-                    case 'Seconds':
-                        $maxTime = $startTime + $timeLimit;
-                        break;
-                    case 'Minutes':
-                        $maxTime = $startTime + ($timeLimit * 60);
-                        break;
-                    case 'Hours':
-                        $maxTime = $startTime + ($timeLimit * 3600);
-                        break;
-                    case 'Days':
-                        $maxTime = $startTime + ($timeLimit * 86400);
-                        break;
-                    case 'Weeks':
-                        $maxTime = $startTime + ($timeLimit * 604800);
-                        break;
-                    case 'Months':
-                        $maxTime = $startTime + ($timeLimit * 2678400);
-                        break;
-                    case 'Years':
-                        $maxTime = $startTime + ($timeLimit * 31536000);
-                        break;
-                    default:
-                        $maxTime = $startTime + $timeLimit;
-                }
+                $maxTime = WorkflowHelper::makeMaxTime($startTime, $timeLimit, $timeUnit);
 
                 if ($email == 1) {
                     $filledMail = sprintf(
@@ -315,9 +286,9 @@ class WorkflowArtAllocation extends Item
                 $this->get($this->getPrimaryKeyName())
             );
             return true;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
 }
