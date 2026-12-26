@@ -17,268 +17,222 @@
  */
 class ContentUserForumModule
 {
+    protected bool $isQuoteEnabled = true;
+
+    /** @var string[] */
+    protected array $messageTexts = [];
+
+    protected bool $isGenerated = true;
+
+    protected bool $isDeletingAllowed;
+
+    protected bool $isUserLoggedIn;
+
+    protected bool $isForumEditingAllowed;
+
+    protected bool $isModerationModeActive;
+
+    protected cSmartyFrontend $template;
+
+    /** Current users email */
+    protected string $currentEmail = '';
+
+    /** Current users real name */
+    protected string $currentRealname = '';
 
     /**
-     * @var bool
+     * Used by `checkCookie()` for validation if like/dislike feature was
+     * already used from same user.
      */
-    protected $_qoute = true;
+    protected bool $isCounterUsed = false;
 
-    /**
-     * @var string[]
-     */
-    protected $_messageTexts = [];
+    protected int $articleId;
 
-    /**
-     * @var bool
-     */
-    protected $_generate = true;
+    protected int $categoryId;
 
-    /**
-     * @var bool
-     */
-    protected $_allowDeleting;
+    protected int $languageId;
 
-    /**
-     * @var bool
-     */
-    protected $_userLoggedIn;
+    /** Current users id */
+    protected int|string $userId;
 
-    /**
-     * @var bool
-     */
-    protected $_allowedToEditForum;
-
-    /**
-     * @var bool
-     */
-    protected $_modMode;
-
-    /**
-     * @var cSmartyWrapper
-     */
-    protected $_tpl;
-
-    /**
-     * @var string email
-     */
-    protected $_currentEmail;
-
-    /**
-     * @var string realname
-     */
-    protected $_currentRealname;
-
-    /**
-     * @var bool counter
-     *      used from checkCookie for validation if like/dislike feature was
-     *      already used from same user.
-     */
-    protected $_counter;
-
-    /**
-     * @var int articleId
-     */
-    protected $_idart;
-
-    /**
-     * @var int CategoryId
-     */
-    protected $_idcat;
-
-    /**
-     * @var int LanguageId
-     */
-    protected $_idlang;
-
-    /**
-     * @var string userid
-     */
-    protected $_userid;
-
-    /**
-     * @var ArticleForumCollection
-     */
-    protected $_collection;
+    protected ArticleForumCollection $articleForumColl;
 
     /**
      * User forum action
-     * @var string
      */
-    protected $_action;
+    protected string $action;
 
     /**
-     * Translation list
-     * @var string[]
+     * @var array<string, string> Translation list
      */
-    protected $_mi18n;
+    protected array $mi18n;
 
     /**
-     * @var string[] Request array, superglobal $_REQUEST
+     * @var array<string, string> Request array, superglobal $_REQUEST
      */
-    private $_request;
+    private array $request;
 
     /**
      * @param array{
-     *     tpl: cSmartyWrapper,
+     *     template: cSmartyFrontend,
      *     idart: int,
      *     idcat: int,
      *     idlang: int,
      *     collection: ArticleForumCollection,
-     *     request: string[],
-     *     mi18n: string[],
+     *     request: array<string, string>,
+     *     mi18n: array<string, string>,
      * } $options
      */
     public function __construct(array $options)
     {
-        $this->_tpl = $options['tpl'];
-        $this->_messageTexts = [];
-        $this->_generate = true;
-        $this->_idart = cSecurity::toInteger($options['idart']);
-        $this->_idcat = cSecurity::toInteger($options['idcat']);
-        $this->_idlang = cSecurity::toInteger($options['idlang']);
-        $this->_collection = $options['collection'];
-        $this->_qoute = ($this->_collection->getQuoteState($this->_idart));
-        $this->_modMode = ($this->_collection->getModModeActive($this->_idart));
-        $this->_request = $options['request'];
-        $this->_mi18n = $options['mi18n'];
-        $this->_action = $this->_request['user_forum_action'] ?? '';
+        $this->template = $options['template'];
+        $this->messageTexts = [];
+        $this->isGenerated = true;
+        $this->articleId = cSecurity::toInteger($options['idart']);
+        $this->categoryId = cSecurity::toInteger($options['idcat']);
+        $this->languageId = cSecurity::toInteger($options['idlang']);
+        $this->articleForumColl = $options['collection'];
+        $this->isQuoteEnabled = $this->articleForumColl->getQuoteState($this->articleId);
+        $this->isModerationModeActive = $this->articleForumColl->getModModeActive($this->articleId);
+        $this->request = $options['request'];
+        $this->mi18n = $options['mi18n'];
+        $this->action = $this->request['user_forum_action'] ?? '';
     }
 
     /**
      * main method for controlling different actions received from $_REQUEST[]
      */
-    public function receiveData()
+    public function receiveData(): void
     {
-        $this->_checkCookie();
+        $this->checkCookie();
 
         $auth = cRegistry::getAuth();
-        $this->_allowDeleting = !(cString::findFirstOccurrenceCI($auth->getPerms(), 'admin') === false);
-        $bAllowAnonymousforum = getEffectiveSetting('user_forum', 'allow_anonymous_forum', '1') == '1';
+        $this->isDeletingAllowed = !(cString::findFirstOccurrenceCI($auth->getPerms(), 'admin') === false);
+        $allowAnonymousForum = getEffectiveSetting('user_forum', 'allow_anonymous_forum', '1') === '1';
 
-        $this->_loadUser($auth->getUserId());
-        $this->_allowedToEditForum = $bAllowAnonymousforum || $this->_userLoggedIn && !$bAllowAnonymousforum;
+        $this->loadUser($auth->getUserId());
+        $this->isForumEditingAllowed = $allowAnonymousForum || $this->isUserLoggedIn && !$allowAnonymousForum;
 
-        switch ($this->_action) {
+        switch ($this->action) {
             // user interaction click on like button
             case 'like_forum':
-                $this->_incrementLike();
-                $this->_listForum();
+                $this->incrementLike();
+                $this->listForum();
                 break;
             // user interaction click on dislike button
             case 'dislike_forum':
-                $this->_incrementDislike();
-                $this->_listForum();
+                $this->incrementDislike();
+                $this->listForum();
                 break;
             // user interaction click on new comment
             case 'new_forum':
-                $this->_newEntry();
+                $this->newEntry();
                 break;
             // user interaction click at save in input new comment dialog
             case 'save_new_forum':
-                if ($this->_modMode && $this->_saveForum()) {
-                    $this->_messageTexts[] = count($this->_messageTexts)
-                        ? $this->_messageTexts[count($this->_messageTexts) - 1] . ' ' . $this->_mi18n['FEEDBACK']
-                        : $this->_mi18n['FEEDBACK'];
+                if ($this->isModerationModeActive && $this->saveForum()) {
+                    $this->messageTexts[] = count($this->messageTexts)
+                        ? $this->messageTexts[count($this->messageTexts) - 1] . ' ' . $this->mi18n['FEEDBACK']
+                        : $this->mi18n['FEEDBACK'];
                 }
-                $this->_listForum();
+                $this->listForum();
                 break;
             default:
-                $this->_listForum();
+                $this->listForum();
                 break;
         }
     }
 
-    /**
-     * @param string $userid
-     * @throws cDbException|cException
-     */
-    private function _loadUser($userid)
+    private function loadUser(string|int $userId): void
     {
-        if ($userid != '' && $userid != cAuth::AUTH_UID_NOBODY) {
-            $this->_userLoggedIn = true;
-            // TODO Fix this, selectUser() returns always boolean!
-            $user = $this->_collection->selectUser($userid);
+        if (!empty($userId) && $userId !== cAuth::AUTH_UID_NOBODY) {
+            $this->isUserLoggedIn = true;
+            // TODO Fix this, `$this->_collection->selectUser()` selects user forum record by `$userId`.
+            //      The return value is of type boolean!
+            $user = $this->articleForumColl->selectUser($userId);
             if (is_array($user) && count($user)) {
-                $this->_currentEmail = $user['email'];
-                $this->_currentRealname = $user['realname'];
+                $this->currentEmail = $user['email'];
+                $this->currentRealname = $user['realname'];
             } else {
-                $this->_currentEmail = '';
-                $this->_currentRealname = '';
+                $this->currentEmail = '';
+                $this->currentRealname = '';
             }
         } else {
-            $this->_userLoggedIn = false;
-            $this->_userid = '';
+            $this->isUserLoggedIn = false;
+            $this->userId = '';
         }
     }
 
     /**
      * increments the current number of likes
      */
-    private function _incrementLike()
+    private function incrementLike(): void
     {
-        $form_id = cSecurity::toInteger($this->_request['user_forum_id'] ?? '0');
-        if ($form_id > 0 && $this->_counter) {
-            $this->_collection->incrementLike($form_id);
+        $userForumId = cSecurity::toInteger($this->request['user_forum_id'] ?? '0');
+        if ($userForumId > 0 && $this->isCounterUsed) {
+            try {
+                $this->articleForumColl->incrementLike($userForumId);
+            } catch (cDbException|cException $e) {
+                cLogError($e->getMessage());
+            }
         }
     }
 
     /**
      * increments the current number of dislikes
      */
-    private function _incrementDislike()
+    private function incrementDislike(): void
     {
-        $form_id = cSecurity::toInteger($this->_request['user_forum_id'] ?? '0');
-        if ($form_id > 0 && $this->_counter) {
-            $this->_collection->incrementDislike($form_id);
+        $userForumId = cSecurity::toInteger($this->request['user_forum_id'] ?? '0');
+        if ($userForumId > 0 && $this->isCounterUsed) {
+            try {
+                $this->articleForumColl->incrementDislike($userForumId);
+            } catch (cDbException|cException $e) {
+                cLogError($e->getMessage());
+            }
         }
     }
 
     /**
      * submit for new entry will be called after click at new comment
      */
-    private function _saveForum(): bool
+    private function saveForum(): bool
     {
         $bInputOK = false;
 
-        if ($this->_allowedToEditForum) {
-            $this->_userid = $this->_request['userid'] ?? '';
-            $this->_allowDeleting = $this->_request['deleting'] ?? '0';
-            $contenido = $this->_request['contenido'] ?? '';
+        if ($this->isForumEditingAllowed) {
+            $this->userId = $this->request['userid'] ?? '';
+            $this->isDeletingAllowed = (bool) ($this->request['deleting'] ?? '0');
+            $contenido = $this->request['contenido'] ?? '';
             $bInputOK = true;
 
-            $email = trim($this->_request['email'] ?? '');
-            $realname = trim($this->_request['realname'] ?? '');
-            $forum = trim($this->_request['forum'] ?? '');
-            $parent = cSecurity::toInteger($this->_request['user_forum_parent'] ?? '0');
-            $forum_quote = trim($this->_request['forum_quote'] ?? '');
+            $email = trim($this->request['email'] ?? '');
+            $realname = trim($this->request['realname'] ?? '');
+            $forum = trim($this->request['forum'] ?? '');
+            $parentUserForumId = cSecurity::toInteger($this->request['user_forum_parent'] ?? '0');
+            $forumQuote = trim($this->request['forum_quote'] ?? '');
 
-            $this->_loadUser($this->_userid);
+            $this->loadUser($this->userId);
 
             // error validation for user inputs
-            if ($this->_userLoggedIn) {
-                if ($forum == '') {
-                    $this->_messageTexts[] = $this->_mi18n['enterYourArticle'];
-                    $bInputOK = false;
-                }
-            } else {
+            if ($forum == '') {
+                $this->messageTexts[] = $this->mi18n['enterYourArticle'];
+                $bInputOK = false;
+            }
+            if (!$this->isUserLoggedIn) {
                 if (empty($email)) {
-                    $this->_messageTexts[] = $this->_mi18n['enterYourMail'];
+                    $this->messageTexts[] = $this->mi18n['enterYourMail'];
                     $bInputOK = false;
                 } else {
                     $emailValidator = cValidatorFactory::getInstance('email');
                     if (!$emailValidator->isValid($email)) {
-                        $this->_messageTexts[] = $this->_mi18n['enterValidMail'];
+                        $this->messageTexts[] = $this->mi18n['enterValidMail'];
                         $bInputOK = false;
                     }
                 }
 
                 if ($realname == '') {
-                    $this->_messageTexts[] = $this->_mi18n['enterYourName'];
-                    $bInputOK = false;
-                }
-
-                if ($forum == '') {
-                    $this->_messageTexts[] = $this->_mi18n['enterYourArticle'];
+                    $this->messageTexts[] = $this->mi18n['enterYourName'];
                     $bInputOK = false;
                 }
             }
@@ -286,81 +240,91 @@ class ContentUserForumModule
             if ($bInputOK) {
                 // build array for language synchronisation
                 $ar = [
-                    'NEWENTRY' => $this->_mi18n['NEWENTRY'],
-                    'NEWENTRYTEXT' => $this->_mi18n['NEWENTRYTEXT'],
-                    'COMMENT' => $this->_mi18n['COMMENT'],
-                    'USER' => $this->_mi18n['USER'],
-                    'EMAIL' => $this->_mi18n['EMAILADR'],
-                    'ARTICLE' => $this->_mi18n['INARTICLE']
+                    'NEWENTRY' => $this->mi18n['NEWENTRY'],
+                    'NEWENTRYTEXT' => $this->mi18n['NEWENTRYTEXT'],
+                    'COMMENT' => $this->mi18n['COMMENT'],
+                    'USER' => $this->mi18n['USER'],
+                    'EMAIL' => $this->mi18n['EMAILADR'],
+                    'ARTICLE' => $this->mi18n['INARTICLE']
                 ];
-                $this->_collection->languageSync($ar);
+                $this->articleForumColl->languageSync($ar);
                 // persist comment
-                $this->_collection->insertValues($parent, $this->_idart, $this->_idcat, $this->_idlang, $this->_userid, $email, $realname, $forum, $forum_quote);
+                $this->articleForumColl->insertValues(
+                    $parentUserForumId,
+                    $this->articleId,
+                    $this->categoryId,
+                    $this->languageId,
+                    $this->userId,
+                    $email,
+                    $realname,
+                    $forum,
+                    $forumQuote
+                );
 
-                $this->_messageTexts[] = $this->_mi18n['yourArticleSaved'];
+                $this->messageTexts[] = $this->mi18n['yourArticleSaved'];
             } else {
 
-                $this->_tpl->assign('MESSAGES', $this->_messageTexts);
+                $this->template->assign('MESSAGES', $this->messageTexts);
 
-                if ($this->_userLoggedIn) {
+                if ($this->isUserLoggedIn) {
                     // CON-2164 escape values
-                    $this->_currentEmail = conHtmlSpecialChars($this->_currentEmail);
-                    $this->_currentRealname = conHtmlSpecialChars($this->_currentRealname);
-                    $this->_tpl->assign('INPUT_EMAIL', $this->_currentEmail . "<input type=\"hidden\" name=\"email\" value=\"$this->_currentEmail\" />");
-                    $this->_tpl->assign('INPUT_REALNAME', $this->_currentRealname . "<input type=\"hidden\" name=\"realname\" value=\"$this->_currentRealname\" />");
-                    $this->_tpl->assign('INPUT_FORUM', $forum);
+                    $this->currentEmail = conHtmlSpecialChars($this->currentEmail);
+                    $this->currentRealname = conHtmlSpecialChars($this->currentRealname);
+                    $this->template->assign('INPUT_EMAIL', $this->currentEmail . "<input type=\"hidden\" name=\"email\" value=\"$this->currentEmail\" />");
+                    $this->template->assign('INPUT_REALNAME', $this->currentRealname . "<input type=\"hidden\" name=\"realname\" value=\"$this->currentRealname\" />");
+                    $this->template->assign('INPUT_FORUM', $forum);
                 } else {
                     // CON-2164 escape values
                     $email = conHtmlSpecialChars($email);
                     $realname = conHtmlSpecialChars($realname);
-                    $this->_tpl->assign('INPUT_EMAIL', "<input type=\"text\" name=\"email\" value=\"$email\" />");
-                    $this->_tpl->assign('INPUT_REALNAME', "<input type=\"text\" name=\"realname\" value=\"$realname\" />");
-                    $this->_tpl->assign('INPUT_FORUM', $forum);
-                    $this->_tpl->assign('INPUT_FORUM_QUOTE', $forum_quote);
+                    $this->template->assign('INPUT_EMAIL', "<input type=\"text\" name=\"email\" value=\"$email\" />");
+                    $this->template->assign('INPUT_REALNAME', "<input type=\"text\" name=\"realname\" value=\"$realname\" />");
+                    $this->template->assign('INPUT_FORUM', $forum);
+                    $this->template->assign('INPUT_FORUM_QUOTE', $forumQuote);
                 }
 
-                if (cString::getStringLength($forum_quote) > 0) {
-                    $this->_tpl->assign('DISPLAY', 'display:block');
-                    $this->_tpl->assign('INPUT_FORUM_QUOTE', $forum_quote);
+                if (cString::getStringLength($forumQuote) > 0) {
+                    $this->template->assign('DISPLAY', 'display:block');
+                    $this->template->assign('INPUT_FORUM_QUOTE', $forumQuote);
                 } else {
-                    $this->_tpl->assign('DISPLAY', 'display:none');
-                    $this->_tpl->assign('INPUT_FORUM_QUOTE', '');
+                    $this->template->assign('DISPLAY', 'display:none');
+                    $this->template->assign('INPUT_FORUM_QUOTE', '');
                 }
 
-                $this->_tpl->assign('REALNAME', $this->_mi18n['yourName']);
-                $this->_tpl->assign('EMAIL', $this->_mi18n['yourMailAddress']);
-                $this->_tpl->assign('FORUM', $this->_mi18n['yourArticle']);
-                $this->_tpl->assign('FORUM_QUOTE', $this->_mi18n['quote']);
-                $this->_tpl->assign('IDCAT', $this->_idcat);
-                $this->_tpl->assign('IDART', $this->_idart);
-                $this->_tpl->assign('SAVE_FORUM', $this->_mi18n['saveArticle']);
-                $this->_tpl->assign('USER_FORUM_PARENT', $parent);
+                $this->template->assign('REALNAME', $this->mi18n['yourName']);
+                $this->template->assign('EMAIL', $this->mi18n['yourMailAddress']);
+                $this->template->assign('FORUM', $this->mi18n['yourArticle']);
+                $this->template->assign('FORUM_QUOTE', $this->mi18n['quote']);
+                $this->template->assign('IDCAT', $this->categoryId);
+                $this->template->assign('IDART', $this->articleId);
+                $this->template->assign('SAVE_FORUM', $this->mi18n['saveArticle']);
+                $this->template->assign('USER_FORUM_PARENT', $parentUserForumId);
 
-                $this->_tpl->assign('CANCEL_FORUM', $this->_mi18n['cancel']);
-                $this->_tpl->assign('CANCEL_LINK', "front_content.php?idart=$this->_idart");
+                $this->template->assign('CANCEL_FORUM', $this->mi18n['cancel']);
+                $this->template->assign('CANCEL_LINK', "front_content.php?idart=$this->articleId");
 
-                $this->_tpl->assign('USERID', $this->_userid);
-                $this->_tpl->assign('CONTENIDO', $contenido);
+                $this->template->assign('USERID', $this->userId);
+                $this->template->assign('CONTENIDO', $contenido);
 
                 // check for replied comments
-                if ($parent > 0) {
-                    $content = $this->_collection->selectNameAndNameByForumId($parent);
+                if ($parentUserForumId > 0) {
+                    $content = $this->articleForumColl->selectNameAndNameByForumId($parentUserForumId);
                     $empty = !(count($content) > 0);
 
                     if (!$empty) {
-                        $transTemplate = $this->_mi18n['answerToQuote'];
-                        $transTemplateAfter = $this->_mi18n['from'];
-                        $this->_tpl->assign('FORUM_REPLYMENT', conHtmlSpecialChars($transTemplate) . '<br/>' . conHtmlSpecialChars($content['forum']) . "<br/><br/>" . conHtmlSpecialChars($transTemplateAfter) . ' ' . conHtmlSpecialChars($content['realname']));
+                        $transTemplate = $this->mi18n['answerToQuote'];
+                        $transTemplateAfter = $this->mi18n['from'];
+                        $this->template->assign('FORUM_REPLYMENT', conHtmlSpecialChars($transTemplate) . '<br/>' . conHtmlSpecialChars($content['forum']) . "<br/><br/>" . conHtmlSpecialChars($transTemplateAfter) . ' ' . conHtmlSpecialChars($content['realname']));
                     } else {
-                        $this->_tpl->assign('FORUM_REPLYMENT', '');
+                        $this->template->assign('FORUM_REPLYMENT', '');
                     }
                 } else {
-                    $this->_tpl->assign('FORUM_REPLYMENT', '');
+                    $this->template->assign('FORUM_REPLYMENT', '');
                 }
 
-                $this->_generate = false;
+                $this->isGenerated = false;
                 // template for new entry
-                $this->_tpl->display('user_forum_new.tpl');
+                $this->template->display('user_forum_new.tpl');
             }
         }
         return $bInputOK;
@@ -369,30 +333,30 @@ class ContentUserForumModule
     /**
      * displays all existing comments
      */
-    private function _listForum()
+    private function listForum(): void
     {
-        $linkText = "$this->_userid&deleting=$this->_allowDeleting&idart=$this->_idart";
-        if ($this->_generate) {
-
+        $deleting = (int) $this->isDeletingAllowed;
+        $linkText = "$this->userId&deleting=$deleting&idart=$this->articleId";
+        if ($this->isGenerated) {
             // fetch all comments for this article from db.
-            $arrUserforum = $this->_collection->getExistingForumFrontend($this->_idcat, $this->_idart, $this->_idlang, true);
+            $arrUserforum = $this->articleForumColl->getExistingForumFrontend($this->categoryId, $this->articleId, $this->languageId, true);
 
             if (count($arrUserforum) == 0) {
-                $this->_tpl->assign('MESSAGES', [$this->_mi18n['noCommentsYet']]);
-                $this->_tpl->assign('FORUM_TEXT', $this->_mi18n['articles']);
-                $this->_tpl->assign(conHtmlSpecialChars($this->_mi18n['writeNewEntry']));
-                if ($this->_allowedToEditForum) {
+                $this->template->assign('MESSAGES', [$this->mi18n['noCommentsYet']]);
+                $this->template->assign('FORUM_TEXT', $this->mi18n['articles']);
+                $this->template->assign(conHtmlSpecialChars($this->mi18n['writeNewEntry']));
+                if ($this->isForumEditingAllowed) {
                     $link = $linkText;
-                    $this->_tpl->assign('LINK_NEW_FORUM', $link);
+                    $this->template->assign('LINK_NEW_FORUM', $link);
                 } else {
-                    $this->_tpl->assign('LINK_NEW_FORUM', $this->_mi18n['noPosibleInputForArticle']);
+                    $this->template->assign('LINK_NEW_FORUM', $this->mi18n['noPosibleInputForArticle']);
                 }
-                $this->_tpl->assign('LINKTEXT', $this->_mi18n['writeNewEntry']);
-                $this->_tpl->display('user_forum_list_empty.tpl');
+                $this->template->assign('LINKTEXT', $this->mi18n['writeNewEntry']);
+                $this->template->display('user_forum_list_empty.tpl');
             } else {
-                $this->_tpl->assign('MESSAGES', $this->_messageTexts);
-                $this->_tpl->assign('AMOUNT_forum', count($arrUserforum));
-                $this->_tpl->assign('FORUM_TEXT', $this->_mi18n['articlesLabel']);
+                $this->template->assign('MESSAGES', $this->messageTexts);
+                $this->template->assign('AMOUNT_forum', count($arrUserforum));
+                $this->template->assign('FORUM_TEXT', $this->mi18n['articlesLabel']);
 
                 $number = 1;
                 $tplData = [];
@@ -408,12 +372,12 @@ class ContentUserForumModule
                     // string manipulation for time
                     $arrTmp = explode(' ', $value['timestamp']);
                     $arrTmp2 = explode('-', $arrTmp[0]);
-                    $ts = $arrTmp2[2] . '.' . $arrTmp2[1] . '.' . $arrTmp2[0] . ' ' . $this->_mi18n['about'] . ' ';
-                    $ts .= cString::getPartOfString($arrTmp[1], 0, 5) . ' ' . $this->_mi18n['clock'];
+                    $ts = $arrTmp2[2] . '.' . $arrTmp2[1] . '.' . $arrTmp2[0] . ' ' . $this->mi18n['about'] . ' ';
+                    $ts .= cString::getPartOfString($arrTmp[1], 0, 5) . ' ' . $this->mi18n['clock'];
 
-                    $record['AM'] = $this->_mi18n['AM'];
-                    $record['WROTE_ON'] = $this->_mi18n['wroteAt'];
-                    $record['WRITE_EMAIL'] = $this->_mi18n['emailToAuthor'];
+                    $record['AM'] = $this->mi18n['AM'];
+                    $record['WROTE_ON'] = $this->mi18n['wroteAt'];
+                    $record['WRITE_EMAIL'] = $this->mi18n['emailToAuthor'];
                     $record['TIMESTAMP'] = $ts;
 
                     if (cString::getStringLength($value['forum_quote']) > 0) {
@@ -433,7 +397,7 @@ class ContentUserForumModule
 
                         // displays information if the comment was edited in
                         // backend mode.
-                        $tmp = $this->_mi18n['articleWasEditAt'];
+                        $tmp = $this->mi18n['articleWasEditAt'];
 
                         $userColl = new cApiUserCollection();
                         $user = $userColl->loadItem($value['editedby'])->get('username');
@@ -443,7 +407,7 @@ class ContentUserForumModule
                     }
 
                     // answers allowed or not.
-                    if ($this->_qoute) {
+                    if ($this->isQuoteEnabled) {
                         $record['REPLY'] = sprintf($linkText, $key);
                     } else {
                         $record['REPLY'] = NULL;
@@ -452,14 +416,14 @@ class ContentUserForumModule
                     $record['REPLY_QUOTE'] = sprintf($linkText, $key, $key);
                     $record['LIKE'] = sprintf($linkText, $key, $value['like']);
                     $record['DISLIKE'] = sprintf($linkText, $key, $value['dislike']);
-                    $record['FROM'] = $this->_mi18n['from'];
-                    $record['OPINION'] = $this->_mi18n['sameOpinion'];
+                    $record['FROM'] = $this->mi18n['from'];
+                    $record['OPINION'] = $this->mi18n['sameOpinion'];
                     $record['LIKE_COUNT'] = $value['like'];
                     $record['DISLIKE_COUNT'] = $value['dislike'];
                     $record['PADDING'] = $value['level'] * 20;
-                    $record['LINKTEXT'] = $this->_mi18n['writeNewEntry'];
-                    $record['REPLYTEXT'] = $this->_mi18n['answers'];
-                    $record['QUOTETEXT'] = $this->_mi18n['replyQuote'];
+                    $record['LINKTEXT'] = $this->mi18n['writeNewEntry'];
+                    $record['REPLYTEXT'] = $this->mi18n['answers'];
+                    $record['QUOTETEXT'] = $this->mi18n['replyQuote'];
                     $record['FORMID'] = $value['id_user_forum'];
                     $record['LINKBEGIN'] = '';
                     $record['LINKEND'] = '';
@@ -469,25 +433,25 @@ class ContentUserForumModule
                     $tplData[] = $record;
                 }
 
-                $this->_tpl->assign('POSTS', $tplData);
+                $this->template->assign('POSTS', $tplData);
 
-                $sTemp = $this->_mi18n['showHideArticles'];
+                $sTemp = $this->mi18n['showHideArticles'];
                 $sTemp = str_replace('___', count($arrUserforum), $sTemp);
 
-                if ($this->_allowedToEditForum) {
+                if ($this->isForumEditingAllowed) {
                     $tplOptionList = new cTemplate();
                     $tplOptionList->set('s', 'SHOW_forum', $sTemp);
 
-                    $this->_tpl->assign('SHOW_FORUM_OPTION', $tplOptionList->generate('templates/user_forum_option_list.tpl', 1));
-                    $this->_tpl->assign('LINKTEXT', $this->_mi18n['writeNewEntry']);
-                    $this->_tpl->assign('LINK_NEW_FORUM', $linkText);
+                    $this->template->assign('SHOW_FORUM_OPTION', $tplOptionList->generate('templates/user_forum_option_list.tpl', 1));
+                    $this->template->assign('LINKTEXT', $this->mi18n['writeNewEntry']);
+                    $this->template->assign('LINK_NEW_FORUM', $linkText);
                 } else {
-                    $this->_tpl->assign('LINK_NEW_FORUM', $this->_mi18n['noPosibleInputForArticle']);
+                    $this->template->assign('LINK_NEW_FORUM', $this->mi18n['noPosibleInputForArticle']);
                 }
 
-                $this->_tpl->assign('NUM_FORUM', count($arrUserforum));
+                $this->template->assign('NUM_FORUM', count($arrUserforum));
                 // template : list all entries
-                $this->_tpl->display('user_forum_list.tpl');
+                $this->template->display('user_forum_list.tpl');
             }
         }
     }
@@ -495,68 +459,68 @@ class ContentUserForumModule
     /**
      * generate view for new entries
      */
-    private function _newEntry()
+    private function newEntry()
     {
-        if ($this->_allowedToEditForum) {
-            $this->_tpl->assign('MESSAGES', $this->_messageTexts);
-            $idquote = cSecurity::toInteger($this->_request['user_forum_quote'] ?? '0');
+        if ($this->isForumEditingAllowed) {
+            $this->template->assign('MESSAGES', $this->messageTexts);
+            $idquote = cSecurity::toInteger($this->request['user_forum_quote'] ?? '0');
 
             if ($idquote > 0) {
-                $content = $this->_collection->selectNameAndNameByForumId($idquote);
+                $content = $this->articleForumColl->selectNameAndNameByForumId($idquote);
                 $empty = !(count($content) > 0);
                 if (!$empty) {
-                    $ar = $this->_collection->getCommentContent($idquote);
-                    $transTemplate = $this->_mi18n['quoteFrom'];
-                    $this->_tpl->assign('INPUT_FORUM_QUOTE', $transTemplate . ' ' . $ar['name'] . "\n" . $ar['content']);
+                    $ar = $this->articleForumColl->getCommentContent($idquote);
+                    $transTemplate = $this->mi18n['quoteFrom'];
+                    $this->template->assign('INPUT_FORUM_QUOTE', $transTemplate . ' ' . $ar['name'] . "\n" . $ar['content']);
                 } else {
-                    $this->_tpl->assign('INPUT_FORUM_QUOTE', '');
+                    $this->template->assign('INPUT_FORUM_QUOTE', '');
                 }
             } else {
-                $this->_tpl->assign('INPUT_FORUM_QUOTE', '');
+                $this->template->assign('INPUT_FORUM_QUOTE', '');
             }
 
-            $replyId = cSecurity::toInteger($this->_request['user_forum_parent'] ?? '0');
+            $replyId = cSecurity::toInteger($this->request['user_forum_parent'] ?? '0');
 
             if ($replyId > 0) {
-                $content = $this->_collection->selectNameAndNameByForumId($replyId);
+                $content = $this->articleForumColl->selectNameAndNameByForumId($replyId);
                 $empty = !(count($content) > 0);
 
                 if (!$empty) {
                     // Quote answer content
-                    $ar = $this->_collection->getCommentContent($replyId);
-                    $transTemplate = $this->_mi18n['answerToQuote'];
+                    $ar = $this->articleForumColl->getCommentContent($replyId);
+                    $transTemplate = $this->mi18n['answerToQuote'];
                     $transTemplateContent = $ar['content'];
-                    $transTemplateAfter = $this->_mi18n['from'];
+                    $transTemplateAfter = $this->mi18n['from'];
                     $transTemplateName = $ar['name'];
-                    $this->_tpl->assign('FORUM_REPLYMENT', conHtmlSpecialChars($transTemplate) . '<br/>' . $transTemplateContent . "<br/><br/>" . conHtmlSpecialChars($transTemplateAfter) . ' ' . conHtmlSpecialChars($transTemplateName));
+                    $this->template->assign('FORUM_REPLYMENT', conHtmlSpecialChars($transTemplate) . '<br/>' . $transTemplateContent . "<br/><br/>" . conHtmlSpecialChars($transTemplateAfter) . ' ' . conHtmlSpecialChars($transTemplateName));
                 } else {
-                    $this->_tpl->assign('FORUM_REPLYMENT', '');
+                    $this->template->assign('FORUM_REPLYMENT', '');
                 }
             } else {
-                $this->_tpl->assign('FORUM_REPLYMENT', '');
+                $this->template->assign('FORUM_REPLYMENT', '');
             }
 
-            if ($this->_modMode) {
-                $this->_tpl->assign('MODEMODETEXT', $this->_mi18n['MODEMODETEXT']);
+            if ($this->isModerationModeActive) {
+                $this->template->assign('MODEMODETEXT', $this->mi18n['MODEMODETEXT']);
             }
 
-            $this->_tpl->assign('INPUT_EMAIL', "<input type=\"text\" name=\"email\" value=\"\" tabindex=\"2\" />");
-            $this->_tpl->assign('INPUT_REALNAME', "<input type=\"text\" name=\"realname\" value=\"\" tabindex=\"1\" />");
-            $this->_tpl->assign('INPUT_FORUM', '');
-            $this->_tpl->assign('REALNAME', $this->_mi18n['yourName']);
-            $this->_tpl->assign('EMAIL', $this->_mi18n['yourMailAddress']);
-            $this->_tpl->assign('FORUM', $this->_mi18n['yourArticle']);
-            $this->_tpl->assign('FORUM_QUOTE', $this->_mi18n['quote']);
-            $this->_tpl->assign('IDCAT', $this->_idcat);
-            $this->_tpl->assign('IDART', $this->_idart);
-            $this->_tpl->assign('SAVE_FORUM', $this->_mi18n['saveArticle']);
-            $this->_tpl->assign('CANCEL_FORUM', $this->_mi18n['cancel']);
-            $this->_tpl->assign('CANCEL_LINK', "front_content.php?idart=$this->_idart");
-            $this->_tpl->assign('USERID', $this->_request['userid'] ?? '');
-            $this->_tpl->assign('DELETING', $this->_request['deleting'] ?? '');
-            $this->_tpl->assign('CONTENIDO', $this->_request['contenido'] ?? '');
-            $this->_tpl->assign('USER_FORUM_PARENT', $replyId);
-            $this->_tpl->display('user_forum_new.tpl');
+            $this->template->assign('INPUT_EMAIL', "<input type=\"text\" name=\"email\" value=\"\" tabindex=\"2\" />");
+            $this->template->assign('INPUT_REALNAME', "<input type=\"text\" name=\"realname\" value=\"\" tabindex=\"1\" />");
+            $this->template->assign('INPUT_FORUM', '');
+            $this->template->assign('REALNAME', $this->mi18n['yourName']);
+            $this->template->assign('EMAIL', $this->mi18n['yourMailAddress']);
+            $this->template->assign('FORUM', $this->mi18n['yourArticle']);
+            $this->template->assign('FORUM_QUOTE', $this->mi18n['quote']);
+            $this->template->assign('IDCAT', $this->categoryId);
+            $this->template->assign('IDART', $this->articleId);
+            $this->template->assign('SAVE_FORUM', $this->mi18n['saveArticle']);
+            $this->template->assign('CANCEL_FORUM', $this->mi18n['cancel']);
+            $this->template->assign('CANCEL_LINK', "front_content.php?idart=$this->articleId");
+            $this->template->assign('USERID', $this->request['userid'] ?? '');
+            $this->template->assign('DELETING', $this->request['deleting'] ?? '');
+            $this->template->assign('CONTENIDO', $this->request['contenido'] ?? '');
+            $this->template->assign('USER_FORUM_PARENT', $replyId);
+            $this->template->display('user_forum_new.tpl');
         }
     }
 
@@ -566,18 +530,18 @@ class ContentUserForumModule
      * After the first click the user can't add likes/dislikes for the same
      * comment for a fixed time interval (value in cookie).
      */
-    private function _checkCookie()
+    private function checkCookie(): void
     {
         $ip = $_SERVER['REMOTE_ADDR'] ?? '';
         $time = time();
         $params = session_get_cookie_params();
-        $userForumId = cSecurity::toInteger($this->_request['user_forum_id'] ?? '0');
+        $userForumId = cSecurity::toInteger($this->request['user_forum_id'] ?? '0');
 
-        if ($this->_action == 'dislike_forum' && isset($_COOKIE['cookie'][$ip][$userForumId][$this->_action])) {
-            $this->_counter = false;
-        } elseif ($this->_action == 'dislike_forum' && !isset($_COOKIE['cookie'][$ip][$userForumId][$this->_action])) {
+        if ($this->action === 'dislike_forum' && isset($_COOKIE['cookie'][$ip][$userForumId][$this->action])) {
+            $this->isCounterUsed = false;
+        } elseif ($this->action == 'dislike_forum' && !isset($_COOKIE['cookie'][$ip][$userForumId][$this->action])) {
             setcookie(
-                "cookie[" . $ip . "][" . $userForumId . "][" . $this->_action . "]",
+                "cookie[" . $ip . "][" . $userForumId . "][" . $this->action . "]",
                 '1',
                 $time + 3600,
                 $params['path'],
@@ -585,13 +549,13 @@ class ContentUserForumModule
                 $params['secure'],
                 $params['httponly']
             );
-            $this->_counter = true;
+            $this->isCounterUsed = true;
         }
-        if ($this->_action == 'like_forum' && isset($_COOKIE['cookie'][$ip][$userForumId][$this->_action])) {
-            $this->_counter = false;
-        } elseif ($this->_action == 'like_forum' && !isset($_COOKIE['cookie'][$ip][$userForumId][$this->_action])) {
+        if ($this->action === 'like_forum' && isset($_COOKIE['cookie'][$ip][$userForumId][$this->action])) {
+            $this->isCounterUsed = false;
+        } elseif ($this->action === 'like_forum' && !isset($_COOKIE['cookie'][$ip][$userForumId][$this->action])) {
             setcookie(
-                "cookie[" . $ip . "][" . $userForumId . "][" . $this->_action . "]",
+                "cookie[" . $ip . "][" . $userForumId . "][" . $this->action . "]",
                 '1',
                 $time + 3600,
                 $params['path'],
@@ -599,7 +563,7 @@ class ContentUserForumModule
                 $params['secure'],
                 $params['httponly']
             );
-            $this->_counter = true;
+            $this->isCounterUsed = true;
         }
     }
 
