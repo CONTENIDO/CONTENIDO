@@ -13,12 +13,13 @@
  */
 
 /**
- * @var cPermission $perm
- * @var string $area
- * @var array $cfg
  * @var cGuiNotification $notification
- * @var cSession $sess
  */
+
+$perm = cRegistry::getPerm();
+$sess = cRegistry::getSession();
+$area = cRegistry::getArea();
+$cfg = cRegistry::getConfig();
 
 //Has the user permission for crontab_edit
 if (!$perm->have_perm_area_action($area, 'crontab_edit')) {

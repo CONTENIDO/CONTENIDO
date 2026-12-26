@@ -143,7 +143,13 @@ class cGuiSourceEditor extends cGuiPage
 
         // include the class and create the codemirror instance
         cInclude('external', 'codemirror/class.codemirror.php');
-        $this->_codeMirror = new CodeMirror('code', $this->_filetype, cString::getPartOfString(cString::toLowerCase($belang), 0, 2), true, $cfg, !$this->_readOnly);
+        $this->_codeMirror = new CodeMirror(
+            'code',
+            cSecurity::toString($this->_filetype),
+            cRegistry::getBackendLanguageCode(),
+            true,
+            !$this->_readOnly
+        );
 
         $this->_versioning = $versioning;
 

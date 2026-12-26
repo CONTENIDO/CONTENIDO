@@ -358,7 +358,7 @@ if ($contenido) {
         $col->removeItemMarks($overridetype, $overrideid);
     }
     // Remove all own marks
-    $col->removeSessionMarks($sess->id);
+    $col->removeSessionMarks($sess->getId());
     // If the override flag is set, override a specific cApiInUse
 
     $inUseUrl = $backendUrl . "external/backendedit/front_content.php?changeview=edit&action=con_editart"

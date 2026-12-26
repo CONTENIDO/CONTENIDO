@@ -37,12 +37,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class SolrRightBottomPage extends cGuiPage
 {
-
-    /**
-     *
-     * @var array
-     */
-    private $clientOptions;
+    private array $clientOptions;
 
     /**
      * @throws SolrClientException|cDbException|cException
@@ -134,7 +129,7 @@ class SolrRightBottomPage extends cGuiPage
      * @param string $action to be executed
      * @throws SolrClientException|cDbException|cException
      */
-    protected function _dispatch(string $action)
+    protected function _dispatch(string $action): void
     {
         $area = cRegistry::getArea();
 
@@ -203,7 +198,7 @@ class SolrRightBottomPage extends cGuiPage
         // build URL
         // @see https://en.wikipedia.org/wiki/Basic_access_authentication
         $pathList = explode('/', $this->clientOptions['path']);
-        $url = 'http://';
+        $url = $this->clientOptions['secure'] ? 'https://' : 'http://';
         $url .= $this->clientOptions['login'] . ':' . $this->clientOptions['password'] . '@';
         $url .= $this->clientOptions['hostname'] . ':' . $this->clientOptions['port'];
         $url .= '/solr/admin/cores?' . http_build_query([
@@ -316,19 +311,12 @@ class SolrRightBottomPage extends cGuiPage
                 art_lang.idartlang
             ;");
 
-        $articleIds = [];
+        $articleData = [];
         while ($db->nextRecord()) {
-            $articleIds[] = [
-                'idclient' => cSecurity::toInteger($db->f('idclient')),
-                'idlang' => cSecurity::toInteger($db->f('idlang')),
-                'idcat' => cSecurity::toInteger($db->f('idcat')),
-                'idcatlang' => cSecurity::toInteger($db->f('idcatlang')),
-                'idart' => cSecurity::toInteger($db->f('idart')),
-                'idartlang' => cSecurity::toInteger($db->f('idartlang'))
-            ];
+            $articleData[] = Solr::createArticleDataEntryFromDb($db);
         }
 
-        $indexer = new SolrIndexer($articleIds);
+        $indexer = new SolrIndexer($articleData);
         $indexer->updateArticles();
 
         return (new cGuiNotification())
@@ -374,23 +362,15 @@ class SolrRightBottomPage extends cGuiPage
                 art_lang.idartlang
             ;");
 
-        $articleIds = [];
+        $articleData = [];
         while ($db->nextRecord()) {
-            $articleIds[] = [
-                'idclient' => cSecurity::toInteger($db->f('idclient')),
-                'idlang' => cSecurity::toInteger($db->f('idlang')),
-                'idcat' => cSecurity::toInteger($db->f('idcat')),
-                'idcatlang' => cSecurity::toInteger($db->f('idcatlang')),
-                'idart' => cSecurity::toInteger($db->f('idart')),
-                'idartlang' => cSecurity::toInteger($db->f('idartlang'))
-            ];
+            $articleData[] = Solr::createArticleDataEntryFromDb($db);
         }
 
-        $indexer = new SolrIndexer($articleIds);
+        $indexer = new SolrIndexer($articleData);
         $indexer->deleteArticles();
 
         return (new cGuiNotification())
             ->returnNotification(cGuiNotification::LEVEL_OK, 'core was deleted');
     }
-
 }

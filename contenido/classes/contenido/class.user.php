@@ -347,14 +347,19 @@ class cApiUser extends Item
     public const PASS_NOT_ENOUGH_DIFFERENT_CHARS = 7;
 
     /**
+     * @var int Exception code, which is used if a password couldn't persisted in the datanbase.
+     */
+    public const PASS_SAVE_ERROR = 9;
+
+    /**
      * @var int Exception code, which is used if you try to add a user that already exists.
      */
-    public const EXCEPTION_USERNAME_EXISTS = 8;
+    public const EXCEPTION_USERNAME_EXISTS = 10;
 
     /**
      * @var int Exception code, which is used if a password is set to save that is not valid.
      */
-    public const EXCEPTION_PASSWORD_INVALID = 9;
+    public const EXCEPTION_PASSWORD_INVALID = 11;
 
     /**
      * @var int This value will be used if no minimum length for passwords are set via `$cfg['password']['min_length']`
@@ -454,41 +459,41 @@ class cApiUser extends Item
      */
     public static function checkPasswordMask(string $password): int
     {
-        $iResult = self::PASS_OK;
+        $result = self::PASS_OK;
 
         $cfg = cRegistry::getConfig();
         $cfgPw = $cfg['password'];
 
         if (!isset($cfgPw['check_password_mask']) || !$cfgPw['check_password_mask']) {
             // no or disabled password check configuration
-            return $iResult;
+            return $result;
         }
 
         // any min length in config set?
-        $iMinLength = self::MIN_PASS_LENGTH_DEFAULT;
+        $minPwLength = self::MIN_PASS_LENGTH_DEFAULT;
         if (isset($cfgPw['min_length'])) {
-            $iMinLength = cSecurity::toInteger($cfgPw['min_length']);
+            $minPwLength = cSecurity::toInteger($cfgPw['min_length']);
         }
 
         // check length...
-        if (cString::getStringLength($password) < $iMinLength) {
-            $iResult = self::PASS_TO_SHORT;
+        if (cString::getStringLength($password) < $minPwLength) {
+            $result = self::PASS_TO_SHORT;
         }
 
         // check password elements numbers.....
-        $iNumbersMandatory = cSecurity::toInteger($cfgPw['numbers_mandatory'] ?? '0');
-        if ($iResult == self::PASS_OK && $iNumbersMandatory > 0) {
+        $numbersMandatory = cSecurity::toInteger($cfgPw['numbers_mandatory'] ?? '0');
+        if ($result === self::PASS_OK && $numbersMandatory > 0) {
             $aNumbersInPassword = [];
             preg_match_all('/[0-9]/', $password, $aNumbersInPassword);
 
-            if (count($aNumbersInPassword[0]) < $iNumbersMandatory) {
-                $iResult = self::PASS_NOT_ENOUGH_NUMBERS;
+            if (count($aNumbersInPassword[0]) < $numbersMandatory) {
+                $result = self::PASS_NOT_ENOUGH_NUMBERS;
             }
         }
 
         // symbols....
-        $iSymbolsMandatory = cSecurity::toInteger($cfgPw['symbols_mandatory'] ?? '0');
-        if ($iResult == self::PASS_OK && $iSymbolsMandatory > 0) {
+        $symbolsMandatory = cSecurity::toInteger($cfgPw['symbols_mandatory'] ?? '0');
+        if ($result === self::PASS_OK && $symbolsMandatory > 0) {
             $aSymbols = [];
             $sSymbolsDefault = "/[|!@#$%&*\/=?,;.:\-_+~^¨\\\]/";
             if (!empty($cfgPw['symbols_regex'])) {
@@ -497,26 +502,26 @@ class cApiUser extends Item
 
             preg_match_all($sSymbolsDefault, $password, $aSymbols);
 
-            if (count($aSymbols[0]) < $iSymbolsMandatory) {
-                $iResult = self::PASS_NOT_ENOUGH_SYMBOLS;
+            if (count($aSymbols[0]) < $symbolsMandatory) {
+                $result = self::PASS_NOT_ENOUGH_SYMBOLS;
             }
         }
 
         // mixed case??
-        $MixedCaseMandatory = cSecurity::toInteger($cfgPw['mixed_case_mandatory'] ?? '0');
-        if ($iResult == self::PASS_OK && $MixedCaseMandatory > 0) {
+        $mixedCaseMandatory = cSecurity::toInteger($cfgPw['mixed_case_mandatory'] ?? '0');
+        if ($result == self::PASS_OK && $mixedCaseMandatory > 0) {
             $aLowerCaseChars = [];
             $aUpperCaseChars = [];
 
             preg_match_all('/[a-z]/', $password, $aLowerCaseChars);
             preg_match_all('/[A-Z]/', $password, $aUpperCaseChars);
 
-            if ((count($aLowerCaseChars[0]) < $MixedCaseMandatory) || (count($aUpperCaseChars[0]) < $MixedCaseMandatory)) {
-                $iResult = self::PASS_NOT_ENOUGH_MIXED_CHARS;
+            if ((count($aLowerCaseChars[0]) < $mixedCaseMandatory) || (count($aUpperCaseChars[0]) < $mixedCaseMandatory)) {
+                $result = self::PASS_NOT_ENOUGH_MIXED_CHARS;
             }
         }
 
-        return $iResult;
+        return $result;
     }
 
     /**
@@ -583,13 +588,13 @@ class cApiUser extends Item
     public function setPassword(string $password): int
     {
         $result = self::checkPasswordMask($password);
-        if ($result != self::PASS_OK) {
+        if ($result !== self::PASS_OK) {
             return $result;
         }
 
         $encPass = $this->encodePassword($password);
 
-        if ($this->get('password') != $encPass) {
+        if ($this->get('password') !== $encPass) {
             $this->set('password', $encPass);
             $this->set('using_pw_request', '0');
         }
@@ -607,10 +612,11 @@ class cApiUser extends Item
      * Use the PASS_* constants to check what happens.
      *
      * @param string $password
-     * @return int|bool PASS_* or false if saving fails
+     * @return int One of cApiUser::PASS_* constants.
+     *      Return of `cApiUser::PASS_OK` states a success.
      * @throws cDbException|cInvalidArgumentException
      */
-    public function savePassword(string $password)
+    public function savePassword(string $password): int
     {
         if ($this->get('password') == $this->encodePassword($password)) {
             return self::PASS_OK;
@@ -618,11 +624,7 @@ class cApiUser extends Item
 
         $result = $this->setPassword($password);
 
-        if ($this->store() === false) {
-            return false;
-        } else {
-            return $result;
-        }
+        return $this->store() ? $result : self::PASS_SAVE_ERROR;
     }
 
     /**
@@ -930,7 +932,7 @@ class cApiUser extends Item
         $this->addToUserPerms($userPerms, $this->getPermsArray());
 
         // Then get all corresponding groups for this user and add the group permissions
-        $perm = $this->_getPermInstance();
+        $perm = $this->getPermInstance();
         $groups = $perm->getGroupsForUser($this->values['user_id']);
         foreach ($groups as $value) {
             $oGroup = new cApiGroup($value);
@@ -959,7 +961,6 @@ class cApiUser extends Item
     /**
      * Returns effective perms for user including group rights as perm array.
      *
-     * @return array
      * @since CONTENIDO 4.10.2
      */
     public function getEffectiveUserPermsAsArray(): array
@@ -1037,7 +1038,7 @@ class cApiUser extends Item
 
         if ($group) {
             // first get property by existing groups, if desired
-            $perm = $this->_getPermInstance();
+            $perm = $this->getPermInstance();
             $groups = $perm->getGroupsForUser($this->values['user_id']);
 
             foreach ($groups as $groupid) {
@@ -1075,7 +1076,7 @@ class cApiUser extends Item
 
         if ($group) {
             // first get properties by existing groups, if desired
-            $perm = $this->_getPermInstance();
+            $perm = $this->getPermInstance();
             $groups = $perm->getGroupsForUser($this->values['user_id']);
             foreach ($groups as $groupid) {
                 $groupPropColl = new cApiGroupPropertyCollection($groupid);
@@ -1179,6 +1180,9 @@ class cApiUser extends Item
             case self::PASS_NOT_STRONG:
                 $sError = i18n('Please choose a more secure password!');
                 break;
+            case self::PASS_SAVE_ERROR:
+                $sError = i18n('Error');
+                break;
             default:
                 $sError = 'I do not really know what has happened. But your password does not match the
                 policies! Please consult your administrator. The error code is #' . $iErrorCode;
@@ -1190,7 +1194,7 @@ class cApiUser extends Item
     /**
      * Returns permission instance, either the global one or a new created.
      */
-    private function _getPermInstance(): cPermission
+    private function getPermInstance(): cPermission
     {
         $perm = cRegistry::getPerm();
         if (!is_object($perm)) {

@@ -22,13 +22,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 class SIWECOSLeftBottomPage extends cGuiPage
 {
     /**
-     * id of the SIWECOS
-     *
-     * @var int
-     */
-    protected $idsiwecos;
-
-    /**
      * SIWECOSLeftBottomPage constructor.
      *
      * @throws SIWECOSException|cDbException|cException|cInvalidArgumentException
@@ -44,7 +37,7 @@ class SIWECOSLeftBottomPage extends cGuiPage
      *
      * @throws SIWECOSException|cDbException|cException|cInvalidArgumentException
      */
-    private function _getMenu(): string
+    private function _getMenu(): void
     {
         global $idsiwecos;
 
@@ -59,7 +52,7 @@ class SIWECOSLeftBottomPage extends cGuiPage
         // get all forms of current client in current language
         $forms = SIWECOSCollection::getByClientAndLang($client, $lang);
         if (!$forms) {
-            return '<!-- no forms for current client/language -->';
+            return;
         }
 
         $deleteForm = i18n('DELETE_ENTITY', 'siwecos');
@@ -114,7 +107,7 @@ class SIWECOSLeftBottomPage extends cGuiPage
 
         $oPage->setContent([$menu, $template]);
 
-        return $oPage->render();
+        $oPage->render();
     }
 }
 
@@ -139,7 +132,7 @@ class SIWECOSRightBottomPage extends cGuiPage
     public const STORE_FORM = 'siwecos_store';
     public const DELETE_FORM = 'siwecos_delete';
 
-    private $_SIWECOSForm;
+    private ?SIWECOS $SIWECOSForm = null;
 
     /**
      * Creates and aggregates a model for a collection of SIWECOS forms
@@ -149,7 +142,7 @@ class SIWECOSRightBottomPage extends cGuiPage
      * and its values are stored in the appropriate model.
      *
      * @throws SIWECOSException if form could not be loaded
-     * @throws cDbException|cException
+     * @throws cDbException|cException|\Smarty\Exception
      */
     public function __construct()
     {
@@ -168,12 +161,12 @@ class SIWECOSRightBottomPage extends cGuiPage
         $this->addStyle('template.css');
         $this->addScript('jquery.AshAlom.gaugeMeter-2.0.0.min.js');
 
-        $this->_SIWECOSForm = new SIWECOS();
+        $this->SIWECOSForm = new SIWECOS();
 
         // load models
         $idsiwecos = cSecurity::toInteger($idsiwecos);
         if (0 < $idsiwecos) {
-            if (!$this->_SIWECOSForm->loadByPrimaryKey($idsiwecos)) {
+            if (!$this->SIWECOSForm->loadByPrimaryKey($idsiwecos)) {
                 $msg = i18n('ERR_LOAD_ENTITY', 'siwecos');
                 throw new SIWECOSException($msg);
             }
@@ -181,7 +174,7 @@ class SIWECOSRightBottomPage extends cGuiPage
 
         // dispatch action
         try {
-            $this->_dispatch($action);
+            $this->dispatch($action);
         } catch (SIWECOSException $e) {
             $cGuiNotification = new cGuiNotification();
             $notification = $cGuiNotification->returnNotification(cGuiNotification::LEVEL_ERROR, $e->getMessage());
@@ -194,13 +187,12 @@ class SIWECOSRightBottomPage extends cGuiPage
      * Dispatches the given action.
      *
      * @param string $action to be executed
-     *
      * @throws CurlException
      * @throws SIWECOSException if the given action is unknown
      * @throws cDbException
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
-    private function _dispatch($action)
+    private function dispatch(string $action): void
     {
         $area = cRegistry::getArea();
 
@@ -212,7 +204,7 @@ class SIWECOSRightBottomPage extends cGuiPage
         }
 
         $notification = $content = '';
-        if (null === $action) {
+        if (empty($action)) {
             $notification = $cGuiNotification->returnNotification(
                 cGuiNotification::LEVEL_OK,
                 i18n('MSG_SELECT_DOMAIN', 'siwecos')
@@ -222,7 +214,7 @@ class SIWECOSRightBottomPage extends cGuiPage
             switch ($action) {
                 case self::SHOW_FORM:
                     try {
-                        $content = $this->_showForm();
+                        $content = $this->showForm();
                     } catch (Exception $e) {
                         $notification = SIWECOS::notifyException($e);
                     }
@@ -230,41 +222,41 @@ class SIWECOSRightBottomPage extends cGuiPage
 
                 case self::VERIFICATION_FORM:
                     try {
-                        $this->_startVerification();
+                        $this->startVerification();
                     } catch (Exception $e) {
                         $notification = SIWECOS::notifyException($e);
                     };
-                    $content = $this->_showForm();
+                    $content = $this->showForm();
                     break;
 
                 case self::SCAN_FORM:
                     try {
-                        $this->_scanForm();
+                        $this->scanForm();
                         $notification = $cGuiNotification->returnNotification(cGuiNotification::LEVEL_OK, $notification);
                     } catch (Exception $e) {
                         $notification = SIWECOS::notifyException($e);
                     }
-                    $content = $this->_showForm();
+                    $content = $this->showForm();
                     break;
 
                 case self::STORE_FORM:
                     try {
-                        $this->_validation();
-                        $this->_storeForm();
+                        $this->validation();
+                        $this->storeForm();
                     } catch (Exception $e) {
                         $notification = SIWECOS::notifyException($e);
                     }
 
                     // reload left_bottom & right_top after saving of form
-                    $idsiwecos = $this->_SIWECOSForm->get('idsiwecos');
+                    $idsiwecos = $this->SIWECOSForm->get('idsiwecos');
                     $this->reloadLeftBottomFrame(['idsiwecos' => $idsiwecos]);
                     $this->reloadRightTopFrame(['idsiwecos' => $idsiwecos]);
-                    $content = $this->_showForm();
+                    $content = $this->showForm();
                     break;
 
                 case self::DELETE_FORM:
                     try {
-                        $this->_deleteForm();
+                        $this->deleteForm();
                         $notification = $cGuiNotification->returnNotification(
                             cGuiNotification::LEVEL_OK,
                             i18n('MSG_DELETED_ENTITY', 'siwecos')
@@ -289,15 +281,15 @@ class SIWECOSRightBottomPage extends cGuiPage
     /**
      * Build and return form for SIWECOS forms.
      *
-     * @throws CurlException|SIWECOSException|cDbException|cException|SmartyException
+     * @throws CurlException|SIWECOSException|cDbException|cException|\Smarty\Exception
      */
-    private function _showForm(): string
+    private function showForm(): string
     {
         $area = cRegistry::getArea();
         $auth = cRegistry::getAuth();
         $belang = cRegistry::getBackendLanguage();
         $cfg = cRegistry::getConfig();
-        $idsiwecos = $this->_SIWECOSForm->get('idsiwecos');
+        $idsiwecos = $this->SIWECOSForm->get('idsiwecos');
 
         // get form action
         $formAction = '';
@@ -323,14 +315,14 @@ class SIWECOSRightBottomPage extends cGuiPage
             $author = $auth->getUsername();
             $created = '';
         } else {
-            $domain = $this->_SIWECOSForm->get('domain');
-            $email = $this->_SIWECOSForm->get('email');
+            $domain = $this->SIWECOSForm->get('domain');
+            $email = $this->SIWECOSForm->get('email');
             $password = '';
-            $userToken = $this->_SIWECOSForm->get('userToken');
-            $domainToken = $this->_SIWECOSForm->get('domainToken');
-            $dangerLevel = $this->_SIWECOSForm->get('dangerLevel');
-            $author = $this->_SIWECOSForm->get('author');
-            $created = $this->_SIWECOSForm->get('created');
+            $userToken = $this->SIWECOSForm->get('userToken');
+            $domainToken = $this->SIWECOSForm->get('domainToken');
+            $dangerLevel = $this->SIWECOSForm->get('dangerLevel');
+            $author = $this->SIWECOSForm->get('author');
+            $created = $this->SIWECOSForm->get('created');
         }
 
         $page = cSmartyBackend::getInstance(true);
@@ -357,9 +349,9 @@ class SIWECOSRightBottomPage extends cGuiPage
             );
             $this->set('s', 'notification', $notification);
         } else {
-            $domainList = $this->_getDomainList($userToken);
+            $domainList = $this->getDomainList($userToken);
             // error_log(print_r($domainList, true));
-            if (!$this->_in_multiarray($domain, $domainList)) {
+            if (!$this->inMultiArray($domain, (array) $domainList)) {
                 $notification = $cGuiNotification->returnNotification(
                     cGuiNotification::LEVEL_WARNING,
                     i18n('ERR_DOMAIN_NOT_FOUND', 'siwecos')
@@ -372,11 +364,11 @@ class SIWECOSRightBottomPage extends cGuiPage
                     }
 
                     if (1 !== (int)$ele->verificationStatus) {
-                        $reportHtml = $this->_showVerificationInfo();
+                        $reportHtml = $this->showVerificationInfo();
                         break;
                     }
 
-                    $domainResult = $this->_getDomainResult();
+                    $domainResult = $this->getDomainResult();
 
                     // href for scan start
                     $link = new cHTMLLink();
@@ -403,19 +395,19 @@ class SIWECOSRightBottomPage extends cGuiPage
     /**
      * Build and return form for SIWECOS verification forms.
      *
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
-    private function _showVerificationInfo(): string
+    private function showVerificationInfo(): string
     {
         $cfg = cRegistry::getConfig();
 
         $formAction = new cHTMLLink();
         $formAction->setCLink(cRegistry::getArea(), 4, self::VERIFICATION_FORM);
-        $formAction->setCustom('idsiwecos', $this->_SIWECOSForm->get('idsiwecos'));
+        $formAction->setCustom('idsiwecos', $this->SIWECOSForm->get('idsiwecos'));
 
         $page = cSmartyBackend::getInstance(true);
-        $page->assign('domain', $this->_SIWECOSForm->get('domain'));
-        $page->assign('domainToken', $this->_SIWECOSForm->get('domainToken'));
+        $page->assign('domain', $this->SIWECOSForm->get('domain'));
+        $page->assign('domainToken', $this->SIWECOSForm->get('domainToken'));
         $page->assign('verificationHref', $formAction->getHref());
         return $page->fetch($cfg['templates']['siwecos_verification_form']);
     }
@@ -425,9 +417,9 @@ class SIWECOSRightBottomPage extends cGuiPage
      *
      * @throws CurlException|SIWECOSException
      */
-    private function _login(): stdClass
+    private function login(): stdClass
     {
-        $email = $this->_SIWECOSForm->get('email');
+        $email = $this->SIWECOSForm->get('email');
         $password = $_POST['password'] ?? '';
         $data = [
             'email' => $email,
@@ -451,7 +443,7 @@ class SIWECOSRightBottomPage extends cGuiPage
      *
      * @throws CurlException|SIWECOSException
      */
-    private function _getDomainList(string $userToken): stdClass
+    private function getDomainList(string $userToken): stdClass
     {
         $header = [
             'Accept: application/json',
@@ -473,11 +465,11 @@ class SIWECOSRightBottomPage extends cGuiPage
      *
      * @throws CurlException|SIWECOSException|cException
      */
-    private function _getDomainResult(): stdClass
+    private function getDomainResult(): stdClass
     {
         $belang = cRegistry::getBackendLanguage();
-        $userToken = $this->_SIWECOSForm->get('userToken');
-        $domain = $this->_SIWECOSForm->get('domain');
+        $userToken = $this->SIWECOSForm->get('userToken');
+        $domain = $this->SIWECOSForm->get('domain');
         $curlConnection = new CurlService();
         $header = [
             'Accept: application/json',
@@ -505,12 +497,12 @@ class SIWECOSRightBottomPage extends cGuiPage
      *
      * @throws CurlException
      */
-    private function _scanForm()
+    private function scanForm(): void
     {
-        $idsiwecos = $this->_SIWECOSForm->get('idsiwecos');
-        $domain = $this->_SIWECOSForm->get('domain');
-        $userToken = $this->_SIWECOSForm->get('userToken');
-        $dangerLevel = $this->_SIWECOSForm->get('dangerLevel');
+        $idsiwecos = $this->SIWECOSForm->get('idsiwecos');
+        $domain = $this->SIWECOSForm->get('domain');
+        $userToken = $this->SIWECOSForm->get('userToken');
+        $dangerLevel = $this->SIWECOSForm->get('dangerLevel');
 
         if ($idsiwecos && $userToken) {
             $curlConnection = new CurlService();
@@ -533,7 +525,7 @@ class SIWECOSRightBottomPage extends cGuiPage
      *
      * @throws SIWECOSException|cDbException|cException
      */
-    private function _validation()
+    private function validation(): void
     {
         $client = cRegistry::getClientId();
         $lang = cRegistry::getLanguageId();
@@ -546,9 +538,9 @@ class SIWECOSRightBottomPage extends cGuiPage
         $domain = $domain['scheme'] . '://' . $domain['host'];
         $email = trim(cSecurity::toString(cSecurity::unescapeDB($_POST['email'])));
         $password = trim(cSecurity::toString(cSecurity::unescapeDB($_POST['password'])));
-        $idsiwecos = $this->_SIWECOSForm->get('idsiwecos');
+        $idsiwecos = $this->SIWECOSForm->get('idsiwecos');
         if (!$idsiwecos) {
-            if ($this->_in_multiarray($domain, $forms)) {
+            if ($this->inMultiArray($domain, $forms)) {
                 throw new SIWECOSException(i18n('ERR_DOMAIN_EXISTS', 'siwecos'));
             } elseif (!$domain || !$email || !$password) {
                 throw new SIWECOSException(i18n('ERR_FORM_VALIDATION', 'siwecos'));
@@ -556,14 +548,11 @@ class SIWECOSRightBottomPage extends cGuiPage
         }
     }
 
-    /**
-     * @param mixed $elem
-     */
-    private function _in_multiarray($elem, array $array): bool
+    private function inMultiArray(mixed $elem, array $array): bool
     {
         foreach ($array as $key => $item) {
             if (is_array($item) || is_object($item)) {
-                if ($this->_in_multiarray($elem, (array)$item)) {
+                if ($this->inMultiArray($elem, (array)$item)) {
                     return true;
                 }
             } elseif ($elem === $item) {
@@ -580,11 +569,11 @@ class SIWECOSRightBottomPage extends cGuiPage
      * @throws CurlException
      * @throws SIWECOSException|cDbException|cException|cInvalidArgumentException
      */
-    private function _storeForm()
+    private function storeForm(): void
     {
         $auth = cRegistry::getAuth();
         $curlConnection = new CurlService();
-        $idsiwecos = $this->_SIWECOSForm->get('idsiwecos');
+        $idsiwecos = $this->SIWECOSForm->get('idsiwecos');
 
         // read item data from form
         $domain = trim(cSecurity::toString(cSecurity::unescapeDB($_POST['domain'])));
@@ -600,7 +589,7 @@ class SIWECOSRightBottomPage extends cGuiPage
         if (!$idsiwecos) {
             // create new item for given client & language
             $SIWECOSCollection = new SIWECOSCollection();
-            $this->_SIWECOSForm = $SIWECOSCollection->createNewItem(
+            $this->SIWECOSForm = $SIWECOSCollection->createNewItem(
                 [
                     'idclient' => cRegistry::getClientId(),
                     'idlang' => cRegistry::getLanguageId(),
@@ -611,45 +600,45 @@ class SIWECOSRightBottomPage extends cGuiPage
                     'created' => $created,
                 ]
             );
-            $idsiwecos = $this->_SIWECOSForm->get('idsiwecos');
+            $idsiwecos = $this->SIWECOSForm->get('idsiwecos');
         }
-        if ($domain !== $this->_SIWECOSForm->get('domain')) {
-            $this->_SIWECOSForm->set('domain', $domain);
+        if ($domain !== $this->SIWECOSForm->get('domain')) {
+            $this->SIWECOSForm->set('domain', $domain);
         }
-        if ($email !== $this->_SIWECOSForm->get('email')) {
-            $this->_SIWECOSForm->set('email', $email);
+        if ($email !== $this->SIWECOSForm->get('email')) {
+            $this->SIWECOSForm->set('email', $email);
         }
-        if ($dangerLevel !== $this->_SIWECOSForm->get('dangerLevel')) {
-            $this->_SIWECOSForm->set('dangerLevel', $dangerLevel);
+        if ($dangerLevel !== $this->SIWECOSForm->get('dangerLevel')) {
+            $this->SIWECOSForm->set('dangerLevel', $dangerLevel);
         }
-        if ($author !== $this->_SIWECOSForm->get('author')) {
-            $this->_SIWECOSForm->set('author', $author);
-            $this->_SIWECOSForm->set('created', $created);
+        if ($author !== $this->SIWECOSForm->get('author')) {
+            $this->SIWECOSForm->set('author', $author);
+            $this->SIWECOSForm->set('created', $created);
         }
 
         // store item
-        if (!$this->_SIWECOSForm->store()) {
+        if (!$this->SIWECOSForm->store()) {
             $msg = i18n('FORM_STORE_ERROR', 'siwecos');
             throw new SIWECOSException($msg);
         }
 
-        $userToken = $this->_SIWECOSForm->get('userToken');
+        $userToken = $this->SIWECOSForm->get('userToken');
         if (!$userToken && $idsiwecos) {
-            $result = $this->_login();
+            $result = $this->login();
             $userToken = $result->token;
-            if ($userToken !== $this->_SIWECOSForm->get('userToken')) {
-                $this->_SIWECOSForm->set('userToken', $userToken);
+            if ($userToken !== $this->SIWECOSForm->get('userToken')) {
+                $this->SIWECOSForm->set('userToken', $userToken);
                 // store item
-                if (!$this->_SIWECOSForm->store()) {
+                if (!$this->SIWECOSForm->store()) {
                     $msg = i18n('FORM_STORE_ERROR', 'siwecos');
                     throw new SIWECOSException($msg);
                 }
             }
         }
-        $domainToken = $this->_SIWECOSForm->get('domainToken');
+        $domainToken = $this->SIWECOSForm->get('domainToken');
         $addDomain = true;
         if ($userToken) {
-            $result = $this->_getDomainList($userToken);
+            $result = $this->getDomainList($userToken);
             foreach ($result->domains as $ele) {
                 if ($ele->domain === $domain) {
                     $domainToken = $ele->domainToken;
@@ -670,10 +659,10 @@ class SIWECOSRightBottomPage extends cGuiPage
             $result = $curlConnection->post(SIWECOS_API_URL . '/domains/addNewDomain', $data, $header);
             $domainToken = $result->domainToken;
         }
-        if ($domainToken !== $this->_SIWECOSForm->get('domainToken')) {
-            $this->_SIWECOSForm->set('domainToken', $domainToken);
+        if ($domainToken !== $this->SIWECOSForm->get('domainToken')) {
+            $this->SIWECOSForm->set('domainToken', $domainToken);
             // store item
-            if (!$this->_SIWECOSForm->store()) {
+            if (!$this->SIWECOSForm->store()) {
                 $msg = i18n('FORM_STORE_ERROR', 'siwecos');
                 throw new SIWECOSException($msg);
             }
@@ -685,12 +674,12 @@ class SIWECOSRightBottomPage extends cGuiPage
      *
      * @throws CurlException
      */
-    private function _startVerification()
+    private function startVerification(): void
     {
         $curlConnection = new CurlService();
-        $domain = $this->_SIWECOSForm->get('domain');
-        $userToken = $this->_SIWECOSForm->get('userToken');
-        $dangerLevel = $this->_SIWECOSForm->get('dangerLevel');
+        $domain = $this->SIWECOSForm->get('domain');
+        $userToken = $this->SIWECOSForm->get('userToken');
+        $dangerLevel = $this->SIWECOSForm->get('dangerLevel');
 
         $data = [
             'danger_level' => $dangerLevel,
@@ -713,9 +702,9 @@ class SIWECOSRightBottomPage extends cGuiPage
      *
      * @throws cDbException|cException|SIWECOSException
      */
-    private function _deleteForm()
+    private function deleteForm(): void
     {
-        $this->_SIWECOSForm->delete();
-        $this->_SIWECOSForm = null;
+        $this->SIWECOSForm->delete();
+        $this->SIWECOSForm = null;
     }
 }

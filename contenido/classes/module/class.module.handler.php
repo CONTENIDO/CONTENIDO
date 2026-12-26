@@ -33,44 +33,34 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 class cModuleHandler
 {
     /**
-     * @var ?string Path to the module dir where are all the modules of a client (frontendpath).
+     * Module item instance.
+     * @since CONTENIDO 4.11.0-alpha
      */
-    private $modulesPath;
+    protected ?cApiModule $module = null;
 
-    /**
-     * @var ?string Path to a module directory.
-     */
-    protected $modulePath;
+    /** Path to the module dir where are all the modules of a client (frontendpath). */
+    private string $modulesPath;
 
-    /**
-     * @var ?int Id of the module.
-     */
-    protected $moduleId = null;
+    /** Path to a module directory. */
+    protected ?string $modulePath = null;
 
-    /**
-     * @var ?string The name of the module.
-     */
-    private $moduleName = null;
+    /** Id of the module. */
+    protected ?int $moduleId = null;
 
-    /**
-     * @var ?string Description of the module.
-     */
-    protected $moduleDescription;
+    /** The name of the module. */
+    private ?string $moduleName = null;
 
-    /**
-     * @var ?string The type of the module.
-     */
-    protected $moduleType;
+    /** Description of the module. */
+    protected ?string $moduleDescription = null;
 
-    /**
-     * @var ?string The alias name of the module.
-     */
-    protected $moduleAlias;
+    /** The type of the module. */
+    protected ?string $moduleType = null;
 
-    /**
-     * @var array Name/Path mapping of the module directories.
-     */
-    protected $directories = [
+    /** The alias name of the module. */
+    protected ?string $moduleAlias = null;
+
+    /** Name/Path mapping of the module directories. */
+    protected array $directories = [
         'css' => 'css/',
         'js' => 'js/',
         'template' => 'template/',
@@ -79,49 +69,33 @@ class cModuleHandler
         'php' => 'php/',
     ];
 
-    /**
-     * @var array CONTENIDO cfg.
-     */
-    protected $cfg;
+    /** CONTENIDO cfg. */
+    protected array $cfg;
 
-    /**
-     * @var array CONTENIDO cfgClient.
-     */
-    protected $cfgClient;
+    /** CONTENIDO cfgClient. */
+    protected array $cfgClient;
 
-    /**
-     * @var int Id of the client.
-     */
-    protected $clientId;
+    /** Id of the client. */
+    protected int $clientId;
 
-    /**
-     * @var string The code of the module input.
-     */
-    protected $moduleInput = '';
+    /** The code of the module input. */
+    protected string $moduleInput = '';
 
-    /**
-     * @var string The code of the module output.
-     */
-    protected $moduleOutput = '';
+    /** The code of the module output. */
+    protected string $moduleOutput = '';
 
-    /**
-     * @var string Encoding oft the site.
-     */
-    protected $encoding;
+    /** Encoding oft the site. */
+    protected string $encoding;
 
     /**
      * Which format of encoding should be files (input/output/translation...)
      *
      * getEffectiveSetting('encoding', 'file_encoding', 'UTF-8')
-     *
-     * @var string
      */
-    protected $fileEncoding;
+    protected string $fileEncoding;
 
-    /**
-     * @var int The id of the lang.
-     */
-    protected $languageId;
+    /** The id of the lang. */
+    protected int $languageId;
 
     /**
      * Constructor to create an instance of this class.
@@ -144,13 +118,14 @@ class cModuleHandler
         $this->languageId = cRegistry::getLanguageId();
         $this->encoding = self::getEncoding();
         $this->fileEncoding = getEffectiveSetting('encoding', 'file_encoding', 'UTF-8');
-        $this->moduleId = is_numeric($module) ? $module : null;
+        $this->moduleId = is_numeric($module) ? cSecurity::toInteger($module) : null;
+        $this->modulesPath = $this->cfgClient[$this->clientId]['module']['path'];
 
         if (!is_null($module)) {
-            $this->_initByModule($module);
+            $this->initByModule($module);
         }
 
-        if (!$this->_makeModuleDirectory()) {
+        if (!$this->makeModuleDirectory()) {
             throw new cException('Can not create main module directory.');
         }
     }
@@ -198,8 +173,12 @@ class cModuleHandler
      * @return string|bool URL on success or false on failure
      * @throws cInvalidArgumentException
      */
-    public function saveContentToFile(string $templateName, string $fileType, $content, string $saveDirectory = 'cache')
-    {
+    public function saveContentToFile(
+        string $templateName,
+        string $fileType,
+        mixed $content,
+        string $saveDirectory = 'cache'
+    ): bool|string {
         $sSaveDirectory = $this->cfgClient[$this->clientId]['path']['frontend'] . $saveDirectory . '/';
         if (!is_dir($sSaveDirectory)) {
             return false;
@@ -215,9 +194,7 @@ class cModuleHandler
         $url = $this->cfgClient[$this->clientId]['path']['htmlpath'] . $path;
 
         // Remove protocol so CSS & JS can be displayed for HTTPS too!
-        $url = str_replace('http://', '//', $url);
-
-        return $url;
+        return str_replace('http://', '//', $url);
     }
 
     /**
@@ -243,10 +220,10 @@ class cModuleHandler
     /**
      * Initialize the variables of the class.
      */
-    public function initWithDatabaseRow(?cDb $db = null)
+    public function initWithDatabaseRow(?cDb $db = null): void
     {
         if (is_object($db)) {
-            $this->_initByModule($db->toArray());
+            $this->initByModule($db->toArray());
         }
     }
 
@@ -257,7 +234,7 @@ class cModuleHandler
      *      array from the database or the id of the module
      * @throws cDbException|cException
      */
-    protected function _initByModule($module = null)
+    protected function initByModule($module = null): void
     {
         if (is_numeric($module) && cSecurity::toInteger($module) <= 0) {
             return;
@@ -276,6 +253,8 @@ class cModuleHandler
             $cApiModule = $module;
         }
 
+        $this->module = $cApiModule;
+
         if ($cApiModule->isLoaded()) {
             $this->moduleId = cSecurity::toInteger($cApiModule->get('idmod'));
             $this->clientId = cSecurity::toInteger($cApiModule->get('idclient'));
@@ -285,9 +264,16 @@ class cModuleHandler
             $this->moduleOutput = '';
             $this->moduleAlias = $cApiModule->get('alias');
             $this->moduleName = $cApiModule->get('name');
-            $this->modulesPath = $this->cfgClient[$this->clientId]['module']['path'];
             $this->modulePath = $this->modulesPath . $this->moduleAlias . '/';
         }
+    }
+
+    /**
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function isModuleLoaded(): bool
+    {
+        return $this->module instanceof cApiModule && $this->module->isLoaded();
     }
 
     /**
@@ -310,41 +296,32 @@ class cModuleHandler
      * Get the template path.
      *
      * If a file is set, it will return the complete path + file.
-     *
-     * @param string $file [optional]
-     * @return string
      */
-    public function getTemplatePath(string $file = '')
+    public function getTemplatePath(string $file = ''): string
     {
         return $this->modulePath . $this->directories['template'] . $file;
     }
 
     /**
      * Get the css path of the module.
-     *
-     * @return string
      */
-    public function getCssPath()
+    public function getCssPath(): string
     {
         return $this->modulePath . $this->directories['css'];
     }
 
     /**
      * Get the php path of the module.
-     *
-     * @return string
      */
-    public function getPhpPath()
+    public function getPhpPath(): string
     {
         return $this->modulePath . $this->directories['php'];
     }
 
     /**
      * Get the js path of the module.
-     *
-     * @return string
      */
-    public function getJsPath()
+    public function getJsPath(): string
     {
         return $this->modulePath . $this->directories['js'];
     }
@@ -379,6 +356,9 @@ class cModuleHandler
      */
     public function existFile(string $type, string $fileName): bool
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
         if (!$this->directoryTypeExists($type)) {
             return false;
         }
@@ -394,6 +374,10 @@ class cModuleHandler
      */
     public function deleteFile(string $type, string $fileName): bool
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
+
         if (!$this->directoryTypeExists($type)) {
             return false;
         }
@@ -409,13 +393,16 @@ class cModuleHandler
      * Create and save a new file.
      *
      * @param string $type css | js | template directory of the file
-     * @param string $fileName [optional] File name
+     * @param ?string $fileName [optional] File name
      * @param string $content [optional] Content of the file
      * @return bool true on success or false on failure
      * @throws cInvalidArgumentException|cException
      */
-    public function createModuleFile(string $type, $fileName = null, string $content = ''): bool
+    public function createModuleFile(string $type, ?string $fileName = null, string $content = ''): bool
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
         if (!$this->directoryTypeExists($type)) {
             return false;
         }
@@ -459,8 +446,11 @@ class cModuleHandler
      * @param string $newFileName The new name of the file
      * @return bool true on success or false on failure
      */
-    public function renameModuleFile($type, $oldFileName, $newFileName): bool
+    public function renameModuleFile(string $type, string $oldFileName, string $newFileName): bool
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
         if (!$this->directoryTypeExists($type)) {
             return false;
         }
@@ -496,12 +486,15 @@ class cModuleHandler
      *
      * @param string $directory Where in module should we look
      * @param string $ext css or js, the file extension without the dot
-     * @param string $fileName [optional]
+     * @param ?string $fileName [optional]
      * @return string|bool
      * @throws cInvalidArgumentException
      */
-    public function getFilesContent($directory, $ext, $fileName = null)
+    public function getFilesContent(string $directory, string $ext, ?string $fileName = null): bool|string
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
         if ($fileName == null) {
             $fileName = $this->moduleAlias . '.' . $ext;
         }
@@ -519,7 +512,7 @@ class cModuleHandler
      *
      * @throws cInvalidArgumentException
      */
-    protected function _makeModuleDirectory(): bool
+    protected function makeModuleDirectory(): bool
     {
         // Do not display error on login page
         if (cSecurity::toInteger($this->clientId) == 0) {
@@ -546,6 +539,9 @@ class cModuleHandler
      */
     public function getAllFilesFromDirectory(string $moduleDirectory): array
     {
+        if (!$this->isModuleLoaded()) {
+            return [];
+        }
         return (array) cDirHandler::read($this->modulePath . $this->directories[$moduleDirectory]);
     }
 
@@ -554,7 +550,7 @@ class cModuleHandler
      *
      * @param string $name
      */
-    public function changeModuleName(string $name)
+    public function changeModuleName(string $name): void
     {
         $this->moduleAlias = $name;
         $this->modulePath = $this->modulesPath . $this->moduleAlias . '/';
@@ -569,8 +565,12 @@ class cModuleHandler
      */
     public function eraseModule(): bool
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
+
         // Delete modules only if we find info.xml in the module path
-        if (cFileHandler::exists($this->modulePath . 'info.xml')) {
+        if (isset($this->modulePath) && cFileHandler::exists($this->modulePath . 'info.xml')) {
             return cDirHandler::recursiveRmdir($this->modulePath);
         } else {
             return false;
@@ -584,8 +584,12 @@ class cModuleHandler
      * @return string|bool Content of a module input file or false on failure
      * @throws cInvalidArgumentException
      */
-    public function readInput(bool $isSource = false)
+    public function readInput(bool $isSource = false): bool|string
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
+
         $inputFilePath = $this->modulePath . $this->directories['php'] . $this->moduleAlias . '_input.php';
         if (!cFileHandler::exists($inputFilePath)) {
             return false;
@@ -606,8 +610,12 @@ class cModuleHandler
      * @return bool|string Content of a module output file or false on failure
      * @throws cInvalidArgumentException
      */
-    public function readOutput(bool $isSource = false)
+    public function readOutput(bool $isSource = false): bool|string
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
+
         $inputFilePath = $this->modulePath . $this->directories['php'] . $this->moduleAlias . '_output.php';
         if (!cFileHandler::exists($inputFilePath)) {
             return false;
@@ -630,6 +638,10 @@ class cModuleHandler
      */
     protected function createModuleDirectory(string $type): bool
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
+
         if ($this->directoryTypeExists($type)) {
             if (!is_dir($this->modulePath . $this->directories[$type])) {
                 if (!cDirHandler::create($this->modulePath . $this->directories[$type])) {
@@ -670,6 +682,9 @@ class cModuleHandler
      */
     public function moduleWriteable(string $type): bool
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
         if (!$this->directoryTypeExists($type)) {
             return false;
         }
@@ -696,6 +711,10 @@ class cModuleHandler
      */
     public function saveOutput(?string $output = null): bool
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
+
         $fileName = $this->modulePath . $this->directories['php'] . $this->moduleAlias . '_output.php';
 
         if (!$this->createModuleDirectory('php')
@@ -728,6 +747,10 @@ class cModuleHandler
      */
     public function saveInput(?string $input = null): bool
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
+
         $fileName = $this->modulePath . $this->directories['php'] . $this->moduleAlias . '_input.php';
 
         if (!$this->createModuleDirectory('php')
@@ -768,6 +791,10 @@ class cModuleHandler
         ?string $type = null,
         ?string $alias = null
     ): bool {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
+
         if ($moduleName === null) {
             $moduleName = $this->moduleName;
         }
@@ -805,10 +832,14 @@ class cModuleHandler
      * @param string $output [optional]
      * @return bool If module exist or mkdir and saveInput and saveOutput success return true.
      *      Else if the mkdir or saveInput or saveOutput not success return false.
-     * @throws cException|cInvalidArgumentException
+     * @throws cException|cInvalidArgumentException|DOMException
      */
     public function createModule(string $input = '', string $output = ''): bool
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
+
         if ($input != '') {
             $this->moduleInput = $input;
         }
@@ -868,6 +899,10 @@ class cModuleHandler
      */
     public function renameModule(string $oldAlias, string $newAlias): bool
     {
+        if (!$this->isModuleLoaded()) {
+            return false;
+        }
+
         $newPath = $this->modulesPath . $newAlias;
 
         // try to rename the dir
@@ -951,40 +986,44 @@ class cModuleHandler
     {
         $result = [
             'state' => false,
-            'errorMessage' => 'Module path not exist',
+            'errorMessage' => '',
         ];
 
+        if (!$this->isModuleLoaded()) {
+            $result['errorMessage'] = 'Module is not loaded';
+            return $result;
+        }
         if (!$this->modulePathExists()) {
+            $result['errorMessage'] = 'Module path not exist';
             return $result;
         }
 
-        $module = new cApiModule($this->moduleId);
         $isError = 'none';
         $toCheck = '';
 
         // Set code as error before checking, if fatal exist
-        switch ($module->get('error')) {
-            case 'none';
+        switch ($this->module->get('error')) {
+            case 'none':
                 $toCheck = $inputType;
                 break;
-            case 'input';
+            case 'input':
                 if ($inputType == 'output') {
                     $toCheck = 'both';
                 }
                 break;
-            case 'output';
+            case 'output':
                 if ($inputType == 'input') {
                     $toCheck = 'both';
                 }
                 break;
-            case 'both';
+            case 'both':
                 break;
         }
 
-        if ($toCheck !== $module->get('error')) {
-            $module->set('error', $toCheck);
+        if ($toCheck !== $this->module->get('error')) {
+            $this->module->set('error', $toCheck);
             // Do not rewrite cache on validation it is rewritten when saving module
-            $module->store(true);
+            $this->module->store(true);
         }
 
         // Check code
@@ -1020,10 +1059,10 @@ class cModuleHandler
         }
 
         // Update error value for input and output
-        switch ($module->get('error')) {
-            case 'none';
+        switch ($this->module->get('error')) {
+            case 'none':
                 break;
-            case 'input';
+            case 'input':
                 if ($isError == 'none' && $inputType == 'output') {
                     $isError = 'input';
                 }
@@ -1031,7 +1070,7 @@ class cModuleHandler
                     $isError = 'both';
                 }
                 break;
-            case 'output';
+            case 'output':
                 if ($isError == 'none' && $inputType == 'input') {
                     $isError = 'output';
                 }
@@ -1039,7 +1078,7 @@ class cModuleHandler
                     $isError = 'both';
                 }
                 break;
-            case 'both';
+            case 'both':
                 if ($isError == 'none' && $inputType == 'input') {
                     $isError = 'output';
                 }
@@ -1051,12 +1090,12 @@ class cModuleHandler
 
         // Store error information in the database (to avoid re-eval for module
         // overview/menu)
-        if ($isError !== $module->get('error')) {
-            $module->set('error', $isError);
+        if ($isError !== $this->module->get('error')) {
+            $this->module->set('error', $isError);
 
             // Do not rewrite cache on validation
             // it is rewritten when saving module
-            $module->store(true);
+            $this->module->store(true);
         }
 
         return $result;
@@ -1075,7 +1114,6 @@ class cModuleHandler
     {
         $isError = false;
         $result = [
-            'state' => false,
             'errorMessage' => null,
         ];
 
@@ -1088,7 +1126,7 @@ class cModuleHandler
             $code = str_replace($entry['type'] . '[', '$' . $entry['type'] . '[', $code);
         }
 
-        $code = preg_replace(',\[(\d+)?CMS_VALUE\[(\d+)\](\d+)?\],i', '[\1\2\3]', $code);
+        $code = preg_replace(',\[(\d+)?CMS_VALUE\[(\d+)](\d+)?],i', '[\1\2\3]', $code);
         $code = str_replace('CMS_VALUE', '$CMS_VALUE', $code);
         $code = str_replace('CMS_VAR', '$CMS_VAR', $code);
 
@@ -1139,7 +1177,7 @@ class cModuleHandler
         // but they should see the error line
         if ($isError !== false) {
             if (!isset($modErrorMessage)) {
-                $pattern = '/(<phperror>|<\/phperror>|<b>|<\/b>|<br>|<br \/>)/im';
+                $pattern = '/(<phperror>|<\/phperror>|<b>|<\/b>|<br>|<br />)/im';
                 $modErrorMessage = trim(preg_replace($pattern, '', $output));
                 $errorPart1 = cString::getPartOfString($modErrorMessage, 0, cString::findFirstPos($modErrorMessage, ' in '));
                 $errorPart2 = cString::getPartOfString($modErrorMessage, cString::findFirstPos($modErrorMessage, ' on line '));

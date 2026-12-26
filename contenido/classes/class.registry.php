@@ -22,82 +22,50 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cRegistry
 {
-
     /**
      * Container for application variables.
      * Meant to set and get application wide variables as an alternative to
      * store them in global scope.
-     *
-     * @var array
      */
-    protected static $_appVars = [];
+    protected static array $appVars = [];
 
     /**
      * Container for ok messages.
-     *
      * @author frederic.schneider
-     * @var array
      */
-    protected static $_okMessages = [];
+    protected static array $okMessages = [];
 
     /**
      * Container for information messages.
-     *
      * @author konstantinos.katikakis
-     * @var array
      */
-    protected static $_infoMessages = [];
+    protected static array $infoMessages = [];
 
     /**
      * Container for error messages.
-     *
      * @author konstantinos.katikakis
-     * @var array
      */
-    protected static $_errMessages = [];
+    protected static array $errorMessages = [];
 
     /**
      * Container for warning messages.
-     *
      * @author konstantinos.katikakis
-     * @var array
      */
-    protected static $_warnMessages = [];
+    protected static array $warningMessages = [];
 
-    /**
-     * @var ?cApiLanguage
-     */
-    private static $_language;
+    private static ?cApiLanguage $language = null;
 
-    /**
-     * @var ?cApiClient
-     */
-    private static $_client;
+    private static ?cApiClient $client = null;
 
-    /**
-     * @var ?cApiArticle
-     */
-    private static $_article;
+    private static ?cApiArticle $article = null;
 
-    /**
-     * @var ?cApiArticleLanguage
-     */
-    private static $_articleLanguage;
+    private static ?cApiArticleLanguage $articleLanguage = null;
 
-    /**
-     * @var ?cApiCategory
-     */
-    private static $_category;
+    private static ?cApiCategory $category = null;
 
-    /**
-     * @var ?cApiCategoryLanguage
-     */
-    private static $_categoryLanguage;
+    private static ?cApiCategoryLanguage $categoryLanguage = null;
 
-    /**
-     * @var ?cApiCategoryArticle
-     */
-    private static $_categoryArticle;
+    private static ?cApiCategoryArticle $categoryArticle = null;
 
     /**
      * Function which returns path after the last possible place changing via
@@ -157,15 +125,25 @@ class cRegistry
      */
     public static function getBackendSessionId(): string
     {
-        return (string) self::_fetchGlobalVariable('contenido');
+        return (string) self::fetchGlobalVariable('contenido');
     }
 
     /**
-     * Returns the CONTENIDO backend language stored in the global variable "belang".
+     * Returns the CONTENIDO backend language stored in the global variable "belang" (e.g. 'de_DE', 'en_US', etc.).
      */
     public static function getBackendLanguage(): string
     {
-        return (string) self::_fetchGlobalVariable('belang');
+        return (string) self::fetchGlobalVariable('belang');
+    }
+
+    /**
+     * Returns the two-letter language code (e.g. 'de', 'en', etc.) of the CONTENIDO backend language.
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function getBackendLanguageCode(): string
+    {
+        // NOTE: No need to use the `cString` functions here, the backend language string contains ASCII characters
+        return substr(strtolower(self::getBackendLanguage()), 0, 2);
     }
 
     /**
@@ -173,7 +151,7 @@ class cRegistry
      */
     public static function isBackendEditMode(): bool
     {
-        return self::_fetchGlobalVariable('edit', false);
+        return self::fetchGlobalVariable('edit', false);
     }
 
     /**
@@ -190,9 +168,9 @@ class cRegistry
      */
     public static function getLanguageId(): int
     {
-        return (int) self::_fetchGlobalVariable(
+        return (int) self::fetchGlobalVariable(
             'lang',
-            self::_fetchGlobalVariable('load_lang', 0)
+            self::fetchGlobalVariable('load_lang', 0)
         );
     }
 
@@ -203,7 +181,7 @@ class cRegistry
      */
     public static function getLoadLanguageId(): int
     {
-        return (int) self::_fetchGlobalVariable('load_lang', 0);
+        return (int) self::fetchGlobalVariable('load_lang', 0);
     }
 
     /**
@@ -215,12 +193,15 @@ class cRegistry
     public static function getLanguage(bool $forceRefresh = false): cApiLanguage
     {
         $id = self::getLanguageId();
-        if ($forceRefresh || !self::$_language instanceof cApiLanguage
-            || (int) self::$_language->getId() !== $id) {
-            self::$_language = self::_fetchItemObject('cApiLanguage', $id);
+        if (
+            $forceRefresh
+            || !self::$language instanceof cApiLanguage
+            || (int) self::$language->getId() !== $id
+        ) {
+            self::$language = self::fetchItemObject('cApiLanguage', $id);
         }
 
-        return self::$_language;
+        return self::$language;
     }
 
     /**
@@ -228,9 +209,9 @@ class cRegistry
      */
     public static function getClientId(): int
     {
-        return (int) self::_fetchGlobalVariable(
+        return (int) self::fetchGlobalVariable(
             'client',
-            self::_fetchGlobalVariable('load_client', 0)
+            self::fetchGlobalVariable('load_client', 0)
         );
     }
 
@@ -240,7 +221,7 @@ class cRegistry
      */
     public static function getLoadClientId(): int
     {
-        return (int) self::_fetchGlobalVariable('load_client', 0);
+        return (int) self::fetchGlobalVariable('load_client', 0);
     }
 
     /**
@@ -251,7 +232,7 @@ class cRegistry
      */
     public static function getChangeClientId(): int
     {
-        return (int) self::_fetchGlobalVariable('changeclient', 0);
+        return (int) self::fetchGlobalVariable('changeclient', 0);
     }
 
     /**
@@ -263,12 +244,15 @@ class cRegistry
     public static function getClient(bool $forceRefresh = false): cApiClient
     {
         $id = self::getClientId();
-        if ($forceRefresh || !self::$_client instanceof cApiClient
-            || (int) self::$_client->getId() !== $id) {
-            self::$_client = self::_fetchItemObject('cApiClient', $id);
+        if (
+            $forceRefresh
+            || !self::$client instanceof cApiClient
+            || (int) self::$client->getId() !== $id
+        ) {
+            self::$client = self::fetchItemObject('cApiClient', $id);
         }
 
-        return self::$_client;
+        return self::$client;
     }
 
     /**
@@ -280,7 +264,7 @@ class cRegistry
     public static function getArticleId(bool $autoDetect = false): int
     {
         // TODO: autoDetect from front_content.php
-        return (int) self::_fetchGlobalVariable('idart', 0);
+        return (int) self::fetchGlobalVariable('idart', 0);
     }
 
     /**
@@ -292,12 +276,15 @@ class cRegistry
     public static function getArticle(bool $forceRefresh = false): cApiArticle
     {
         $id = self::getArticleId();
-        if ($forceRefresh || !self::$_article instanceof cApiArticle
-            || (int) self::$_article->getId() !== $id) {
-            self::$_article = self::_fetchItemObject('cApiArticle', $id);
+        if (
+            $forceRefresh
+            || !self::$article instanceof cApiArticle
+            || (int) self::$article->getId() !== $id
+        ) {
+            self::$article = self::fetchItemObject('cApiArticle', $id);
         }
 
-        return self::$_article;
+        return self::$article;
     }
 
     /**
@@ -309,7 +296,7 @@ class cRegistry
     public static function getArticleLanguageId(bool $autoDetect = false): int
     {
         // TODO: autoDetect from front_content.php
-        return (int) self::_fetchGlobalVariable('idartlang', 0);
+        return (int) self::fetchGlobalVariable('idartlang', 0);
     }
 
     /**
@@ -323,13 +310,13 @@ class cRegistry
         $id = self::getArticleLanguageId();
         if (
             $forceRefresh
-            || !self::$_articleLanguage instanceof cApiArticleLanguage
-            || (int) self::$_articleLanguage->getId() !== $id
+            || !self::$articleLanguage instanceof cApiArticleLanguage
+            || (int) self::$articleLanguage->getId() !== $id
         ) {
-            self::$_articleLanguage = self::_fetchItemObject('cApiArticleLanguage', $id);
+            self::$articleLanguage = self::fetchItemObject('cApiArticleLanguage', $id);
         }
 
-        return self::$_articleLanguage;
+        return self::$articleLanguage;
     }
 
     /**
@@ -341,7 +328,7 @@ class cRegistry
     public static function getCategoryId(bool $autoDetect = false): int
     {
         // TODO: autoDetect from front_content.php
-        return (int) self::_fetchGlobalVariable('idcat', 0);
+        return (int) self::fetchGlobalVariable('idcat', 0);
     }
 
     /**
@@ -355,13 +342,13 @@ class cRegistry
         $id = self::getCategoryId();
         if (
             $forceRefresh
-            || !self::$_category instanceof cApiCategory
-            || (int) self::$_category->getId() !== $id
+            || !self::$category instanceof cApiCategory
+            || (int) self::$category->getId() !== $id
         ) {
-            self::$_category = self::_fetchItemObject('cApiCategory', $id);
+            self::$category = self::fetchItemObject('cApiCategory', $id);
         }
 
-        return self::$_category;
+        return self::$category;
     }
 
     /**
@@ -373,7 +360,7 @@ class cRegistry
     public static function getCategoryLanguageId(bool $autoDetect = false): int
     {
         // TODO: autoDetect from front_content.php
-        return (int) self::_fetchGlobalVariable('idcatlang', 0);
+        return (int) self::fetchGlobalVariable('idcatlang', 0);
     }
 
     /**
@@ -385,12 +372,15 @@ class cRegistry
     public static function getCategoryLanguage(bool $forceRefresh = false): cApiCategoryLanguage
     {
         $id = self::getCategoryLanguageId();
-        if ($forceRefresh || !self::$_categoryLanguage instanceof cApiCategoryLanguage
-            || (int) self::$_categoryLanguage->getId() !== $id) {
-            self::$_categoryLanguage = self::_fetchItemObject('cApiCategoryLanguage', $id);
+        if (
+            $forceRefresh
+            || !self::$categoryLanguage instanceof cApiCategoryLanguage
+            || (int) self::$categoryLanguage->getId() !== $id
+        ) {
+            self::$categoryLanguage = self::fetchItemObject('cApiCategoryLanguage', $id);
         }
 
-        return self::$_categoryLanguage;
+        return self::$categoryLanguage;
     }
 
     /**
@@ -402,7 +392,7 @@ class cRegistry
     public static function getCategoryArticleId(bool $autoDetect = false): int
     {
         // TODO: autoDetect from front_content.php
-        return (int) self::_fetchGlobalVariable('idcatart', 0);
+        return (int) self::fetchGlobalVariable('idcatart', 0);
     }
 
     /**
@@ -414,12 +404,15 @@ class cRegistry
     public static function getCategoryArticle(bool $forceRefresh = false): cApiCategoryArticle
     {
         $id = self::getCategoryArticleId();
-        if ($forceRefresh || !self::$_categoryArticle instanceof cApiCategoryArticle
-            || (int) self::$_categoryArticle->getId() !== $id) {
-            self::$_categoryArticle = self::_fetchItemObject('cApiCategoryArticle', $id);
+        if (
+            $forceRefresh
+            || !self::$categoryArticle instanceof cApiCategoryArticle
+            || (int) self::$categoryArticle->getId() !== $id
+        ) {
+            self::$categoryArticle = self::fetchItemObject('cApiCategoryArticle', $id);
         }
 
-        return self::$_categoryArticle;
+        return self::$categoryArticle;
     }
 
     /**
@@ -428,7 +421,7 @@ class cRegistry
      */
     public static function getCurrentModuleId(): int
     {
-        return (int) self::_fetchGlobalVariable('cCurrentModule', 0);
+        return (int) self::fetchGlobalVariable('cCurrentModule', 0);
     }
 
     /**
@@ -437,7 +430,7 @@ class cRegistry
      */
     public static function getCurrentContainerId(): int
     {
-        return (int) self::_fetchGlobalVariable('cCurrentContainer', 0);
+        return (int) self::fetchGlobalVariable('cCurrentContainer', 0);
     }
 
     /**
@@ -446,7 +439,7 @@ class cRegistry
      */
     public static function getFrame(): string
     {
-        return (string) self::_fetchGlobalVariable('frame', '');
+        return (string) self::fetchGlobalVariable('frame', '');
     }
 
     /**
@@ -454,7 +447,7 @@ class cRegistry
      */
     public static function getSession(): ?cSession
     {
-        $value = self::_fetchGlobalVariable('sess');
+        $value = self::fetchGlobalVariable('sess');
 
         return $value instanceof cSession ? $value : null;
     }
@@ -464,7 +457,7 @@ class cRegistry
      */
     public static function getAuth(): ?cAuth
     {
-        $value = self::_fetchGlobalVariable('auth');
+        $value = self::fetchGlobalVariable('auth');
 
         return $value instanceof cAuth ? $value : null;
     }
@@ -476,7 +469,7 @@ class cRegistry
      */
     public static function getArea(): string
     {
-        return (string) self::_fetchGlobalVariable('area');
+        return (string) self::fetchGlobalVariable('area');
     }
 
     /**
@@ -486,7 +479,7 @@ class cRegistry
      */
     public static function getAction(): string
     {
-        return (string) self::_fetchGlobalVariable('action');
+        return (string) self::fetchGlobalVariable('action');
     }
 
     /**
@@ -497,7 +490,7 @@ class cRegistry
      */
     public static function getChangeLang(): int
     {
-        return (int) self::_fetchGlobalVariable('changelang');
+        return (int) self::fetchGlobalVariable('changelang');
     }
 
     /**
@@ -508,8 +501,8 @@ class cRegistry
      */
     public static function getErrSite(): array
     {
-        $idcat = self::_fetchGlobalVariable('errsite_idcat');
-        $idart = self::_fetchGlobalVariable('errsite_idart');
+        $idcat = self::fetchGlobalVariable('errsite_idcat');
+        $idart = self::fetchGlobalVariable('errsite_idart');
 
         return [
             'idcat' => $idcat[1],
@@ -522,7 +515,7 @@ class cRegistry
      */
     public static function getPerm(): ?cPermission
     {
-        $value = self::_fetchGlobalVariable('perm');
+        $value = self::fetchGlobalVariable('perm');
 
         return $value instanceof cPermission ? $value : null;
     }
@@ -532,7 +525,7 @@ class cRegistry
      */
     public static function getConfig(): array
     {
-        return self::_fetchGlobalVariable('cfg', []);
+        return self::fetchGlobalVariable('cfg', []);
     }
 
     /**
@@ -540,18 +533,12 @@ class cRegistry
      * for a certain configuration option if a $optionName is given.
      * In this case a $default value can be given which will be returned if this
      * option is not defined.
-     *
-     * @param ?string $sectionName
-     * @param ?string $optionName
-     * @param mixed|null $defaultValue
-     * @return mixed
      */
     public static function getConfigValue(
         ?string $sectionName = null,
         ?string $optionName = null,
-        $defaultValue = null
-    )
-    {
+        mixed $defaultValue = null
+    ): mixed {
         // get general configuration array
         $cfg = self::getConfig();
 
@@ -577,11 +564,12 @@ class cRegistry
      * Returns the client configuration array stored in the global variable "cfgClient".
      * If no client ID is specified or is 0 the complete array is returned.
      *
-     * @param int $clientId Client ID
+     * @param int|string $clientId Client ID
+     * @todo Client id should be of type int!
      */
-    public static function getClientConfig($clientId = 0): array
+    public static function getClientConfig(int|string $clientId = 0): array
     {
-        $clientConfig = self::_fetchGlobalVariable('cfgClient', []);
+        $clientConfig = self::fetchGlobalVariable('cfgClient', []);
 
         if ($clientId == 0) {
             return $clientConfig;
@@ -629,7 +617,7 @@ class cRegistry
      */
     public static function getCecRegistry(): cApiCecRegistry
     {
-        return self::_fetchGlobalVariable('_cecRegistry');
+        return self::fetchGlobalVariable('_cecRegistry');
     }
 
     /**
@@ -638,29 +626,28 @@ class cRegistry
      * @param string $key
      * @param mixed $value
      */
-    public static function setAppVar(string $key, $value)
+    public static function setAppVar(string $key, mixed $value): void
     {
-        self::$_appVars[$key] = $value;
+        self::$appVars[$key] = $value;
     }
 
     /**
      * Getter for an application variable.
      *
-     * @param mixed|null $default Default value to return, if the application variable doesn't exist
-     * @return mixed
+     * @param mixed $default Default value to return, if the application variable doesn't exist
      */
-    public static function getAppVar(string $key, $default = null)
+    public static function getAppVar(string $key, mixed $default = null): mixed
     {
-        return self::$_appVars[$key] ?? $default;
+        return self::$appVars[$key] ?? $default;
     }
 
     /**
      * Unsets an existing application variable.
      */
-    public static function unsetAppVar(string $key)
+    public static function unsetAppVar(string $key): void
     {
-        if (isset(self::$_appVars[$key])) {
-            unset(self::$_appVars[$key]);
+        if (isset(self::$appVars[$key])) {
+            unset(self::$appVars[$key]);
         }
     }
 
@@ -670,9 +657,8 @@ class cRegistry
      *
      * @param string $variableName Name of the global variable
      * @param mixed|null $defaultValue Default value
-     * @return mixed
      */
-    final protected static function _fetchGlobalVariable(string $variableName, $defaultValue = null)
+    final protected static function fetchGlobalVariable(string $variableName, mixed $defaultValue = null): mixed
     {
         return $GLOBALS[$variableName] ?? $defaultValue;
     }
@@ -680,15 +666,15 @@ class cRegistry
     /**
      * Fetches the corresponding Item object for the specific class name and its primary key value.
      *
-     * @param string $apiClassName Name of the api class
-     * @param int $objectId Primary key value
-     * @return Item|object
+     * @template T of Item
+     * @param class-string<T> $apiClassName
+     * @return T
      * @throws cInvalidArgumentException
      *         if the given objectId is not greater than 0 or the given class does not exist
      */
-    final protected static function _fetchItemObject(string $apiClassName, $objectId)
+    final protected static function fetchItemObject(string $apiClassName, int $objectId)
     {
-        if ((int)$objectId <= 0) {
+        if ($objectId <= 0) {
             throw new cInvalidArgumentException('Object ID must be greater than 0.');
         }
 
@@ -706,52 +692,9 @@ class cRegistry
      *
      * @param array $features Array with class name definitions
      */
-    final public static function bootstrap(array $features)
+    final public static function bootstrap(array $features): void
     {
-        $cfg = self::getConfig();
-
-        $sessClass = $authClass = $permClass = NULL;
-
-        $bootstrapFeatures = [
-            'sess',
-            'auth',
-            'perm',
-        ];
-
-        foreach ($bootstrapFeatures as $feature) {
-            $varFeatureClass = $feature . 'Class';
-            if (isset($cfg['bootstrap'][$feature]) && class_exists($cfg['bootstrap'][$feature])) {
-                $$varFeatureClass = $cfg['bootstrap'][$feature];
-            } elseif (isset($features[$feature]) && class_exists($features[$feature])) {
-                $$varFeatureClass = $features[$feature];
-            }
-        }
-
-        if (isset($sessClass)) {
-            global $sess;
-            if (!$sess instanceof cSession) {
-                /** @var cSession $sess */
-                $sess = new $sessClass();
-                $sess->start();
-            }
-        }
-
-        if (isset($authClass)) {
-            global $auth;
-            if (!$auth instanceof cAuth) {
-                /** @var cAuth $auth */
-                $auth = new $authClass();
-            }
-            $auth->start();
-        }
-
-        if (isset($permClass)) {
-            global $perm;
-            if (!$perm instanceof cPermission) {
-                /** @var cPermission $perm */
-                $perm = new $permClass();
-            }
-        }
+        cBootstrapFrameworkServices::initialize($features, self::getConfig());
 
         self::bootstrapEncodings();
     }
@@ -763,27 +706,7 @@ class cRegistry
      */
     final public static function bootstrapEncodings(bool $forceRefresh = false): void
     {
-        // NOTE: The global variable is needed, since some parts still rely on it!
-        global $encoding;
-
-        $sess = self::getSession();
-        $sess->register('encoding');
-
-        $languageEncodings = self::getAppVar('languageEncodings', []);
-
-        if ($forceRefresh || $languageEncodings === []) {
-            try {
-                $languageCollection = new cApiLanguageCollection();
-                $languageEncodings = $languageCollection->getLanguageIdEncodingMap();
-            } catch (cDbException|cException $e) {
-                cError($e->getMessage());
-                $languageEncodings = [];
-            }
-
-            self::setAppVar('languageEncodings', $languageEncodings);
-        }
-
-        $encoding = $languageEncodings;
+        cBootstrapEncodings::initialize($forceRefresh);
     }
 
     /**
@@ -792,7 +715,7 @@ class cRegistry
      * @throws cInvalidArgumentException
      * @author frederic.schneider
      */
-    final public static function shutdown(bool $debugShowAll = true)
+    final public static function shutdown(bool $debugShowAll = true): void
     {
         static $shutdownInvoked;
 
@@ -806,9 +729,7 @@ class cRegistry
         }
 
         $sess = self::getSession();
-        if (isset($sess)) {
-            $sess->freeze();
-        }
+        $sess?->freeze();
     }
 
     /**
@@ -816,9 +737,9 @@ class cRegistry
      *
      * @author frederic.schneider
      */
-    public static function addOkMessage(string $message)
+    public static function addOkMessage(string $message): void
     {
-        self::$_okMessages[] = $message;
+        self::$okMessages[] = $message;
     }
 
     /**
@@ -826,9 +747,9 @@ class cRegistry
      *
      * @author konstantinos.katikakis
      */
-    public static function addInfoMessage(string $message)
+    public static function addInfoMessage(string $message): void
     {
-        self::$_infoMessages[] = $message;
+        self::$infoMessages[] = $message;
     }
 
     /**
@@ -836,9 +757,9 @@ class cRegistry
      *
      * @author konstantinos.katikakis
      */
-    public static function addErrorMessage(string $message)
+    public static function addErrorMessage(string $message): void
     {
-        self::$_errMessages[] = $message;
+        self::$errorMessages[] = $message;
     }
 
     /**
@@ -846,9 +767,9 @@ class cRegistry
      *
      * @author konstantinos.katikakis
      */
-    public static function addWarningMessage(string $message)
+    public static function addWarningMessage(string $message): void
     {
-        self::$_warnMessages[] = $message;
+        self::$warningMessages[] = $message;
     }
 
     /**
@@ -856,13 +777,13 @@ class cRegistry
      *
      * @author frederic.schneider
      */
-    public static function appendLastOkMessage(string $message)
+    public static function appendLastOkMessage(string $message): void
     {
-        $key = cArray::getLastKey(self::$_okMessages);
+        $key = cArray::getLastKey(self::$okMessages);
         if (is_null($key)) {
-            self::$_okMessages[] = $message;
+            self::$okMessages[] = $message;
         } else {
-            self::$_okMessages[$key] .= "<br>" . $message;
+            self::$okMessages[$key] .= '<br>' . $message;
         }
     }
 
@@ -871,13 +792,13 @@ class cRegistry
      *
      * @author mischa.holz
      */
-    public static function appendLastInfoMessage(string $message)
+    public static function appendLastInfoMessage(string $message): void
     {
-        $key = cArray::getLastKey(self::$_infoMessages);
+        $key = cArray::getLastKey(self::$infoMessages);
         if (is_null($key)) {
-            self::$_infoMessages[] = $message;
+            self::$infoMessages[] = $message;
         } else {
-            self::$_infoMessages[$key] .= "<br>" . $message;
+            self::$infoMessages[$key] .= '<br>' . $message;
         }
     }
 
@@ -886,13 +807,13 @@ class cRegistry
      *
      * @author mischa.holz
      */
-    public static function appendLastErrorMessage(string $message)
+    public static function appendLastErrorMessage(string $message): void
     {
-        $key = cArray::getLastKey(self::$_errMessages);
+        $key = cArray::getLastKey(self::$errorMessages);
         if (is_null($key)) {
-            self::$_errMessages[] = $message;
+            self::$errorMessages[] = $message;
         } else {
-            self::$_errMessages[$key] .= "<br>" . $message;
+            self::$errorMessages[$key] .= '<br>' . $message;
         }
     }
 
@@ -901,13 +822,13 @@ class cRegistry
      *
      * @author mischa.holz
      */
-    public static function appendLastWarningMessage(string $message)
+    public static function appendLastWarningMessage(string $message): void
     {
-        $key = cArray::getLastKey(self::$_warnMessages);
+        $key = cArray::getLastKey(self::$warningMessages);
         if (is_null($key)) {
-            self::$_warnMessages[] = $message;
+            self::$warningMessages[] = $message;
         } else {
-            self::$_warnMessages[$key] .= "<br>" . $message;
+            self::$warningMessages[$key] .= '<br>' . $message;
         }
     }
 
@@ -918,7 +839,7 @@ class cRegistry
      */
     public static function getOkMessages(): array
     {
-        return self::$_okMessages;
+        return self::$okMessages;
     }
 
     /**
@@ -928,7 +849,7 @@ class cRegistry
      */
     public static function getInfoMessages(): array
     {
-        return self::$_infoMessages;
+        return self::$infoMessages;
     }
 
     /**
@@ -938,7 +859,7 @@ class cRegistry
      */
     public static function getErrorMessages(): array
     {
-        return self::$_errMessages;
+        return self::$errorMessages;
     }
 
     /**
@@ -948,7 +869,7 @@ class cRegistry
      */
     public static function getWarningMessages(): array
     {
-        return self::$_warnMessages;
+        return self::$warningMessages;
     }
 
     /**
@@ -971,7 +892,7 @@ class cRegistry
      * @return string|bool Name of encoding or false if no language found
      * TODO The return value should be `string|null` or the default value 'utf-8'
      */
-    public static function getEncoding(?int $languageId = null)
+    public static function getEncoding(?int $languageId = null): bool|string
     {
         $languageEncodings = self::getAppVar('languageEncodings', []);
         $id = $languageId ?: self::getLanguageId();
@@ -1002,5 +923,48 @@ class cRegistry
         self::bootstrapEncodings($forceRefresh);
 
         return self::getAppVar('languageEncodings', []);
+    }
+
+    /**
+     * Returns the current online-user (logged-in user).
+     *
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function getOnlineUser(): cApiUser|cApiFrontendUser|null
+    {
+        $auth = self::getAuth();
+        if (!$auth || !$auth->isLoggedIn()) {
+            return null;
+        }
+
+        return self::getUser($auth->getUserId());
+    }
+
+    /**
+     * Returns the user either the backend user or the frontend user instance by user id.
+     *
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function getUser(string|int $userId): cApiUser|cApiFrontendUser|null
+    {
+        $key = __METHOD__ . '-' . $userId;
+        $user = self::getAppVar($key);
+        if ($user) {
+            return $user;
+        }
+
+        try {
+            $user = new cApiFrontendUser((int) $userId);
+            if (!$user->isLoaded()) {
+                $user = new cApiUser((string) $userId);
+            }
+            if ($user->isLoaded()) {
+                self::setAppVar($key, $user);
+            }
+            return $user->isLoaded() ? $user : null;
+        } catch (cDbException|cInvalidArgumentException|cException $e) {
+            $e->log();
+            return null;
+        }
     }
 }

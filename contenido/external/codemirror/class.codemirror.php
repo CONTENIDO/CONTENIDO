@@ -20,80 +20,90 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  * @package    Core
  * @subpackage Backend
  */
-class CodeMirror {
+class CodeMirror
+{
+    /**
+     * @var array Mapping of supported sytax types to their corredponding mime type.
+     */
+    private const SYNTAX_MIME_TYPE_MAP = [
+        'php' => 'application/x-httpd-php',
+        'html' => 'text/html',
+        'css' => 'text/css',
+        'js' => 'text/javascript',
+    ];
+
+    /**
+     * @var array Mapping of sytax to the CodeMirror mnodes.
+     */
+    private const SYNTAX_MODE_MAP = [
+        'js' => ['javascript'],
+        'css' => ['css'],
+        'html' => ['javascript', 'css', 'xml', 'htmlmixed'],
+        'php' => ['javascript', 'css', 'xml', 'php', 'clike'],
+    ];
+
+    /**
+     * @var string
+     */
+    private const DEFAULT_MIME_TYPE = 'text/plain';
+
+    /**
+     * @var string Path to CodeMirror sources within the contenido folder.
+     */
+    private string $selfPath = 'external/codemirror';
 
     /**
      * Properties which were used to init CodeMirror
-     *
-     * @var array
      */
-    private $_properties = [];
+    private array $properties = [];
 
     /**
      * HTML-ID of textarea which is replaced by CodeMirror
-     *
-     * @var string
      */
-    private $_textareaId;
+    private string $textareaId;
 
     /**
-     * defines if textarea is used or not (by system/client/user property)
-     *
-     * @var boolean
+     * Defines if textarea is used or not (by system/client/user property)
      */
-    private $_activated = true;
+    private bool $activated = true;
 
     /**
      * defines if js-script for CodeMirror is included on rendering process
-     *
-     * @var boolean
      */
-    private $_addScript;
+    private bool $addScript;
 
     /**
-     * The CONTENIDO configuration array
-     *
-     * @var array
+     * Language of CodeMirror, a two letter language code like 'en', 'de', etc.
      */
-    private $_cfg;
-
-    /**
-     * Language of CodeMirror
-     *
-     * @var string
-     */
-    private $_language;
+    private string $languageCode;
 
     /**
      * Syntax of CodeMirror
-     *
-     * @var string
      */
-    private $_syntax;
+    private string $syntax;
 
     /**
      * Constructor of CodeMirror initializes class variables
      *
      * @param string $id - The id of textarea which is replaced by editor
-     * @param string $syntax - Name of syntax highlighting which is used (html,
-     *        css, js, php, ...)
-     * @param string $lang - lang which is used into editor. Notice NOT
-     *        CONTENIDO language id
-     *        ex: de, en ... To get it from CONTENIDO language use:
-     *        substr(strtolower($belang), 0, 2) in backend
-     * @param bool $addScript - defines if CodeMirror script is included or
-     *        not
+     * @param string $syntax - Name of syntax highlighting which is used (html, css, js, php, ...)
+     * @param string $languageCode - The two-letter language ('en', 'de', etc.) code of the CONTENIDO backend language.
+     * @param bool $addScript - defines if CodeMirror script is included or not
      *        interesting when there is more than only one editor on page
-     * @param array $cfg The CONTENIDO configuration array
      * @param bool $editable - Optional defines if content is editable or not
      */
-    public function __construct($id, $syntax, $lang, $addScript, $cfg, $editable = true) {
+    public function __construct(
+        string $id,
+        string $syntax,
+        string $languageCode,
+        bool $addScript,
+        bool $editable = true
+    ) {
         // init class variables
-        $this->_cfg        = (array)$cfg;
-        $this->_addScript  = (boolean)$addScript;
-        $this->_textareaId = (string)$id;
-        $this->_language   = (string)$lang;
-        $this->_syntax     = (string)$syntax;
+        $this->addScript  = $addScript;
+        $this->textareaId = $id;
+        $this->languageCode = $languageCode;
+        $this->syntax = $syntax;
 
         // make content not editable if not allowed
         if (!$editable) {
@@ -105,13 +115,13 @@ class CodeMirror {
         $this->setProperty('matchBrackets', 'true', true);
         $this->setProperty('indentUnit', 4, true);
         $this->setProperty('indentWithTabs', 'true', true);
-        $this->setProperty('enterMode', 'keep', false);
-        $this->setProperty('tabMode', 'shift', false);
+        $this->setProperty('enterMode', 'keep');
+        $this->setProperty('tabMode', 'shift');
 
         // internal function which appends more properties to $this->setProperty
         // which where defined by user or sysadmin in system-properties /
         // client settings / user settings ...
-        $this->_getSystemProperties();
+        $this->getSystemProperties();
     }
 
     /**
@@ -121,19 +131,20 @@ class CodeMirror {
      * Function also checks if CodeMirror is activated or deactivated
      * by user.
      */
-    private function _getSystemProperties() {
+    private function getSystemProperties(): void
+    {
         // check if editor is disabled or enabled by user/admin
         if (getEffectiveSetting('codemirror', 'activated', 'true') == 'false') {
-            $this->_activated = false;
+            $this->activated = false;
         }
 
         $userSettings = getEffectiveSettingsByType('codemirror');
         foreach ($userSettings as $key => $value) {
-            if ($key != 'activated') {
-                if ($value == 'true' || $value == 'false' || is_numeric($value)) {
+            if ($key !== 'activated') {
+                if ($value === 'true' || $value === 'false' || is_numeric($value)) {
                     $this->setProperty($key, $value, true);
                 } else {
-                    $this->setProperty($key, $value, false);
+                    $this->setProperty($key, $value);
                 }
             }
         }
@@ -144,16 +155,15 @@ class CodeMirror {
      * existing properties were overwritten
      *
      * @param string $name - Name of CodeMirror property
-     * @param string $value - Value of CodeMirror property
+     * @param mixed $value - Value of CodeMirror property (scalar value like string, int, bool, etc.)
      * @param bool $isNumeric - Defines if value is numeric or not
      *        in case of a numeric value, there is no need to use
      *        quotes
      */
-    public function setProperty($name, $value, $isNumeric = false) {
+    public function setProperty(string $name, mixed $value, bool $isNumeric = false): void
+    {
         // datatype check
-        $name = (string) $name;
         $value = (string) $value;
-        $isNumeric = (boolean) $isNumeric;
 
         // generate a new array for new property
         $record = [
@@ -164,63 +174,32 @@ class CodeMirror {
 
         // append it to class variable $this->aProperties
         // when key already exists, overwrite it
-        $this->_properties[$name] = $record;
+        $this->properties[$name] = $record;
     }
 
-    private function _getSyntaxScripts() {
-        $modes = [];
-
-        $syntax = $this->_syntax;
-        if ($syntax == 'js' || $syntax == 'html' || $syntax == 'php') {
-            $modes[] = 'javascript';
-        }
-
-        if ($syntax == 'css' || $syntax == 'html' || $syntax == 'php') {
-            $modes[] = 'css';
-        }
-
-        if ($syntax == 'html' || $syntax == 'php') {
-            $modes[] = 'xml';
-        }
-
-        if ($syntax == 'php') {
-            $modes[] = 'php';
-            $modes[] = 'clike';
-        }
-
-        if ($syntax == 'html') {
-            $modes[] = 'htmlmixed';
-        }
+    private function getSyntaxScripts(): string
+    {
+        $modes = self::SYNTAX_MODE_MAP[$this->syntax] ?? [];
 
         $js = '';
-        $conPath = cRegistry::getBackendUrl();
-        $pathTemplate = 'external/codemirror/mode/%s/%s.js';
+        $conUrl = cRegistry::getBackendUrl();
+        $pathTemplate = $this->getSelfPath() . '/mode/%s/%s.js';
+
         foreach ($modes as $mode) {
             $path = sprintf($pathTemplate, $mode, $mode);
-            $js .= cHTMLScript::external($conPath . cAsset::backend($path)) . PHP_EOL;
+            $js .= cHTMLScript::external($conUrl . cAsset::backend($path)) . PHP_EOL;
         }
 
         return $js;
     }
 
-    private function _getSyntaxName() {
-        if ($this->_syntax == 'php') {
-            return 'application/x-httpd-php';
+    private function getSyntaxName(): string
+    {
+        if (array_key_exists($this->syntax, self::SYNTAX_MIME_TYPE_MAP)) {
+            return self::SYNTAX_MIME_TYPE_MAP[$this->syntax];
+        } else {
+            return self::DEFAULT_MIME_TYPE;
         }
-
-        if ($this->_syntax == 'html') {
-            return 'text/html';
-        }
-
-        if ($this->_syntax == 'css') {
-            return 'text/css';
-        }
-
-        if ($this->_syntax == 'js') {
-            return 'text/javascript';
-        }
-
-        return 'text/plain';
     }
 
     /**
@@ -228,79 +207,68 @@ class CodeMirror {
      *
      * @return string - js_script for CodeMirror
      */
-    public function renderScript() {
+    public function renderScript(): string
+    {
         // if editor is disabled, there is no need to render this script
-        if (!$this->_activated) {
+        if (!$this->activated) {
             return '';
         }
 
-        // if external js file for editor should be included, do this here
-        $js = '';
-        if ($this->_addScript) {
-            $conPath = cRegistry::getBackendUrl();
-            $path = $conPath . 'external/codemirror/';
+        $template = new cTemplate();
 
-            $language = $this->_language;
-            if (!file_exists($this->_cfg['path']['contenido'] . 'external/codemirror/lib/lang/' . $language . '.js')) {
-                $language = 'en';
+        // if asset files (js-, or css-files) for editor should be included, do this here
+        $assets = '';
+        if ($this->addScript) {
+            $conUrl = cRegistry::getBackendUrl();
+            $selfPath = $this->getSelfPath();
+
+            $languageCode = $this->languageCode;
+
+            if (!file_exists(cRegistry::getBackendPath() . $selfPath . '/lib/lang/' . $languageCode . '.js')) {
+                $languageCode = 'en';
             }
 
-            $js .= cHTMLScript::external($conPath . cAsset::backend('external/codemirror/lib/lang/' . $language . '.js')) . PHP_EOL;
-            $js .= cHTMLScript::external($conPath . cAsset::backend('external/codemirror/lib/codemirror.js')) . PHP_EOL;
-            $js .= cHTMLScript::external($conPath . cAsset::backend('external/codemirror/lib/util/foldcode.js')) . PHP_EOL;
-            $js .= cHTMLScript::external($conPath . cAsset::backend('external/codemirror/lib/util/dialog.js')) . PHP_EOL;
-            $js .= cHTMLScript::external($conPath . cAsset::backend('external/codemirror/lib/util/searchcursor.js')) . PHP_EOL;
-            $js .= cHTMLScript::external($conPath . cAsset::backend('external/codemirror/lib/util/search.js')) . PHP_EOL;
-            $js .= cHTMLScript::external($conPath . cAsset::backend('external/codemirror/lib/contenido_integration.js')) . PHP_EOL;
-            $js .= $this->_getSyntaxScripts();
-            $js .= cHTMLLinkTag::stylesheet($conPath . cAsset::backend('external/codemirror/lib/codemirror.css')) . PHP_EOL;
-            $js .= cHTMLLinkTag::stylesheet($conPath . cAsset::backend('external/codemirror/lib/util/dialog.css')) . PHP_EOL;
-            $js .= cHTMLLinkTag::stylesheet($conPath . cAsset::backend('external/codemirror/lib/contenido_integration.css')) . PHP_EOL;
+            $assets .= cHTMLScript::external($conUrl . cAsset::backend($selfPath . '/lib/lang/' . $languageCode . '.js')) . PHP_EOL;
+            $assets .= cHTMLScript::external($conUrl . cAsset::backend($selfPath . '/lib/codemirror.js')) . PHP_EOL;
+            $assets .= cHTMLScript::external($conUrl . cAsset::backend($selfPath . '/lib/util/foldcode.js')) . PHP_EOL;
+            $assets .= cHTMLScript::external($conUrl . cAsset::backend($selfPath . '/lib/util/dialog.js')) . PHP_EOL;
+            $assets .= cHTMLScript::external($conUrl . cAsset::backend($selfPath . '/lib/util/searchcursor.js')) . PHP_EOL;
+            $assets .= cHTMLScript::external($conUrl . cAsset::backend($selfPath . '/lib/util/search.js')) . PHP_EOL;
+            $assets .= cHTMLScript::external($conUrl . cAsset::backend($selfPath . '/lib/contenido_integration.js')) . PHP_EOL;
+            $assets .= $this->getSyntaxScripts();
+            $assets .= cHTMLLinkTag::stylesheet($conUrl . cAsset::backend($selfPath . '/lib/codemirror.css')) . PHP_EOL;
+            $assets .= cHTMLLinkTag::stylesheet($conUrl . cAsset::backend($selfPath . '/lib/util/dialog.css')) . PHP_EOL;
+            $assets .= cHTMLLinkTag::stylesheet($conUrl . cAsset::backend($selfPath . '/lib/contenido_integration.css')) . PHP_EOL;
         }
 
-        // define template for CodeMirror script
-        $js .= <<<JS
-<script type="text/javascript">
-(function(Con, $) {
-    $(function() {
-        if (!$('#{ID}')[0]) {
-            // Node is missing, nothing to initialize here...
-            return;
-        }
-        Con.CodeMirrorHelper.init('{ID}', {
-            extraKeys: {
-                'F11': function() {
-                    Con.CodeMirrorHelper.toggleFullscreenEditor('{ID}');
-                },
-                'Esc': function() {
-                    Con.CodeMirrorHelper.toggleFullscreenEditor('{ID}');
-                }
-            }
-            /*{PROPERTIES}*/
-        });
-    });
-})(Con, Con.$);
-</script>
-JS;
+        $this->setProperty('mode', $this->getSyntaxName());
+        $this->setProperty('theme', 'default ' . $this->textareaId);
 
-        $this->setProperty('mode', $this->_getSyntaxName(), false);
-        $this->setProperty('theme', 'default ' . $this->_textareaId, false);
-
-        // get all stored properties and convert it in order to insert it into
-        // CodeMirror js template
+        // Get all stored properties and convert it in order to insert it into CodeMirror js template
         $properties = '';
-        foreach ($this->_properties as $property) {
+        foreach ($this->properties as $property) {
             if ($property['is_numeric']) {
-                $properties .= ', ' . $property['name'] . ': ' . $property['value'];
+                $properties .= sprintf(', %s: %s', $property['name'], $property['value']);
             } else {
-                $properties .= ', ' . $property['name'] . ': "' . $property['value'] . '"';
+                $properties .= sprintf(', %s: "%s"', $property['name'], $property['value']);
             }
         }
 
-        // fill js template
-        $textareaId = $this->_textareaId;
-        $jsResult = str_replace('{ID}', $textareaId, $js);
-        return str_replace('/*{PROPERTIES}*/', $properties, $jsResult);
+        // Generate the template
+        $template->set('s', 'ASSETS', $assets);
+        $template->set('s', 'ID', $this->textareaId);
+        $template->set('s', 'PROPERTIES', $properties);
+
+        try {
+            return $template->generate(__DIR__ . '/template.codemirror.html', true);
+        } catch (cInvalidArgumentException $e) {
+            cError($e->getMessage());
+            return '';
+        }
     }
 
+    private function getSelfPath(): string
+    {
+        return $this->selfPath;
+    }
 }

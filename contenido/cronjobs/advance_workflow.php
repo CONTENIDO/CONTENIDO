@@ -41,8 +41,8 @@ while ($obj = $workflowArtAllocations->next()) {
     $articleLanguageId = $obj->get('idartlang');
     $lastUserSequenceId = $obj->get('lastusersequence');
 
-    $userSequence = piwf_getCurrentUserSequence($articleLanguageId, 0);
-    if (false === $userSequence) {
+    $userSequence = piwf_getCurrentUserSequence((int) $articleLanguageId, 0);
+    if (!$userSequence) {
         continue;
     }
 
@@ -71,32 +71,7 @@ while ($obj = $workflowArtAllocations->next()) {
             )
         );
 
-        // TODO Code is redundant with contenido/plugins/workflow/classes/class.workflowartallocation.php
-        switch ($timeUnit) {
-            case 'Seconds':
-                $maxTime = $startTime + $timeLimit;
-                break;
-            case 'Minutes':
-                $maxTime = $startTime + ($timeLimit * 60);
-                break;
-            case 'Hours':
-                $maxTime = $startTime + ($timeLimit * 3600);
-                break;
-            case 'Days':
-                $maxTime = $startTime + ($timeLimit * 86400);
-                break;
-            case 'Weeks':
-                $maxTime = $startTime + ($timeLimit * 604800);
-                break;
-            case 'Months':
-                $maxTime = $startTime + ($timeLimit * 2678400);
-                break;
-            case 'Years':
-                $maxTime = $startTime + ($timeLimit * 31536000);
-                break;
-            default:
-                $maxTime = $startTime + $timeLimit;
-        }
+        $maxTime = WorkflowHelper::makeMaxTime($startTime, $timeLimit, $timeUnit);
 
         if ($maxTime < time()) {
             $pos = $pos + 1;

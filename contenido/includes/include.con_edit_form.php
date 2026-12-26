@@ -628,7 +628,7 @@ if (
         $col = new cApiInUseCollection();
 
         // Remove all own marks
-        $col->removeSessionMarks($sess->id);
+        $col->removeSessionMarks($sess->getId());
 
         if (false === $isAdmin) {
             if (
@@ -638,7 +638,7 @@ if (
                 )
                 && $tmp_locked != 1
             ) {
-                $col->markInUse('article', $tmp_idartlang, $sess->id, $auth->getUserId());
+                $col->markInUse('article', $tmp_idartlang, $sess->getId(), $auth->getUserId());
                 $inUse = false;
                 if (
                     $versioningState == $versioning::STATE_SIMPLE
@@ -657,7 +657,7 @@ if (
                 )
                 && $tmp_locked == 1
             ) {
-                $col->markInUse('article', $tmp_idartlang, $sess->id, $auth->getUserId());
+                $col->markInUse('article', $tmp_idartlang, $sess->getId(), $auth->getUserId());
                 $inUse = true;
                 $disabled = 'disabled="disabled"';
                 $page->displayWarning(i18n('This article is currently frozen and can not be edited!'));
@@ -1422,9 +1422,9 @@ if (
         $page->set('s', 'BUTTONIMAGE', 'but_ok.gif');
     }
 
-    if (($lang_short = cString::getPartOfString(cString::toLowerCase($belang), 0, 2)) !== 'en') {
-        $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $lang_short . '.js')) . "\n"
-            . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $lang_short . '.js'));
+    if (($languageCode = cRegistry::getBackendLanguageCode()) !== 'en') {
+        $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $languageCode . '.js')) . "\n"
+            . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $languageCode . '.js'));
         $page->set('s', 'CAL_LANG', $langscripts);
     } else {
         $page->set('s', 'CAL_LANG', '');

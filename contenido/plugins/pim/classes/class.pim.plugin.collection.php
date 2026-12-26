@@ -28,10 +28,10 @@ class PimPluginCollection extends ItemCollection
     use cItemCollectionIdsByClientIdTrait;
 
     /**
-     * @var string Client id foreign key field name
+     * Client id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkClientIdName = 'idclient';
+    private string $fkClientIdName = 'idclient';
 
     /**
      * Constructor Function
@@ -160,9 +160,9 @@ class PimPluginCollection extends ItemCollection
 class PimPlugin extends Item
 {
     /**
-     * @var string Error storage
+     * Error storage
      */
-    protected $error;
+    protected string $error;
 
     /**
      * Constructor Function
@@ -382,7 +382,7 @@ class PimPlugin extends Item
                 max($newOrder, $oldOrder),
                 $idplugin
             ),
-            NULL,
+            null,
             'executionorder'
         );
 

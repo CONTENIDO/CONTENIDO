@@ -67,7 +67,7 @@ if ($_SESSION['configmode'] == 'save') {
     }
 } else {
     header('Content-Type: application/octet-stream');
-    header('Etag: ' . md5(mt_rand()));
+    header(sprintf('Etag: %s', cRandomizer::getBytes()));
     header('Content-Disposition: attachment;filename=config.php');
     $tpl->generate('templates/config.php.tpl');
 }

@@ -64,10 +64,8 @@ class UserForum
     {
         try {
             return i18n($key, self::$name);
-        } catch (\cException $e) {
-            error_log(sprintf(
-                'Plugin "%s" translation error: %s. Key: %s', self::$name, $e->getMessage(), $key)
-            );
+        } catch (cException $e) {
+            $e->log();
             return $key;
         }
     }

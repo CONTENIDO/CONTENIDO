@@ -20,7 +20,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PifaAjaxHandler
 {
-
     /**
      * Action constant to display a form for editing a PIFA form field.
      *
@@ -92,12 +91,11 @@ class PifaAjaxHandler
     public const GET_OPTION_ROW = 'pifa_get_option_row';
 
     /**
-     * @param $action
      * @throws PifaException if action is unknown
      * @throws PifaIllegalStateException
-     * @throws cDbException|cException
+     * @throws cDbException|cException|\Smarty\Exception
      */
-    function dispatch($action)
+    public function dispatch(string $action): void
     {
         $area = cRegistry::getArea();
 
@@ -114,7 +112,7 @@ class PifaAjaxHandler
                 $idform = cSecurity::toInteger($_GET['idform'] ?? '');
                 $idfield = cSecurity::toInteger($_GET['idfield'] ?? '');
                 $fieldType = cSecurity::toInteger($_GET['field_type'] ?? '');
-                $this->_getFieldForm($idform, $idfield, $fieldType);
+                $this->getFieldForm($idform, $idfield, $fieldType);
                 break;
 
             case self::POST_FIELD_FORM:
@@ -122,12 +120,12 @@ class PifaAjaxHandler
                 $idform = cSecurity::toInteger($_POST['idform'] ?? '');
                 $idfield = cSecurity::toInteger($_POST['idfield'] ?? '');
                 // $this->_editFieldForm($idform, $idfield);
-                $this->_postFieldForm($idform, $idfield);
+                $this->postFieldForm($idform, $idfield);
                 break;
 
             case self::DELETE_FIELD:
                 $idfield = cSecurity::toInteger($_GET['idfield'] ?? '');
-                $this->_deleteField($idfield);
+                $this->deleteField($idfield);
                 break;
 
             case self::DELETE_DATA:
@@ -135,24 +133,24 @@ class PifaAjaxHandler
                 $iddatas = explode(',', $_POST['iddatas'] ?? '');
                 $iddatas = array_map('cSecurity::toInteger', $iddatas);
                 $iddatas = array_filter($iddatas);
-                $this->_deleteData($idform, $iddatas);
+                $this->deleteData($idform, $iddatas);
                 break;
 
             case self::REORDER_FIELDS:
                 $idform = cSecurity::toInteger($_POST['idform']) ?? '';
                 $idfields = implode(',', array_map('cSecurity::toInteger', explode(',', $_POST['idfields'] ?? '')));
-                $this->_reorderFields($idform, $idfields);
+                $this->reorderFields($idform, $idfields);
                 break;
 
             case self::EXPORT_DATA:
                 $idform = cSecurity::toInteger($_GET['idform'] ?? '');
-                $this->_exportData($idform);
+                $this->exportData($idform);
                 break;
 
             case self::EXPORT_FORM:
                 $idform = cSecurity::toInteger($_POST['idform'] ?? '');
                 $withData = 'on' === $_POST['with_data'] ?? '';
-                $this->_exportForm($idform, $withData);
+                $this->exportForm($idform, $withData);
                 break;
 
             /**
@@ -166,12 +164,12 @@ class PifaAjaxHandler
             case self::GET_FILE:
                 $name = cSecurity::toString($_GET['name'] ?? '');
                 $file = cSecurity::toString($_GET['file'] ?? '');
-                $this->_getFile($name, $file);
+                $this->getFile($name, $file);
                 break;
 
             case self::GET_OPTION_ROW:
                 $index = cSecurity::toInteger($_GET['index'] ?? '');
-                $this->_getOptionRow($index);
+                $this->getOptionRow($index);
                 break;
 
             default:
@@ -184,13 +182,10 @@ class PifaAjaxHandler
     /**
      * Displays a form for editing a PIFA form field.
      *
-     * @param int $idform
-     * @param int $idfield
-     * @param int $fieldType
      * @throws PifaException
-     * @throws cDbException|cException
+     * @throws cDbException|cException|\Smarty\Exception
      */
-    private function _getFieldForm($idform, $idfield, $fieldType)
+    private function getFieldForm(int $idform, int $idfield, int $fieldType): void
     {
         $cfg = cRegistry::getConfig();
 
@@ -285,12 +280,10 @@ class PifaAjaxHandler
     /**
      * Processes a form for editing a PIFA form field.
      *
-     * @param int $idform
-     * @param int $idfield
      * @throws PifaException
-     * @throws cDbException|cException
+     * @throws cDbException|cException|\Smarty\Exception
      */
-    private function _postFieldForm($idform, $idfield)
+    private function postFieldForm(int $idform, int $idfield): void
     {
         $area = cRegistry::getArea();
 
@@ -525,7 +518,7 @@ class PifaAjaxHandler
         if (true === $isFieldCreated) {
 
             // update ranks of younger siblings
-            $sql = "-- PifaAjaxHandler->_postFieldForm()
+            $sql = "-- PifaAjaxHandler->postFieldForm()
                 UPDATE
                     " . cDb::getTableName('pifa_field') . "
                 SET
@@ -575,12 +568,13 @@ class PifaAjaxHandler
     }
 
     /**
-     * @param int $idfield
      * @throws PifaException
+     * @throws cDbException
+     * @throws cException
      */
-    private function _deleteField($idfield)
+    private function deleteField(int $idfield): void
     {
-        if (0 === $idfield) {
+        if ($idfield === 0) {
             $msg = Pifa::i18n('MISSING_IDFIELD');
             throw new PifaException($msg);
         }
@@ -590,13 +584,11 @@ class PifaAjaxHandler
     }
 
     /**
-     *
-     * @param int $idform
-     * @param array $iddatas
-     *
      * @throws PifaException
+     * @throws cDbException
+     * @throws cException
      */
-    private function _deleteData($idform, array $iddatas)
+    private function deleteData(int $idform, array $iddatas): void
     {
         if (empty($iddatas)) {
             $msg = Pifa::i18n('MISSING_IDDATA');
@@ -608,20 +600,20 @@ class PifaAjaxHandler
     }
 
     /**
-     * reorder fields
-     *
-     * @param int $idform
      * @param string $idfields CSV of integers
+     * @throws cDbException
      */
-    private function _reorderFields($idform, $idfields)
+    private function reorderFields(int $idform, string $idfields): void
     {
         PifaFieldCollection::reorder($idform, $idfields);
     }
 
     /**
-     * @param int $idform
+     * @throws PifaException
+     * @throws cDbException
+     * @throws cException
      */
-    private function _exportData($idform)
+    private function exportData(int $idform): void
     {
 
         // read and echo data
@@ -650,15 +642,15 @@ class PifaAjaxHandler
     }
 
     /**
-     * Create an PIFA form export file as XML and displays this as attachment
-     * for download.
+     * Create an PIFA form export file as XML and displays this as attachment for download.
      *
-     * @param int $idform of form to be exported
+     * @param int $idform
      * @param bool $withData if form data should be included
+     * @throws cDbException
+     * @throws cException
      */
-    private function _exportForm($idform, $withData)
+    private function exportForm(int $idform, bool $withData): void
     {
-
         // read and echo data
         $pifaForm = new PifaForm($idform);
         $filename = $pifaForm->get('data_table') . date('_Y_m_d_H_i_s') . '.xml';
@@ -687,11 +679,7 @@ class PifaAjaxHandler
         echo $xml;
     }
 
-    /**
-     * @param string $name
-     * @param string $file
-     */
-    private function _getFile($name, $file)
+    private function getFile(string $name, string $file): void
     {
         $cfg = cRegistry::getConfig();
 
@@ -729,11 +717,9 @@ class PifaAjaxHandler
     }
 
     /**
-     * @param int $index
-     *
-     * @throws cException|SmartyException
+     * @throws cException|\Smarty\Exception
      */
-    private function _getOptionRow($index)
+    private function getOptionRow(int $index): void
     {
         $cfg = cRegistry::getConfig();
 

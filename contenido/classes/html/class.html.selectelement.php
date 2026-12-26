@@ -28,7 +28,7 @@ class cHTMLSelectElement extends cHTMLFormElement
      *
      * @var cHTMLOptionElement[]
      */
-    protected $_options = [];
+    protected array $_options = [];
 
     /**
      * Constructor to create an instance of this class.
@@ -126,7 +126,7 @@ class cHTMLSelectElement extends cHTMLFormElement
     {
         $name = $this->getAttribute('name');
         $strLength = cString::getStringLength($name);
-        if (cString::getPartOfString($name, $strLength - 2, $strLength) != '[]') {
+        if (cString::getPartOfString($name, $strLength - 2, $strLength) !== '[]') {
             $this->updateAttribute('name', $name . '[]');
         }
 
@@ -162,7 +162,7 @@ class cHTMLSelectElement extends cHTMLFormElement
             }
         } else {
             foreach ($this->_options as $key => $value) {
-                if (strcmp($value->getAttribute('value'), $lvalue) == 0) {
+                if (strcmp($value->getAttribute('value'), $lvalue) === 0) {
                     $value->setSelected(true);
                     $this->_options[$key] = $value;
                 } else {

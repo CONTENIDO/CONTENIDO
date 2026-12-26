@@ -23,45 +23,35 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 class cUriBuilderFrontcontent extends cUriBuilder
 {
 
-    /**
-     * Self instance
-     *
-     * @var cUriBuilderFrontcontent
-     */
-    private static $_instance;
+    /** Self instance */
+    private static ?cUriBuilderFrontcontent $instance = null;
 
-    /**
-     * XHTML compliant parameter composition delimiter
-     *
-     * @var string
-     */
-    private $_sAmp = '&';
+    /** XHTML compliant parameter composition delimiter */
+    private string $_sAmp = '&';
 
     /**
      * Constructor to create an instance of this class.
      */
     private function __construct()
     {
-        $this->sHttpBasePath = '';
+        $this->httpBasePath = '';
     }
 
     /**
      * Get instance of self.
-     *
-     * @return cUriBuilderFrontcontent
      */
-    public static function getInstance()
+    public static function getInstance(): self
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**
      * Builds a URL in front_content.php style.
      *
-     * Depending on which array keys of $aParams are set, the URL is
+     * Depending on which array keys of $params are set, the URL is
      * built differently.
      *
      * Valid array keys are: idcat, idart and idcatart.
@@ -74,45 +64,44 @@ class cUriBuilderFrontcontent extends cUriBuilder
      * - front_content.php?idart=1
      * - front_content.php?idcatart=1
      *
-     * @param array $aParams
-     * @param bool $bUseAbsolutePath [optional]
+     * @inheritDoc
      * @param array $aConfig [optional] Is not used at the moment
      * @throws cInvalidArgumentException|cException
      */
-    public function buildUrl(array $aParams, $bUseAbsolutePath = false, array $aConfig = [])
+    public function buildUrl(array $params, bool $useAbsolutePath = false, array $aConfig = []): void
     {
-        $bIdcatSet = isset($aParams['idcat']);
-        $bIdartSet = isset($aParams['idart']);
-        $bIdcatArtSet = isset($aParams['idcatart']);
-        if ($bIdcatSet === false && $bIdartSet === false && $bIdcatArtSet === false) {
-            throw new cInvalidArgumentException('$aParams must have at least one of the following values set: $aParams[idcat], $aParams[idart] or $aParams[idcatart]!');
-        }
-        $sHttpBasePath = $bUseAbsolutePath === true ? $this->sHttpBasePath : '';
-        if ($bIdcatSet === true) {
-            if ($bIdartSet === true) {
-                $this->sUrl = $sHttpBasePath . 'front_content.php?idcat=' . strval($aParams['idcat']) . $this->_sAmp . 'idart=' . strval($aParams['idart']);
-            } else {
-                $this->sUrl = $sHttpBasePath . 'front_content.php?idcat=' . strval($aParams['idcat']);
-            }
-        } else {
-            if ($bIdartSet === true) {
-                $this->sUrl = $sHttpBasePath . 'front_content.php?idart=' . strval($aParams['idart']);
-            } else {
-                if ($bIdcatArtSet === true) {
-                    $this->sUrl = $sHttpBasePath . 'front_content.php?idcatart=' . strval($aParams['idcatart']);
-                } else {
-                    throw new cException('Cannot build URL because of missing parameters!');
-                }
-            }
+        $hasCategoryId = isset($params['idcat']);
+        $hasArticleId = isset($params['idart']);
+        $hasCategoryArticleId = isset($params['idcatart']);
+
+        if (!$hasCategoryId && !$hasArticleId && !$hasCategoryArticleId) {
+            throw new cInvalidArgumentException(
+                '$params must have at least one of the following values set: $params[idcat], $params[idart] or $params[idcatart]!'
+            );
         }
 
+        $httpBasePath = $useAbsolutePath ? $this->httpBasePath : '';
+
+        if ($hasCategoryId) {
+            $query = 'idcat=' . $params['idcat'];
+
+            if ($hasArticleId) {
+                $query .= $this->_sAmp . 'idart=' . $params['idart'];
+            }
+        } elseif ($hasArticleId) {
+            $query = 'idart=' . $params['idart'];
+        } else {
+            $query = 'idcatart=' . $params['idcatart'];
+        }
+
+        $this->url = $httpBasePath . 'front_content.php?' . $query;
+
         // now add additional params
-        foreach ($aParams as $param => $value) {
+        foreach ($params as $param => $value) {
             if ($param == 'idcat' || $param == 'idart' || $param == 'idcatart') {
                 continue;
             }
-            $this->sUrl .= $this->_sAmp . $param . '=' . urlencode(urldecode((string)$value));
+            $this->url .= $this->_sAmp . $param . '=' . urlencode(urldecode((string)$value));
         }
     }
-
 }

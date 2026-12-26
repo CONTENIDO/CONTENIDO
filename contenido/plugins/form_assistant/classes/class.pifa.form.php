@@ -26,16 +26,16 @@ class PifaFormCollection extends ItemCollection
     use cItemCollectionIdsByClientIdAndLanguageIdTrait;
 
     /**
-     * @var string Client id foreign key field name
+     * Client id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkClientIdName = 'idclient';
+    private string $fkClientIdName = 'idclient';
 
     /**
-     * @var string Language id foreign key field name
+     * Language id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkLanguageIdName = 'idlang';
+    private string $fkLanguageIdName = 'idlang';
 
     /**
      * Create an instance.
@@ -56,88 +56,75 @@ class PifaFormCollection extends ItemCollection
     /**
      * Get forms according to given params.
      *
-     * @param int $clientId
-     * @param int $languageId
-     *
-     * @return PifaFormCollection|bool
      * @throws cDbException
      */
-    private static function _getBy($clientId, $languageId)
+    private static function getBy(int $clientId, int $languageId): ?PifaFormCollection
     {
         // conditions to be used for reading items
         $conditions = [];
 
         // consider $clientId
-        $clientId = cSecurity::toInteger($clientId);
-        if (0 < $clientId) {
-            $conditions[] = '`idclient`=' . $clientId;
+        if ($clientId > 0) {
+            $conditions[] = '`idclient` = ' . $clientId;
         }
 
         // consider $languageId
-        $languageId = cSecurity::toInteger($languageId);
-        if (0 < $languageId) {
-            $conditions[] = '`idlang`=' . $languageId;
+        if ($languageId > 0) {
+            $conditions[] = '`idlang` = ' . $languageId;
         }
 
         // get items
         $forms = new PifaFormCollection();
-        $succ = $forms->select(implode(' AND ', $conditions));
+        $result = $forms->select(implode(' AND ', $conditions));
 
         // throw exception if forms could not be read
         // It's not a good idea to throw an exception in this case,
         // because this would lead to an error message if no forms
         // were created yet.
-        // if (false === $succ) {
+        // if (false === $result) {
         // throw new PifaException('forms could not be read');
         // }
         // better return false in this case
-        if (false === $succ) {
-            return false;
-        }
-
-        return $forms;
+        return $result ? $forms : null;
     }
 
     /**
      * Get forms of given client in any language.
      *
-     * @return PifaFormCollection
      * @throws PifaException if forms could not be read
      * @throws cDbException
      */
-    public static function getByClient(int $clientId)
+    public static function getByClient(int $clientId): ?PifaFormCollection
     {
         if ($clientId <= 0) {
             throw new PifaException(Pifa::i18n('MISSING_CLIENT'));
         }
 
-        return self::_getBy($clientId, 0);
+        return self::getBy($clientId, 0);
     }
 
     /**
      * Get forms of any client in given language.
      *
-     * @return PifaFormCollection
      * @throws PifaException if forms could not be read
      * @throws cDbException
      */
-    public static function getByLang(int $languageId)
+    public static function getByLang(int $languageId): ?PifaFormCollection
     {
         if ($languageId <= 0) {
             throw new PifaException(Pifa::i18n('MISSING_LANG'));
         }
 
-        return self::_getBy(0, $languageId);
+        return self::getBy(0, $languageId);
     }
 
     /**
      * Get forms of given client in given language.
      *
-     * @return PifaFormCollection
      * @throws PifaException if forms could not be read
      * @throws cDbException
      */
-    public static function getByClientAndLang(int $clientId, int $languageId)
+    public static function getByClientAndLang(int $clientId, int $languageId): ?PifaFormCollection
     {
         if ($clientId <= 0) {
             throw new PifaException(Pifa::i18n('MISSING_CLIENT'));
@@ -146,7 +133,7 @@ class PifaFormCollection extends ItemCollection
             throw new PifaException(Pifa::i18n('MISSING_LANG'));
         }
 
-        return self::_getBy($clientId, $languageId);
+        return self::getBy($clientId, $languageId);
     }
 
 }
@@ -159,25 +146,17 @@ class PifaFormCollection extends ItemCollection
  */
 class PifaForm extends Item
 {
+    /**
+     * Aggregated collection of this form fields
+     */
+    private ?array $fields = null;
 
     /**
-     * aggregated collection of this form fields
-     *
-     * @var array
+     * Array of errors with field names as keys and error messages as values
      */
-    private $_fields = NULL;
+    private array $errors = [];
 
-    /**
-     * array of errors with field names as keys and error messages as values
-     *
-     * @var array
-     */
-    private $_errors = [];
-
-    /**
-     * @var int lastInsertedId
-     */
-    private $_lastInsertedId = NULL;
+    private ?int $lastInsertedId = null;
 
     /**
      * Create an instance.
@@ -194,34 +173,28 @@ class PifaForm extends Item
         }
     }
 
-    /**
-     * @return array
-     */
     public function getErrors(): array
     {
-        return $this->_errors;
+        return $this->errors;
     }
 
-    /**
-     * @param array $_errors
-     */
-    public function setErrors($_errors)
+    public function setErrors(array $errors): void
     {
-        $this->_errors = $_errors;
+        $this->errors = $errors;
     }
 
     /**
      * Read this forms fields from database and aggregate them.
      */
-    public function loadFields()
+    public function loadFields(): void
     {
         $col = new PifaFieldCollection();
         $col->setWhere('PifaFieldCollection.idform', $this->get('idform'));
         $col->setOrder('PifaFieldCollection.field_rank');
         $col->query();
-        $this->_fields = [];
+        $this->fields = [];
         while ($pifaField = $col->next()) {
-            $this->_fields[] = clone $pifaField;
+            $this->fields[] = clone $pifaField;
         }
     }
 
@@ -232,48 +205,41 @@ class PifaForm extends Item
      *
      * @return PifaField[]
      */
-    public function getFields()
+    public function getFields(): array
     {
-        if (NULL === $this->_fields) {
+        if ($this->fields === null) {
             $this->loadFields();
         }
 
-        return $this->_fields;
+        return $this->fields;
     }
 
-    /**
-     * @return int
-     */
-    public function getLastInsertedId()
+    public function getLastInsertedId(): ?int
     {
-        return $this->_lastInsertedId;
+        return $this->lastInsertedId;
     }
 
-    /**
-     * @param int $_lastInsertedId
-     */
-    public function setLastInsertedId($_lastInsertedId)
+    public function setLastInsertedId(?int $lastInsertedId = null): void
     {
-        $this->_lastInsertedId = $_lastInsertedId;
+        $this->lastInsertedId = $lastInsertedId;
     }
 
     /**
      * Returns an array containing current values of all fields of this form
      * where the fields column name is used as key.
-     *
-     * @return array
      */
     public function getValues(): array
     {
         $values = [];
         foreach ($this->getFields() as $pifaField) {
-            // ommit fields which are not stored in database
+            // Omit fields which are not stored in database
             try {
-                $isStored = NULL !== $pifaField->getDbDataType();
+                $isStored = $pifaField->getDbDataType() !== null;
             } catch (PifaException $e) {
+                cLogError($e->getMessage());
                 $isStored = false;
             }
-            if (false === $isStored) {
+            if (!$isStored) {
                 continue;
             }
             $values[$pifaField->get('column_name')] = $pifaField->getValue();
@@ -290,12 +256,11 @@ class PifaForm extends Item
      * with the $_GET or $_POST superglobal variables. Validation is performed
      * according to the specifications defined for each form field.
      *
-     * @param ?array $values
-     * @param bool $clear if missing values should be interpreted as NULL
+     * @param bool $clear if missing values should be interpreted as null
      */
-    public function setValues(?array $values = NULL, bool $clear = false)
+    public function setValues(?array $values = null, bool $clear = false): void
     {
-        if (NULL === $values) {
+        if ($values === null) {
             return;
         }
 
@@ -305,7 +270,7 @@ class PifaForm extends Item
                 $value = $values[$columnName];
                 $pifaField->setValue($value);
             } elseif (true === $clear) {
-                $pifaField->setValue(NULL);
+                $pifaField->setValue(null);
             }
         }
     }
@@ -313,8 +278,6 @@ class PifaForm extends Item
     /**
      * Returns an array containing uploaded files of all fields of this form
      * where the fields column name is used as key.
-     *
-     * @return array:mixed
      */
     public function getFiles(): array
     {
@@ -335,9 +298,9 @@ class PifaForm extends Item
      *
      * @param ?array $files super global files array
      */
-    public function setFiles(?array $files = NULL)
+    public function setFiles(?array $files = null): void
     {
-        if (NULL === $files) {
+        if ($files === null) {
             return;
         }
 
@@ -359,7 +322,7 @@ class PifaForm extends Item
     /**
      * Sets form values from send form (depending on method).
      */
-    public function fromForm()
+    public function fromForm(): void
     {
         // get data from source depending on method
         switch (cString::toUpperCase($this->get('method'))) {
@@ -381,7 +344,7 @@ class PifaForm extends Item
      * @param ?array $opt to determine form attributes
      * @throws PifaException
      */
-    public function toHtml(?array $opt = NULL): ?string
+    public function toHtml(?array $opt = null): ?string
     {
         // get form attribute values
         $opt = array_merge([
@@ -415,7 +378,7 @@ class PifaForm extends Item
             }
             $errors = $this->getErrors();
             $htmlField = $pifaField->toHtml($errors);
-            if (NULL !== $htmlField) {
+            if (null !== $htmlField) {
                 $htmlForm->appendContent($htmlField);
             }
         }
@@ -430,7 +393,7 @@ class PifaForm extends Item
      *
      * @throws PifaValidationException if at least one field was invalid
      */
-    public function validate()
+    public function validate(): void
     {
         // validate all fields
         $errors = [];
@@ -480,7 +443,7 @@ class PifaForm extends Item
      * @throws PifaException
      * @throws cDbException
      */
-    public function storeData()
+    public function storeData(): void
     {
         $cfg = cRegistry::getConfig();
 
@@ -500,11 +463,11 @@ class PifaForm extends Item
         // build insert statement
         $sql = $db->buildInsert($this->get('data_table'), $values);
 
-        if (NULL === $db->connect()) {
+        if ($db->connect() === null) {
             $msg = Pifa::i18n('DATABASE_CONNECT_ERROR');
             throw new PifaDatabaseException($msg);
         }
-        if (0 === cString::getStringLength(trim($sql))) {
+        if (cString::getStringLength(trim($sql)) === 0) {
             $msg = Pifa::i18n('SQL_BUILD_ERROR');
             throw new PifaDatabaseException($msg);
         }
@@ -521,14 +484,13 @@ class PifaForm extends Item
         $this->setLastInsertedId($lastInsertedId);
 
         // store files
-        $files = $this->getFiles();
         foreach ($this->getFiles() as $column => $file) {
             if (!is_array($file)) {
                 continue;
             }
             $tmpName = $file['tmp_name'];
             // if no file was submitted tmp_name is an empty string
-            if (0 === cString::getStringLength($tmpName)) {
+            if (cString::getStringLength($tmpName) === 0) {
                 continue;
             }
             $destPath = $cfg['path']['contenido_cache'] . 'form_assistant/';
@@ -553,88 +515,72 @@ class PifaForm extends Item
      * @throws PifaMailException
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function toMailRecipient(array $opt)
+    public function toMailRecipient(array $opt): void
     {
-        if (0 == cString::getStringLength(trim($opt['from']))) {
+        if (cString::getStringLength(trim($opt['from'])) === 0) {
             $msg = Pifa::i18n('MISSING_SENDER_ADDRESS');
             throw new PifaMailException($msg);
         }
-        if (0 == cString::getStringLength(trim($opt['fromName']))) {
+        if (cString::getStringLength(trim($opt['fromName'])) === 0) {
             $msg = Pifa::i18n('MISSING_SENDER_NAME');
             throw new PifaMailException($msg);
         }
-        if (0 == cString::getStringLength(trim($opt['to']))) {
+        if (cString::getStringLength(trim($opt['to'])) === 0) {
             $msg = Pifa::i18n('MISSING_RECIPIENT_ADDRESS');
             throw new PifaMailException($msg);
         }
-        if (0 == cString::getStringLength(trim($opt['subject']))) {
+        if (cString::getStringLength(trim($opt['subject'])) === 0) {
             $msg = Pifa::i18n('MISSING_SUBJECT');
             throw new PifaMailException($msg);
         }
-        if (0 == cString::getStringLength(trim($opt['body']))) {
+        if (cString::getStringLength(trim($opt['body'])) === 0) {
             $msg = Pifa::i18n('MISSING_EMAIL_BODY');
             throw new PifaMailException($msg);
         }
 
         // cMailer
+        $mailer = new cMailer();
 
         try {
-            $mailer = new cMailer();
-            $message = Swift_Message::newInstance($opt['subject'], $opt['body'], 'text/plain', $opt['charSet']);
-
-            // TODO Use `cMailer->addAttachment()`
             // add attachments by names
-            if (array_key_exists('attachmentNames', $opt)) {
-                if (is_array($opt['attachmentNames'])) {
-                    $values = $this->getValues();
-                    foreach ($opt['attachmentNames'] as $column => $path) {
-                        if (!file_exists($path)) {
-                            continue;
-                        }
-                        $attachment = Swift_Attachment::fromPath($path);
-                        $filename = $values[$column];
-                        $attachment->setFilename($filename);
-                        $message->attach($attachment);
+            if (array_key_exists('attachmentNames', $opt) && is_array($opt['attachmentNames'])) {
+                foreach ($opt['attachmentNames'] as $path) {
+                    if (file_exists($path)) {
+                        $mailer->addAttachment($path);
                     }
                 }
             }
 
-            // TODO Use `cMailer->addDynamicAttachment()`
             // add attachments by string
-            if (array_key_exists('attachmentStrings', $opt)) {
-                if (is_array($opt['attachmentStrings'])) {
-                    foreach ($opt['attachmentStrings'] as $filename => $string) {
-                        // TODO mime type should be configurable
-                        $attachment = Swift_Attachment::newInstance($string, $filename, 'text/csv');
-                        $message->attach($attachment);
-                    }
+            if (array_key_exists('attachmentStrings', $opt) && is_array($opt['attachmentStrings'])) {
+                foreach ($opt['attachmentStrings'] as $filename => $string) {
+                    $mailer->addDynamicAttachment($string, $filename, 'text/csv');
                 }
             }
-
-            // add sender
-            $message->addFrom($opt['from'], $opt['fromName']);
-
-            // add recipient
-            $to = explode(',', $opt['to']);
-            $message->setTo(array_combine($to, $to));
-
-            if (array_key_exists('replyTo', $opt) && !empty($opt['replyTo'])) {
-                $message->setReplyTo($opt['replyTo']);
-            }
-        } catch (Exception $e) {
-            throw new PifaException($e->getMessage());
+        } catch (Exception $exception) {
+            throw new PifaException($exception->getMessage());
         }
+
         // send mail
-        if (!$mailer->send($message)) {
-            $msg = mi18n("PIFA_MAIL_ERROR_SUFFIX");
-            throw new PifaMailException($msg);
+        $to = explode(',', $opt['to']);
+        $result = $mailer->sendMail(
+            [$opt['from'] => $opt['fromName']],
+            array_combine($to, $to),
+            $opt['subject'],
+            $opt['body'],
+            null,
+            null,
+            array_key_exists('replyTo', $opt) && !empty($opt['replyTo']) ? $opt['replyTo'] : null
+        );
+
+        if ($result === null) {
+            throw new PifaMailException(mi18n("PIFA_MAIL_ERROR_SUFFIX"));
         }
     }
 
     /**
      * Returns an array containing this forms stored data.
      *
-     * @return array
      * @throws PifaException
      * @throws cDbException
      */
@@ -649,7 +595,7 @@ class PifaForm extends Item
 
         // get table name and check if it exists
         $tableName = $this->get('data_table');
-        if (!$this->existsTable($tableName, false)) {
+        if (!$this->existsTable((string) $tableName)) {
             $msg = Pifa::i18n('MISSING_TABLE_ERROR');
             throw new PifaException($msg);
         }
@@ -663,12 +609,13 @@ class PifaForm extends Item
             ;";
 
         try {
-            $succ = $db->query($sql);
+            $result = $db->query($sql);
         } catch (cDbException $e) {
-            $succ = false;
+            cLogError($e->getMessage());
+            $result = false;
         }
 
-        if (false === $succ) {
+        if (false === $result) {
             return [];
         }
 
@@ -682,6 +629,7 @@ class PifaForm extends Item
                 $data[] = $db->toArray();
             }
         } catch (cDbException $e) {
+            cLogError($e->getMessage());
             $data = [];
         }
 
@@ -693,114 +641,29 @@ class PifaForm extends Item
      * That for proper headers are sent, that add the created file as attachment
      * for easier download.
      *
-     * @param string $optionally
-     *
-     * @return string
      * @throws PifaException if table does not exist
      * @throws cDbException
      */
-    public function getDataAsCsv($optionally = 'OPTIONALLY'): string
+    public function getDataAsCsv(): string
     {
-        $cfg = cRegistry::getConfig();
-
-        if (in_array($cfg['db']['connection']['host'], [
-            '127.0.0.1',
-            'localhost'
-        ])) {
-            // This solution is cool, but won't work, due to the fact that in
-            // our database server is not the web server.
-            // $out = $this->_getCsvFromLocalDatabaseServer();
-
-            // there seems to be a problem using _getCsvFromLocalDatabaseServer
-            // so _getCsvFromRemoteDatabaseServer is used in every case
-            $out = $this->_getCsvFromRemoteDatabaseServer();
-        } else {
-            $out = $this->_getCsvFromRemoteDatabaseServer();
-        }
-
-        // return payload
-        return $out;
+        return $this->getCsvFromRemoteDatabaseServer();
     }
 
     /**
-     * @param string $optionally
-     *
-     * @return bool|string
-     * @throws PifaException if table does not exist
-     * @throws cDbException|cInvalidArgumentException
-     */
-    private function _getCsvFromLocalDatabaseServer($optionally = 'OPTIONALLY')
-    {
-        // assert form is loaded
-        if (!$this->isLoaded()) {
-            $msg = Pifa::i18n('FORM_LOAD_ERROR');
-            throw new PifaException($msg);
-        }
-
-        // get table name and check if it exists
-        $tableName = $this->get('data_table');
-        if (!$this->existsTable($tableName, false)) {
-            $msg = Pifa::i18n('MISSING_TABLE_ERROR');
-            throw new PifaException($msg);
-        }
-
-        // assert $optionally to be either 'OPTIONALLY' or ''
-        if ('OPTIONALLY' !== $optionally) {
-            $optionally = '';
-        }
-
-        // create temp file
-        $cfg = cRegistry::getConfig();
-        $filename = tempnam($cfg['path']['contenido_cache'], 'PIFA_');
-        unlink($filename);
-
-        // build SQL
-        $sql = "-- PifaForm->_getCsvFromLocalDatabaseServer()
-            SELECT
-                *
-            INTO OUTFILE
-                '$filename'
-            FIELDS TERMINATED BY
-                ','
-            $optionally ENCLOSED BY
-                '\"'
-            ESCAPED BY
-                '\\\\'
-            LINES TERMINATED BY
-                '\\n'
-            FROM
-                `$tableName`
-            ;";
-
-        // execute SQL
-        cRegistry::getDb()->query($sql);
-
-        // get content
-        $out = cFileHandler::read($filename);
-
-        // delete temp file
-        unlink($filename);
-
-        return $out;
-    }
-
-    /**
-     * @return string
      * @throws PifaException if table does not exist
      * @throws cDbException
      * @todo use fputcsv()
      */
-    private function _getCsvFromRemoteDatabaseServer(): string
+    private function getCsvFromRemoteDatabaseServer(): string
     {
-        // get column names in correct order
-        $columns = [];
-        // always append the records ID
-        array_push($columns, 'id');
+        // Build column names in correct order
+        $columns = ['id'];
+
         // append the records timestamp if defined for form
-        if ((bool)$this->get('with_timestamp')) {
-            array_push($columns, 'pifa_timestamp');
+        if (cSecurity::toBoolean($this->get('with_timestamp'))) {
+            $columns[] = 'pifa_timestamp';
         }
-        foreach ($this->getFields() as $index => $pifaField) {
+        foreach ($this->getFields() as $pifaField) {
             // CON-2169 filter empty values
             if (cString::getStringLength(trim($pifaField->get('column_name'))) > 0) {
                 $columns[] = $pifaField->get('column_name');
@@ -817,18 +680,14 @@ class PifaForm extends Item
             $out .= $columnName;
         }
 
-        function pifa_form_get_literal_line_endings($value)
-        {
-            $value = str_replace("\n", '\n', $value);
-            $value = str_replace("\r", '\r', $value);
-            $value = "\"$value\"";
-            return $value;
-        }
-
         // add data rows
         foreach ($this->getData() as $row) {
             // replace \n & \r by it's literal representation
-            $row = array_map('pifa_form_get_literal_line_endings', $row);
+            $row = array_map(function ($value) {
+                $value = str_replace("\n", '\n', $value);
+                $value = str_replace("\r", '\r', $value);
+                return "\"$value\"";
+            }, $row);
             // append value
             foreach ($columns as $index => $columnName) {
                 $out .= 0 === $index ? "\n" : ';';
@@ -849,18 +708,15 @@ class PifaForm extends Item
      * (CON-1648)The CSV is created using a temporary file in the systems (not
      * CONTENIDOs) TEMP folder.
      */
-    public function getCsv(bool $oneRowPerField = false, ?array $additionalFields = NULL): string
+    public function getCsv(bool $oneRowPerField = false, ?array $additionalFields = null): string
     {
         // get values to be converted into CSV
         $data = $this->getValues();
 
         // add additional fields if given
-        if (NULL !== $additionalFields) {
+        if (null !== $additionalFields) {
             $data = array_merge($data, $additionalFields);
         }
-
-        // initializing toCsv variable (CON-2051)
-        $toCsv = '';
 
         // convert array values to CSV values
         $data = array_map(function ($in) {
@@ -875,59 +731,49 @@ class PifaForm extends Item
             ];
         }
 
-        // == create CSV (CON-1648)
         $csv = '';
         // write all lines of data as CSV into tmp file
         $total = 0;
-        if (false !== $tmpfile = tmpfile()) {
+        $length = 0;
+        if (false !== $tmpFile = tmpfile()) {
             foreach ($data as $line) {
-                $length = fputcsv($tmpfile, $data, ';', '"', '\\');
-                if (false !== $length) {
+                $length = fputcsv($tmpFile, $line, ';', '"', '\\');
+                if ($length !== false) {
                     $total += $length;
                 }
             }
         }
         // read CSV from tmp file and delete it
         if (0 < $total) {
-            $csv = (string)fread($tmpfile, $length);
-            fclose($tmpfile);
+            $csv = (string) fread($tmpFile, $length);
+            fclose($tmpFile);
         }
 
         return $csv;
     }
 
     /**
-     * @param string $tableName
-     * @param bool $bySchema
-     *
-     * @return bool
      * @throws PifaException if existence of table could not be determined
      * @throws cDbException
      * @see https://www.electrictoolbox.com/check-if-mysql-table-exists/
      */
-    public function existsTable($tableName, $bySchema = false): bool
+    public function existsTable(string $tableName, bool $bySchema = false): bool
     {
         $cfg = cRegistry::getConfig();
 
         // prepare statement
-        if (true === $bySchema) {
+        if ($bySchema) {
             // using the information schema
-            $sql = "-- PifaForm->existsTable()
-                SELECT
-                    *
-                FROM
-                    `information_schema.tables`
-                WHERE
-                    table_schema = '" . $cfg['db']['connection']['database'] . "'
-                    AND table_name = '$tableName'
-                ;";
+            $sql = sprintf(
+                "-- PifaForm->existsTable()
+                SELECT * FROM `information_schema.tables` WHERE table_schema = '%s' AND table_name = '%s';",
+                $cfg['db']['connection']['database'],
+                $tableName
+            );
         } else {
             // using show tables
-            $sql = "-- PifaForm->existsTable()
-                SHOW TABLES
-                LIKE
-                    '$tableName';
-                ;";
+            $sql = sprintf("-- PifaForm->existsTable()
+                SHOW TABLES LIKE '%s';", $tableName);
         }
 
         // check table
@@ -952,7 +798,7 @@ class PifaForm extends Item
      * @throws PifaException if table could not be created
      * @throws cDbException
      */
-    public function createTable($withTimestamp)
+    public function createTable(bool $withTimestamp): void
     {
         if (!$this->isLoaded()) {
             $msg = Pifa::i18n('FORM_LOAD_ERROR');
@@ -961,7 +807,7 @@ class PifaForm extends Item
 
         // get & check table name
         $tableName = $this->get('data_table');
-        if ($this->existsTable($tableName)) {
+        if ($this->existsTable((string) $tableName)) {
             $msg = Pifa::i18n('TABLE_EXISTS_ERROR');
             $msg = sprintf($msg, $tableName);
             throw new PifaException($msg);
@@ -969,15 +815,13 @@ class PifaForm extends Item
 
         // prepare column definitions
         $createDefinitions = [];
-        array_push($createDefinitions, "id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT 'primary key'");
+        $createDefinitions[] = "id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT 'primary key'";
         if ($withTimestamp) {
-            array_push($createDefinitions, "pifa_timestamp TIMESTAMP NOT NULL COMMENT 'automatic PIFA timestamp'");
+            $createDefinitions[] = "pifa_timestamp TIMESTAMP NOT NULL COMMENT 'automatic PIFA timestamp'";
         }
+
         // read fields from DB if none are found!
-        if (NULL === $this->_fields) {
-            $this->loadFields();
-        }
-        foreach ($this->_fields as $pifaField) {
+        foreach ($this->getFields() as $pifaField) {
             $columnName = $pifaField->get('column_name');
             // skip fields w/o column
             if (0 === cString::getStringLength(trim($columnName))) {
@@ -989,14 +833,13 @@ class PifaForm extends Item
         $createDefinitions = join(',', $createDefinitions);
 
         // prepare statement
-        $sql = "-- PifaForm->createTable()
-            CREATE TABLE
-                -- IF NOT EXISTS
-                `$tableName`
-            ($createDefinitions)
+        $sql = sprintf("-- PifaForm->createTable()
+            CREATE TABLE `%s` (%s)
             ENGINE=!ENGINE!
-            DEFAULT CHARSET=!CHARSET!
-            ;";
+            DEFAULT CHARSET=!CHARSET!;",
+            $tableName,
+            $createDefinitions
+        );
 
         // parse template
         $sqlTemplate = new cSqlTemplate();
@@ -1018,13 +861,10 @@ class PifaForm extends Item
      * HINT: passing the old values is correct!
      * The new values have already been stored inside the pifaForm object!
      *
-     * @param string $oldTableName
-     * @param bool $oldWithTimestamp
-     *
      * @throws PifaException if form is not loaded
      * @throws cDbException
      */
-    public function alterTable($oldTableName, $oldWithTimestamp)
+    public function alterTable(string $oldTableName, bool $oldWithTimestamp): void
     {
         if (!$this->isLoaded()) {
             $msg = Pifa::i18n('FORM_LOAD_ERROR');
@@ -1036,15 +876,11 @@ class PifaForm extends Item
 
         // rename data table if name has changed
         if ($oldTableName !== $tableName) {
-            if ($this->existsTable($tableName)) {
+            if ($this->existsTable((string) $tableName)) {
                 $this->set('data_table', $oldTableName);
             } else {
                 $sql = "-- PifaForm->alterTable()
-                    RENAME TABLE
-                        `$oldTableName`
-                    TO
-                        `$tableName`
-                    ;";
+                    RENAME TABLE `$oldTableName` TO `$tableName`;";
                 cRegistry::getDb()->query($sql);
             }
         }
@@ -1054,36 +890,21 @@ class PifaForm extends Item
         if ($oldWithTimestamp != $withTimestamp) {
             if ($withTimestamp) {
                 $sql = "-- PifaForm->alterTable()
-                    ALTER TABLE
-                        `$tableName`
-                    ADD
-                        `pifa_timestamp`
-                    TIMESTAMP
-                    NOT NULL
-                    COMMENT
-                        'automatic PIFA timestamp'
-                    AFTER id
-                    ;";
+                    ALTER TABLE `$tableName` ADD `pifa_timestamp` TIMESTAMP NOT NULL
+                    COMMENT 'automatic PIFA timestamp' AFTER id ;";
             } else {
                 $sql = "-- PifaForm->alterTable()
-                    ALTER TABLE
-                        `$tableName`
-                    DROP
-                        `pifa_timestamp`
-                    ;";
+                    ALTER TABLE `$tableName` DROP `pifa_timestamp` ;";
             }
             cRegistry::getDb()->query($sql);
         }
     }
 
     /**
-     * @param PifaField $pifaField
-     * @param string $oldColumnName
-     *
      * @throws PifaException if field is not loaded
      * @throws cDbException
      */
-    public function storeColumn(PifaField $pifaField, $oldColumnName)
+    public function storeColumn(PifaField $pifaField, string $oldColumnName): void
     {
         if (!$this->isLoaded()) {
             $msg = Pifa::i18n('FORM_LOAD_ERROR');
@@ -1094,57 +915,44 @@ class PifaForm extends Item
             throw new PifaException($msg);
         }
 
-        $columnName = $pifaField->get('column_name');
+        $columnName = (string) $pifaField->get('column_name');
         $dataType = $pifaField->getDbDataType();
 
-        if (0 === cString::getStringLength(trim($oldColumnName))) {
-            if (0 === cString::getStringLength(trim($columnName))) {
-                // PASS
-            } else {
+        if (cString::getStringLength(trim($oldColumnName)) === 0) {
+            if (cString::getStringLength(trim($columnName)) > 0) {
                 $this->addColumn($columnName, $dataType);
             }
+        } elseif (cString::getStringLength(trim($columnName)) === 0) {
+            $this->dropColumn($oldColumnName);
         } else {
-            if (0 === cString::getStringLength(trim($columnName))) {
-                $this->dropColumn($oldColumnName);
-            } else {
-                $this->changeColumn($columnName, $dataType, $oldColumnName);
-            }
+            $this->changeColumn($columnName, $dataType, $oldColumnName);
         }
     }
 
     /**
-     * rename column if name has changed
-     *
-     * @param string $columnName
-     * @param string $dataType
-     * @param string $oldColumnName
+     * Rename column if name has changed
      *
      * @throws PifaException if column could not be changed
      * @throws cDbException
      */
-    public function changeColumn($columnName, $dataType, $oldColumnName)
+    public function changeColumn(string $columnName, ?string $dataType, string $oldColumnName): void
     {
         $tableName = $this->get('data_table');
 
         if ($oldColumnName === $columnName) {
             return;
         }
-        if ($this->_existsColumn($columnName)) {
+        if ($this->existsColumn($columnName)) {
             $msg = Pifa::i18n('COLUMN_EXISTS_ERROR');
             $msg = sprintf($msg, $columnName);
             throw new PifaException($msg);
         }
-        if (NULL === $dataType) {
+        if (null === $dataType) {
             return;
         }
 
         $sql = "-- PifaForm->changeColumn()
-            ALTER TABLE
-                `$tableName`
-            CHANGE
-                `$oldColumnName`
-                `$columnName` $dataType
-            ;";
+            ALTER TABLE `$tableName` CHANGE `$oldColumnName` `$columnName` $dataType;";
 
         $db = cRegistry::getDb();
         if (!$db->query($sql)) {
@@ -1156,26 +964,20 @@ class PifaForm extends Item
     /**
      * Adds a column for the current field to the table of the current form.
      *
-     * @param string $columnName
-     *
      * @throws PifaException if column already exists
      * @throws cDbException
      */
-    public function dropColumn($columnName)
+    public function dropColumn(string $columnName): void
     {
         $tableName = $this->get('data_table');
-        if (!$this->_existsColumn($columnName)) {
+        if (!$this->existsColumn($columnName)) {
             $msg = Pifa::i18n('COLUMN_EXISTS_ERROR');
             $msg = sprintf($msg, $columnName);
             throw new PifaException($msg);
         }
 
         $sql = "-- PifaForm->dropColumn()
-            ALTER TABLE
-                `$tableName`
-            DROP
-                `$columnName`
-            ;";
+            ALTER TABLE `$tableName` DROP `$columnName`;";
 
         $db = cRegistry::getDb();
         if (!$db->query($sql)) {
@@ -1187,30 +989,23 @@ class PifaForm extends Item
     /**
      * Adds a column for the current field to the table of the current form.
      *
-     * @param string $columnName
-     * @param string $dataType
-     *
      * @throws PifaException if field is not loaded
      * @throws cDbException
      */
-    public function addColumn($columnName, $dataType)
+    public function addColumn(string $columnName, ?string $dataType = null): void
     {
         $tableName = $this->get('data_table');
-        if ($this->_existsColumn($columnName)) {
+        if ($this->existsColumn($columnName)) {
             $msg = Pifa::i18n('COLUMN_EXISTS_ERROR');
             $msg = sprintf($msg, $columnName);
             throw new PifaException($msg);
         }
-        if (NULL === $dataType) {
+        if ($dataType === null) {
             return;
         }
 
         $sql = "-- PifaForm->addColumn()
-               ALTER TABLE
-                   `$tableName`
-               ADD
-                   `$columnName` $dataType
-            ;";
+               ALTER TABLE `$tableName` ADD `$columnName` $dataType;";
 
         $db = cRegistry::getDb();
         if (!$db->query($sql)) {
@@ -1220,19 +1015,14 @@ class PifaForm extends Item
     }
 
     /**
-     * @param string $columnName
-     *
-     * @return boolean
      * @throws PifaException if columns could not be read
      * @throws cDbException
      */
-    protected function _existsColumn($columnName)
+    protected function existsColumn(string $columnName): bool
     {
         $tableName = $this->get('data_table');
         $sql = "-- PifaForm->_existsColumn()
-            SHOW FIELDS FROM
-                `$tableName`
-            ;";
+            SHOW FIELDS FROM `$tableName` ;";
 
         $db = cRegistry::getDb();
         if (!$db->query($sql)) {
@@ -1241,7 +1031,7 @@ class PifaForm extends Item
         }
 
         // Field, Type, Null, Key, Default, Extra
-        while (false !== $db->nextRecord()) {
+        while ($db->nextRecord() !== false) {
             $field = $db->toArray();
             if (cString::toLowerCase($field['Field']) == cString::toLowerCase($columnName)) {
                 return true;
@@ -1257,7 +1047,7 @@ class PifaForm extends Item
      *
      * @throws cDbException|PifaException
      */
-    public function delete()
+    public function delete(): void
     {
         $db = cRegistry::getDb();
 
@@ -1267,35 +1057,36 @@ class PifaForm extends Item
         }
 
         // delete form
-        $sql = "-- PifaForm->delete()
-            DELETE FROM
-                `" . cDb::getTableName('pifa_form') . "`
-            WHERE
-                idform = " . cSecurity::toInteger($this->get('idform')) . "
-            ;";
+        $sql = sprintf(
+            "-- PifaForm->delete()
+            DELETE FROM `%s` WHERE `idform` = %d;",
+            cDb::getTableName('pifa_form'),
+            $this->get('idform')
+        );
         if (!$db->query($sql)) {
             $msg = Pifa::i18n('FORM_DELETE_ERROR');
             throw new PifaException($msg);
         }
 
         // delete fields
-        $sql = "-- PifaForm->delete()
-            DELETE FROM
-                `" . cDb::getTableName('pifa_field') . "`
-            WHERE
-                idform = " . cSecurity::toInteger($this->get('idform')) . "
-            ;";
+        $sql = sprintf(
+            "-- PifaForm->delete()
+            DELETE FROM `%s` WHERE `idform` = %d;",
+            cDb::getTableName('pifa_field'),
+            $this->get('idform')
+        );
         if (!$db->query($sql)) {
             $msg = Pifa::i18n('FIELDS_DELETE_ERROR');
             throw new PifaException($msg);
         }
 
         // drop data
-        if (0 < cString::getStringLength(trim($this->get('data_table')))) {
-            $sql = "-- PifaForm->delete()
-                DROP TABLE IF EXISTS
-                    `" . cSecurity::toString($this->get('data_table')) . "`
-                ;";
+        $dataTable = trim($this->get('data_table'));
+        if (cString::getStringLength($dataTable) > 0) {
+            $sql = sprintf("-- PifaForm->delete()
+                DROP TABLE IF EXISTS `%s`;",
+                $dataTable
+            );
             if (!$db->query($sql)) {
                 $msg = Pifa::i18n('TABLE_DROP_ERROR');
                 throw new PifaException($msg);
@@ -1306,12 +1097,9 @@ class PifaForm extends Item
     /**
      * Delete this form all selected data.
      *
-     * @param array $iddatas
-     *
-     * @return bool
      * @throws PifaException
      */
-    public function deleteData(array $iddatas)
+    public function deleteData(array $dataIds): bool
     {
         $db = cRegistry::getDb();
 
@@ -1320,34 +1108,39 @@ class PifaForm extends Item
             throw new PifaException($msg);
         }
 
-        // delete datas
-        $sql = "-- PifaForm->deleteData()
-            DELETE FROM
-                `" . cSecurity::toString($this->get('data_table')) . "`
-            WHERE
-                id in (" . implode(',', $iddatas) . ")
-            ;";
+        $dataIds = array_unique(array_filter($dataIds));
+        if (count($dataIds) === 0) {
+            return false;
+        }
+
+        // delete data
+        $sql = sprintf(
+            "-- PifaForm->deleteData()
+            DELETE FROM `%s` WHERE `id` IN (%s);",
+            cSecurity::toString($this->get('data_table')),
+            implode(',', $dataIds)
+        );
 
         try {
-            $succ = $db->query($sql);
+            $result = $db->query($sql);
         } catch (cDbException $e) {
-            $succ = false;
+            cLogError($e->getMessage());
+            $result = false;
         }
 
-        if (false === $succ) {
+        if ($result === false) {
             $msg = Pifa::i18n('DATAS_DELETE_ERROR');
             throw new PifaException($msg);
-        } else {
-            return true;
         }
+
+        return true;
     }
 
     /**
-     * @deprecated use $this->get('data_table') instead
+     * @deprecated [2013-04-24] use $this->get('data_table') instead
      */
     public function getTableName()
     {
         return $this->get('data_table');
     }
-
 }

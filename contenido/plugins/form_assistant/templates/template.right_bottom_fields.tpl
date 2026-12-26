@@ -9,7 +9,7 @@
     <br/>
 {/if}
 
-{if NULL eq $idform}
+{if null eq $idform}
     <p>{$trans.pleaseSaveFirst}</p>
 {else}
 
@@ -46,8 +46,8 @@
                 {if 0 lt $sortParams|count_characters}
             class="sortable"
                 {/if}>
-            {* $fields might be NULL, but the UL has to be displayed for dropping nonetheless *}
-            {if NULL neq $fields}
+            {* $fields might be null, but the UL has to be displayed for dropping nonetheless *}
+            {if null neq $fields}
                 {foreach from=$fields item=field}
                     {include
                     file=$partialFieldRow

@@ -223,7 +223,7 @@ foreach ($savedSearchList as $value) {
 
 $oListOptionRow->setContentData($tplSearch->generate($cfg['path']['templates'] . $cfg['templates']['con_left_top_art_search'], true));
 
-$sSelfLink = 'main.php?area=' . $area . '&frame=2&' . $sess->name . "=" . $sess->id;
+$sSelfLink = 'main.php?area=' . $area . '&frame=2&' . $sess->name . "=" . $sess->getId();
 $tpl->set('s', 'SELFLINK', $sSelfLink);
 
 $tpl->set('s', 'SEARCH', $oListOptionRow->render());

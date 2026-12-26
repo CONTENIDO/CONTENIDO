@@ -79,7 +79,7 @@ class cRequestValidator
      */
     public const CHECK_PATHSTRING = '!([*]*\/)|(dbfs:\/[*]*)|(dbfs:)|(^)$!';
 
-    private static ?cRequestValidator $_instance = null;
+    private static ?cRequestValidator $instance = null;
 
     /**
      * Path and filename of logfile.
@@ -162,10 +162,10 @@ class cRequestValidator
 
         /**
          * Variables from config.http_check.php file included below
-         * @var bool $bLog
-         * @var string $sMode
-         * @var array $aCheck
-         * @var string[] $aBlacklist
+         * @var ?bool $bLog
+         * @var ?string $sMode
+         * @var ?array $aCheck
+         * @var ?string[] $aBlacklist
          * @var ?Closure $invalidParameterCallback
          */
 
@@ -177,8 +177,8 @@ class cRequestValidator
             require $this->configFile . '/config.http_check.local.php';
         }
 
-        $this->isLogEnabled = $bLog;
-        $this->mode = $sMode;
+        $this->isLogEnabled = $bLog ?? false;
+        $this->mode = $sMode ?? 'stop';
 
         if ($this->isLogEnabled === true) {
             if (empty($this->logFile) || !is_writeable(dirname($this->logFile))) {
@@ -186,8 +186,8 @@ class cRequestValidator
             }
         }
 
-        $this->check = $aCheck;
-        foreach ($aBlacklist as $elem) {
+        $this->check = $aCheck ?? [];
+        foreach ($aBlacklist ?? [] as $elem) {
             $this->blackList[] = cString::toLowerCase($elem);
         }
 
@@ -201,11 +201,11 @@ class cRequestValidator
      */
     public static function getInstance(): self
     {
-        if (self::$_instance === null) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
 
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**
@@ -415,5 +415,4 @@ class cRequestValidator
 
         return $result;
     }
-
 }

@@ -1,8 +1,9 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: CONTENIDO UserForum\n"
-"POT-Creation-Date: \n"
-"PO-Revision-Date: 2023-03-05 17:58+0100\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 11:38+0100\n"
+"PO-Revision-Date: 2026-12-26 11:41+0100\n"
 "Last-Translator: Murat Purç <murat@purc.de>\n"
 "Language-Team: Claus Schunk <claus.schunk@4fb.de>\n"
 "Language: de_DE\n"
@@ -10,131 +11,159 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Poedit-KeywordsList: i18n\n"
-"X-Generator: Poedit 3.2.2\n"
+"X-Generator: Poedit 3.8\n"
 
-# class.article_forum_right_bottom.php
-msgid "STATUS"
-msgstr "Status"
+#: includes/include.left_bottom.php:27
+#: classes/class.article_forum_left_bottom.php:114
+msgid "ALLDELETEFROMCAT"
+msgstr "Alle Kommentare zu diesem Artikel löschen? "
 
-msgid "EDIT"
-msgstr "Kommentar editieren"
+#: classes/class.content.type.user_forum.php:71
+msgid "ADMINISTRATION"
+msgstr "Administration Userforum"
 
-msgid "SAVE"
-msgstr "Speichern"
+#: classes/class.content.type.user_forum.php:133
+msgid "ACTIVATEMOD"
+msgstr "Forum moderieren"
 
-msgid "DELETE"
-msgstr "Kommentar löschen"
+#: classes/class.content.type.user_forum.php:159
+msgid "EDITABLE"
+msgstr "Antworten möglich"
 
-msgid "USER"
-msgstr "Name"
+# class.content.type.user_forum.php
+#: classes/class.content.type.user_forum.php:187
+msgid "MODSETTINGS"
+msgstr "Einstellungen: "
 
-msgid "EMAIL"
-msgstr ""
-"#-#-#-#-#  catalog.po (CONTENIDO UserForum)  #-#-#-#-#\n"
-"E-Mail-Adresse\n"
-"#-#-#-#-#  catalog.po (CONTENIDO UserForum)  #-#-#-#-#\n"
-"E-Mail"
+#: classes/class.content.type.user_forum.php:188
+msgid "MODEMAIL"
+msgstr "E-Mail-Adresse"
 
-msgid "LIKE"
-msgstr "gefällt"
-
-msgid "DISLIKE"
-msgstr "gefällt nicht"
-
-msgid "DATE"
-msgstr "Datum"
-
-msgid "COMMENT"
-msgstr "Kommentar"
-
-msgid "TIME"
-msgstr "erstellt"
-
-msgid "EDITDAT"
-msgstr "zuletzt editiert"
-
-msgid "EDITEDBY"
-msgstr "editiert von"
-
+#: classes/class.article_forum_collection.php:368
 msgid "QUOTE"
 msgstr "Zitat"
 
-msgid "ONLINE"
-msgstr "online"
-
-msgid "OFFLINE"
-msgstr "offline"
-
-msgid "SETONLINE"
-msgstr " Kommentar online setzen"
-
+#: classes/class.article_forum_right_bottom.php:96
 msgid "SETOFFLINE"
 msgstr " Kommentar offline setzen"
 
-msgid "AT"
-msgstr "um"
+#: classes/class.article_forum_right_bottom.php:100
+msgid "SETONLINE"
+msgstr " Kommentar online setzen"
 
-msgid "CLOCK"
-msgstr "Uhr"
+#: classes/class.article_forum_right_bottom.php:122
+msgid "EDIT"
+msgstr "Kommentar editieren"
 
+#: classes/class.article_forum_right_bottom.php:129
+msgid "ALLDELETEFROMCATHIER"
+msgstr "Kommentar inklusive untergeordneten Kommentaren löschen? "
+
+#: classes/class.article_forum_right_bottom.php:181
+msgid "FORUM_POST"
+msgstr "Kommentare"
+
+#: classes/class.article_forum_right_bottom.php:186
+msgid "ACTIONS"
+msgstr "Aktionen"
+
+#: classes/class.article_forum_right_bottom.php:227
+msgid "EDITED"
+msgstr "Zuletzt editiert am: "
+
+#: classes/class.article_forum_right_bottom.php:227
+msgid "FROM"
+msgstr "von: "
+
+#: classes/class.article_forum_right_bottom.php:361
 msgid "PARAMETER"
 msgstr "Parameter"
 
+#: classes/class.article_forum_right_bottom.php:364
 msgid "CONTENT"
 msgstr "Inhalt"
 
+#: classes/class.article_forum_right_bottom.php:400
+#: classes/class.article_forum_right_bottom.php:403
+msgid "EMAIL"
+msgstr "E-Mail-Adresse"
+
+#: classes/class.article_forum_right_bottom.php:402
+msgid "USER"
+msgstr "Name"
+
+#: classes/class.article_forum_right_bottom.php:404
+msgid "LIKE"
+msgstr "gefällt"
+
+#: classes/class.article_forum_right_bottom.php:405
+msgid "DISLIKE"
+msgstr "gefällt nicht"
+
+#: classes/class.article_forum_right_bottom.php:406
+msgid "TIME"
+msgstr "erstellt"
+
+#: classes/class.article_forum_right_bottom.php:407
+msgid "EDITDAT"
+msgstr "zuletzt editiert"
+
+#: classes/class.article_forum_right_bottom.php:408
+msgid "EDITEDBY"
+msgstr "editiert von"
+
+#: classes/class.article_forum_right_bottom.php:420
+msgid "ONLINE"
+msgstr "online"
+
+#: classes/class.article_forum_right_bottom.php:422
+msgid "COMMENT"
+msgstr "Kommentar"
+
+#: classes/class.article_forum_right_bottom.php:474
 msgid "MODMODE"
 msgstr ""
 "Mit aktiviertem Moderatormodus können hier die neusten Beiträge moderiert "
 "werden."
 
+#: classes/class.article_forum_right_bottom.php:573
+msgid "AT"
+msgstr "um"
+
+#: classes/class.article_forum_right_bottom.php:576
+msgid "CLOCK"
+msgstr "Uhr"
+
 # class.article_forum_left_bottom.php
+#: classes/class.article_forum_left_bottom.php:80
 msgid "NOENTRY"
 msgstr "Noch keine Einträge vorhanden"
 
-msgid "ALLDELETEFROMCAT"
-msgstr "Alle Kommentare zu diesem Artikel löschen? "
+# class.article_forum_right_bottom.php
+#~ msgid "STATUS"
+#~ msgstr "Status"
 
-msgid "ARTICLES"
-msgstr "Artikel"
+#~ msgid "SAVE"
+#~ msgstr "Speichern"
 
-msgid "ALLDELETEFROMCATHIER"
-msgstr "Kommentar inklusive untergeordneten Kommentaren löschen? "
+#~ msgid "DELETE"
+#~ msgstr "Kommentar löschen"
 
-msgid "DELETE_COMMENTS"
-msgstr "Kommentare löschen"
+#~ msgid "DATE"
+#~ msgstr "Datum"
 
-msgid "FORUM_POST"
-msgstr "Kommentare"
+#~ msgid "OFFLINE"
+#~ msgstr "offline"
 
-msgid "EDITED"
-msgstr "Zuletzt editiert am: "
+#~ msgid "ARTICLES"
+#~ msgstr "Artikel"
 
-msgid "FROM"
-msgstr "von: "
-
-msgid "ACTIONS"
-msgstr "Aktionen"
-
-# class.content.type.user_forum.php
-msgid "MODSETTINGS"
-msgstr "Einstellungen: "
-
-msgid "ADMINISTRATION"
-msgstr "Administration Userforum"
-
-msgid "MODEMAIL"
-msgstr "E-Mail-Adresse"
-
-msgid "ACTIVATEMOD"
-msgstr "Forum moderieren"
-
-msgid "EDITABLE"
-msgstr "Antworten möglich"
+#~ msgid "DELETE_COMMENTS"
+#~ msgstr "Kommentare löschen"
 
 # class.article_forum_collection.php
-msgid "NEWENTRY"
-msgstr "Neuer Kommentar hinzugefügt: "
+#~ msgid "NEWENTRY"
+#~ msgstr "Neuer Kommentar hinzugefügt: "
 
-msgid "NEWENTRYTEXT"
-msgstr "Neuer Kommentar mit folgendem Inhalt: "
+#~ msgid "NEWENTRYTEXT"
+#~ msgstr "Neuer Kommentar mit folgendem Inhalt: "

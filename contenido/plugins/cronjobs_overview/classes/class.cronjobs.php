@@ -24,62 +24,29 @@ plugin_include('repository', 'custom/FrontendNavigation.php');
  */
 class Cronjobs
 {
-    /**
-     * @var string
-     */
-    public static $CRONTAB_FILE = 'crontab.txt';
+    public const CRONTAB_FILE = 'crontab.txt';
 
-    /**
-     * @var string
-     */
-    public static $JOB_ENDING = '.job';
+    public const JOB_FILE_EXT = '.job';
 
-    /**
-     * @var string
-     */
-    public static $LOG_ENDING = '.log';
+    public const LOG_FILE_EXT = '.log';
 
-    /**
-     * @var string
-     */
-    protected $_phpFile = '';
+    protected string $phpFile = '';
 
-    /**
-     * Filename without the mimetype
-     *
-     * @var string
-     */
-    private $_fileName = '';
+    /** Path to the cronjob Directory */
+    protected string $cronjobDirectory = '';
 
-    /**
-     * Path to the cronjob Directory
-     *
-     * @var string
-     */
-    protected $_cronjobDirectory = '';
-
-    /**
-     * Path to the cronlog Directory
-     *
-     * @var string
-     */
-    protected $_cronlogDirectory = '';
+    /** Path to the cronlog Directory */
+    protected mixed $cronlogDirectory = '';
 
     /**
      * Cronjobs constructor.
      */
     public function __construct(string $phpFile = '')
     {
-        $this->_phpFile = $phpFile;
-
-        //get the name of the file without the mime type
-        if ($phpFile != '') {
-            $this->_fileName = cString::getPartOfString($phpFile, 0, -4);
-        }
-
+        $this->phpFile = $phpFile;
         $cfg = cRegistry::getConfig();
-        $this->_cronjobDirectory = cRegistry::getBackendPath() . $cfg['path']['cronjobs'];
-        $this->_cronlogDirectory = $cfg['path']['contenido_cronlog'];
+        $this->cronjobDirectory = cRegistry::getBackendPath() . $cfg['path']['cronjobs'];
+        $this->cronlogDirectory = (string) $cfg['path']['contenido_cronlog'];
     }
 
     /**
@@ -87,7 +54,7 @@ class Cronjobs
      */
     public function getFile(): string
     {
-        return $this->_phpFile;
+        return $this->phpFile;
     }
 
     /**
@@ -95,7 +62,7 @@ class Cronjobs
      */
     public function getCronjobDirectory(): string
     {
-        return $this->_cronjobDirectory;
+        return $this->cronjobDirectory;
     }
 
     /**
@@ -103,7 +70,7 @@ class Cronjobs
      */
     public function getCronlogDirectory(): string
     {
-        return $this->_cronlogDirectory;
+        return $this->cronlogDirectory;
     }
 
     /**
@@ -115,7 +82,7 @@ class Cronjobs
     public function getDateLastExecute(): string
     {
         $timestamp = '';
-        $filename = $this->_cronlogDirectory . $this->_phpFile . self::$JOB_ENDING;
+        $filename = $this->cronlogDirectory . $this->phpFile . self::JOB_FILE_EXT;
         if (cFileHandler::exists($filename)) {
             if (($timestamp = cFileHandler::read($filename))) {
                 return date('d.m.Y H:i:s', $timestamp);
@@ -133,7 +100,7 @@ class Cronjobs
      */
     public function getContentsCrontabFile(): string
     {
-        $filename = $this->_cronlogDirectory . self::$CRONTAB_FILE;
+        $filename = $this->cronlogDirectory . self::CRONTAB_FILE;
         if (cFileHandler::exists($filename)) {
             return (string) cFileHandler::read($filename);
         } else {
@@ -148,7 +115,7 @@ class Cronjobs
      */
     public function saveCrontabFile(string $data): bool
     {
-        return cFileHandler::write($this->_cronlogDirectory . self::$CRONTAB_FILE, $data);
+        return cFileHandler::write($this->cronlogDirectory . self::CRONTAB_FILE, $data);
     }
 
     /**
@@ -158,7 +125,7 @@ class Cronjobs
      */
     public function setRunTime(int $timestamp)
     {
-        cFileHandler::write($this->_cronlogDirectory . $this->_phpFile . self::$JOB_ENDING, $timestamp);
+        cFileHandler::write($this->cronlogDirectory . $this->phpFile . self::JOB_FILE_EXT, $timestamp);
     }
 
     /**
@@ -168,7 +135,7 @@ class Cronjobs
      */
     public function getLastLines(int $lines = 25): string
     {
-        $filename = $this->_cronlogDirectory . $this->_phpFile . self::$LOG_ENDING;
+        $filename = $this->cronlogDirectory . $this->phpFile . self::LOG_FILE_EXT;
         if (cFileHandler::exists($filename)) {
             $content = cFileHandler::readAsArray($filename);
             $number = count($content);
@@ -189,10 +156,10 @@ class Cronjobs
      */
     public function existFile(): bool
     {
-        $filename = $this->_cronjobDirectory . $this->_phpFile;
+        $filename = $this->cronjobDirectory . $this->phpFile;
         if (!cFileHandler::exists($filename) && !is_dir($filename)) {
             return false;
-        } elseif (cString::getPartOfString($this->_phpFile, -4) == '.php') {
+        } elseif (cString::getPartOfString($this->phpFile, -4) == '.php') {
             return true;
         } else {
             return false;
@@ -206,9 +173,9 @@ class Cronjobs
     {
         $retArray = [];
 
-        if (is_dir($this->_cronjobDirectory)) {
+        if (is_dir($this->cronjobDirectory)) {
             // get only files
-            if (false !== ($handle = cDirHandler::read($this->_cronjobDirectory, false, false, true))) {
+            if (false !== ($handle = cDirHandler::read($this->cronjobDirectory, false, false, true))) {
                 foreach ($handle as $file) {
                     if (cFileHandler::fileNameIsDot($file) === false
                         && cString::getPartOfString($file, -4) == '.php' && $file != 'index.php') {

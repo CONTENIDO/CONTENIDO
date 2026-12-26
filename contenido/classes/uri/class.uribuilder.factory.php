@@ -22,20 +22,25 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cUriBuilderFactory
 {
-
     /**
      * Returns desired cUriBuilder object.
      *
-     * @param string $sBuilder For now, those are valid: front_content, custom, custom_path
+     * @param string $builderName For now, those are valid: front_content, custom, custom_path
      *      or a user-defined cUriBuilder name. The name must be a subpart of the cUriBuilder class,
      *      e.g. 'MyUriBuilder' for cUriBuilderMyUriBuilder. The class file must be named like
      *      class.uribuilder.myuribuilder.php, and it must reside in /contenido/classes/uri/ folder.
      * @return cUriBuilder
      * @throws cInvalidArgumentException In case unknown type of builder is requested you'll get an Exception
      */
-    public static function getUriBuilder($sBuilder)
+    public static function getUriBuilder(string $builderName)
     {
-        switch ($sBuilder) {
+        if (empty($builderName)) {
+            throw new cInvalidArgumentException(
+                'Empty cUriBuilder passed to cUriBuilderFactory!',
+            );
+        }
+
+        switch ($builderName) {
             case 'front_content':
                 return cUriBuilderFrontcontent::getInstance();
             case 'custom':
@@ -43,18 +48,16 @@ class cUriBuilderFactory
             case 'custom_path':
                 return cUriBuilderCustomPath::getInstance();
             default:
-                if ((string)$sBuilder !== '') {
-                    $sClassName = 'cUriBuilder' . $sBuilder;
+                $blassName = 'cUriBuilder' . $builderName;
 
-                    if (!class_exists($sClassName)) {
-                        throw new cInvalidArgumentException('The classfile of cUriBuilder couldn\'t included by cUriBuilderFactory: ' . $sBuilder . '!');
-                    }
-
-                    return call_user_func([$sClassName, 'getInstance']);
+                if (!class_exists($blassName)) {
+                    throw new cInvalidArgumentException(sprintf(
+                        'The class file of cUriBuilder could not included by cUriBuilderFactory: %s!',
+                        $blassName
+                    ));
                 }
 
-                throw new cInvalidArgumentException('Invalid/Empty cUriBuilder passed to cUriBuilderFactory: ' . $sBuilder . '!');
+                return call_user_func([$blassName, 'getInstance']);
         }
     }
-
 }

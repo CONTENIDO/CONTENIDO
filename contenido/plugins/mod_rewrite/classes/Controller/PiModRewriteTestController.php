@@ -23,16 +23,13 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PiModRewriteTestController extends PiModRewriteControllerAbstract
 {
-
-    /**
-     * @var int Number of max items to process
-     */
-    protected $maxItems = 0;
+    /** Number of max items to process */
+    protected int $maxItems = 0;
 
     /**
      * Initializer method, sets some view variables
      */
-    public function init()
+    public function init(): void
     {
         $this->view->content = '';
         $this->view->form_idart_chk = $this->getRequestParam('idart') ? ' checked="checked"' : '';
@@ -46,7 +43,7 @@ class PiModRewriteTestController extends PiModRewriteControllerAbstract
     /**
      * Index action
      */
-    public function indexAction()
+    public function indexAction(): void
     {
         $this->view->content = '';
     }
@@ -56,7 +53,7 @@ class PiModRewriteTestController extends PiModRewriteControllerAbstract
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function testAction()
+    public function testAction(): void
     {
         $this->view->content = '';
 

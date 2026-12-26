@@ -23,21 +23,16 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PiModRewriteExpertController extends PiModRewriteControllerAbstract
 {
+    /** Path to the restrictive htaccess file */
+    protected string $htaccessRestrictive = '';
 
-    /**
-     * @var string Path to the restrictive htaccess file
-     */
-    protected $htaccessRestrictive = '';
-
-    /**
-     * @var string Path to the simple htaccess file
-     */
-    protected $htaccessSimple = '';
+    /** Path to the simple htaccess file*/
+    protected string $htaccessSimple = '';
 
     /**
      * Initializer method sets the paths to htaccess files
      */
-    public function init()
+    public function init(): void
     {
         $this->view->content_before = '';
 
@@ -56,7 +51,7 @@ class PiModRewriteExpertController extends PiModRewriteControllerAbstract
     /**
      * Copy htaccess action
      */
-    public function copyHtaccessAction()
+    public function copyHtaccessAction(): void
     {
         $type = $this->getRequestParam('htaccesstype');
         $copy = $this->getRequestParam('copy');
@@ -111,9 +106,9 @@ class PiModRewriteExpertController extends PiModRewriteControllerAbstract
     /**
      * Download htaccess action
      *
-     * @throws cInvalidArgumentException|cException
+     * @throws cInvalidArgumentException|cException|\Random\RandomException
      */
-    public function downloadHtaccessAction()
+    public function downloadHtaccessAction(): void
     {
         $type = $this->getRequestParam('htaccesstype');
 
@@ -130,7 +125,7 @@ class PiModRewriteExpertController extends PiModRewriteControllerAbstract
         $this->view->content = cFileHandler::read($source);
 
         header('Content-Type: text/plain');
-        header('Etag: ' . md5(mt_rand()));
+        header(sprintf('Etag: %s', cRandomizer::getBytes()));
         header('Content-Disposition: attachment; filename="' . $type . '.htaccess"');
         $this->render('{CONTENT}');
     }
@@ -140,7 +135,7 @@ class PiModRewriteExpertController extends PiModRewriteControllerAbstract
      *
      * @throws cDbException|cInvalidArgumentException|cException
      */
-    public function resetAction()
+    public function resetAction(): void
     {
         // recreate all aliases
         PiModRewrite::recreateAliases();
@@ -155,7 +150,7 @@ class PiModRewriteExpertController extends PiModRewriteControllerAbstract
      *
      * @throws cDbException|cInvalidArgumentException|cException
      */
-    public function resetEmptyAction()
+    public function resetEmptyAction(): void
     {
         // recreate only empty aliases
         PiModRewrite::recreateAliases(true);

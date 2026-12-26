@@ -24,21 +24,11 @@ plugin_include('repository', 'custom/FrontendNavigation.php');
  */
 class pApiContentAllocationArticle extends pApiTree
 {
+    protected cTemplate $template;
 
-    /**
-     * @var cTemplate
-     */
-    protected $_tpl = null;
+    protected string $templateFile = '';
 
-    /**
-     * @var string
-     */
-    protected $_template = '';
-
-    /**
-     * @var array
-     */
-    protected $_load = [];
+    protected array $load = [];
 
     /**
      * pApiContentAllocationArticle constructor
@@ -50,14 +40,14 @@ class pApiContentAllocationArticle extends pApiTree
         $cfg = cRegistry::getConfig();
 
         parent::__construct($uuid);
-        $this->_tpl = new cTemplate();
-        $this->_template = $cfg['pica']['treetemplate_article'];
+        $this->template = new cTemplate();
+        $this->templateFile = $cfg['pica']['treetemplate_article'];
     }
 
     /**
      * Builds a render tree
      */
-    protected function _buildRenderTree(array $tree): array
+    protected function buildRenderTree(array $tree): array
     {
         $result = [];
         foreach ($tree as $item_tmp) {
@@ -72,7 +62,7 @@ class pApiContentAllocationArticle extends pApiTree
 
             // set checked!
             $checked = '';
-            if (in_array($item_tmp['idpica_alloc'], $this->_load)) {
+            if (in_array($item_tmp['idpica_alloc'], $this->load)) {
                 $checked = ' checked="checked"';
             }
             $item['CHECKBOX'] = '<input type="checkbox" name="allocation[]" value="' . $item_tmp['idpica_alloc'] . '" ' . $checked . '>';
@@ -80,7 +70,7 @@ class pApiContentAllocationArticle extends pApiTree
             $result[] = $item;
 
             if (count($item_tmp['children'])) {
-                $children = $this->_buildRenderTree($item_tmp['children']);
+                $children = $this->buildRenderTree($item_tmp['children']);
                 $result = array_merge($result, $children);
             }
         }
@@ -90,12 +80,10 @@ class pApiContentAllocationArticle extends pApiTree
 
     /**
      * Set method for load
-     *
-     * @param array $load
      */
-    public function setChecked(array $load)
+    public function setChecked(array $load): void
     {
-        $this->_load = $load;
+        $this->load = $load;
     }
 
     /**
@@ -105,34 +93,34 @@ class pApiContentAllocationArticle extends pApiTree
      */
     public function renderTree(bool $return = true): ?string
     {
-        $this->_tpl->reset();
+        $this->template->reset();
 
         $tree = $this->fetchTree();
         if (!$tree) {
             return null;
         }
 
-        $tree = $this->_buildRenderTree($tree);
+        $tree = $this->buildRenderTree($tree);
 
         $even = true;
         foreach ($tree as $item) {
             $even = !$even;
             $bgColor = $even ? '#FFFFFF' : '#F1F1F1';
-            $this->_tpl->set('d', 'BACKGROUND_COLOR', $bgColor);
+            $this->template->set('d', 'BACKGROUND_COLOR', $bgColor);
             foreach ($item as $key => $value) {
-                $this->_tpl->set('d', $key, $value);
+                $this->template->set('d', $key, $value);
             }
-            $this->_tpl->next();
+            $this->template->next();
         }
 
-        $this->_tpl->set('s', 'CATEGORY', i18n("Category", 'content_allocation'));
+        $this->template->set('s', 'CATEGORY', i18n("Category", 'content_allocation'));
 
         if ($return) {
-            return $this->_tpl->generate($this->_template, true);
-        } else {
-            $this->_tpl->generate($this->_template);
-            return null;
+            return $this->template->generate($this->templateFile, true);
         }
-    }
 
+        $this->template->generate($this->templateFile);
+
+        return null;
+    }
 }

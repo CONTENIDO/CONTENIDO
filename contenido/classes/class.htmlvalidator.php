@@ -22,11 +22,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cHTMLValidator
 {
-
-    /**
-     * @var array
-     */
-    protected $_doubleTags = [
+    protected array $doubleTags = [
         'form',
         'head',
         'body',
@@ -43,26 +39,18 @@ class cHTMLValidator
     ];
 
     /**
-     * @var array
      * @deprecated [2024-02-11] Since CONTENIDO 4.10.2, use {@see cHTMLValidator::getMissingNodes()} instead
      */
-    public $missingNodes = [];
+    public array $missingNodes = [];
 
     /**
-     * @var array
      * @deprecated [2024-02-11] Since CONTENIDO 4.10.2, use {@see cHTMLValidator::getMissingTags()} instead
      */
-    public $missingTags = [];
+    public array $missingTags = [];
 
-    /**
-     * @var array
-     */
-    protected $_missingNodes = [];
+    protected array $_missingNodes = [];
 
-    /**
-     * @var array
-     */
-    protected $_missingTags = [];
+    protected array $_missingTags = [];
 
     /**
      * @deprecated [2019-10-30] not used anymore
@@ -70,30 +58,19 @@ class cHTMLValidator
      */
     public $iNodeName;
 
-    /**
-     * @var string
-     */
-    protected $_html;
+    protected string $html = '';
+
+    protected array $nestingLevel = [];
+
+    protected array $nestingNodes = [];
+
+    protected array $existingTags = [];
 
     /**
-     * @var array
+     * @param mixed $html Passed values should be of type string
+     * @todo parameter $html should be of type string
      */
-    protected $_nestingLevel = [];
-
-    /**
-     * @var array
-     */
-    protected $_nestingNodes = [];
-
-    /**
-     * @var array
-     */
-    protected $_existingTags = [];
-
-    /**
-     * @param string|mixed $html
-     */
-    public function validate($html)
+    public function validate(mixed $html): void
     {
         if (!is_string($html)) {
             try {
@@ -106,19 +83,19 @@ class cHTMLValidator
         $this->_reset();
 
         // Clean up HTML first from any PHP scripts, and clean up line breaks
-        $this->_html = $this->_cleanHTML($html);
+        $this->html = $this->cleanHTML($html);
 
         $this->_parseHTML();
 
         // Collect all missing nodes and tags
-        foreach ($this->_nestingLevel as $key => $value) {
+        foreach ($this->nestingLevel as $key => $value) {
             // One or more missing tags found
             if ($value > 0) {
                 // Step through all missing tags
                 for ($i = 0; $i < $value; $i++) {
-                    $node = $this->_nestingNodes[$key][$i];
+                    $node = $this->nestingNodes[$key][$i];
 
-                    list($line, $char) = $this->_getLineAndCharPos($node['char']);
+                    list($line, $char) = $this->getLineAndCharPos((int) $node['char']);
                     $this->_missingNodes[] = [
                         'tag' => $key,
                         'id' => $node['id'],
@@ -139,7 +116,7 @@ class cHTMLValidator
 
     public function tagExists(string $tag): bool
     {
-        return in_array($tag, $this->_existingTags);
+        return in_array($tag, $this->existingTags);
     }
 
     /**
@@ -158,10 +135,7 @@ class cHTMLValidator
         return $this->_missingTags;
     }
 
-    /**
-     * @param string $html
-     */
-    protected function _cleanHTML(string $html): string
+    protected function cleanHTML(string $html): string
     {
         // Remove all php code from layout
         $resultingHTML = preg_replace('/<\?(php)?((.)|(\s))*?\?>/i', '', $html);
@@ -178,7 +152,7 @@ class cHTMLValidator
     {
         $html = '<pre>';
 
-        $chunks = explode("\n", $this->_html);
+        $chunks = explode("\n", $this->html);
 
         foreach ($chunks as $key => $value) {
             $html .= ($key + 1) . ' ';
@@ -204,13 +178,13 @@ class cHTMLValidator
     }
 
     /**
-     * @param int $charpos
+     * @return array<int, int>
      */
-    protected function _getLineAndCharPos($charpos): array
+    protected function getLineAndCharPos(int $charPos): array
     {
-        $mangled = cString::getPartOfString($this->_html, 0, $charpos);
+        $mangled = cString::getPartOfString($this->html, 0, $charPos);
         $line = cString::countSubstring($mangled, "\n") + 1;
-        $char = $charpos - cString::findLastPos($mangled, "\n");
+        $char = $charPos - intval(cString::findLastPos($mangled, "\n"));
 
         return [$line, $char];
     }
@@ -218,59 +192,59 @@ class cHTMLValidator
     /**
      * Resets instance properties.
      */
-    protected function _reset()
+    protected function _reset(): void
     {
         $this->_missingNodes = [];
         $this->_missingTags = [];
-        $this->_html = '';
-        $this->_nestingLevel = [];
-        $this->_nestingNodes = [];
-        $this->_existingTags = [];
+        $this->html = '';
+        $this->nestingLevel = [];
+        $this->nestingNodes = [];
+        $this->existingTags = [];
     }
 
-    protected function _parseHTML()
+    protected function _parseHTML(): void
     {
         $nestingLevel = 0;
 
-        $htmlParser = new HtmlParser($this->_html);
+        $htmlParser = new HtmlParser($this->html);
 
         while ($htmlParser->parse()) {
             $nodeName = $htmlParser->getNodeName();
-            $this->_existingTags[] = $nodeName;
+            $this->existingTags[] = $nodeName;
 
             // Check if we found a double tag
-            if (in_array($nodeName, $this->_doubleTags)) {
-                if (!isset($this->_nestingLevel[$nodeName])) {
-                    $this->_nestingLevel[$nodeName] = 0;
+            if (in_array($nodeName, $this->doubleTags)) {
+                if (!isset($this->nestingLevel[$nodeName])) {
+                    $this->nestingLevel[$nodeName] = 0;
                 }
-                $nestingLevelIndex = intval($this->_nestingLevel[$nodeName]);
+                $nestingLevelIndex = intval($this->nestingLevel[$nodeName]);
 
-                if (!isset($this->_nestingNodes[$nodeName][$nestingLevelIndex])) {
-                    $this->_nestingNodes[$nodeName][$nestingLevelIndex] = [];
+                if (!isset($this->nestingNodes[$nodeName][$nestingLevelIndex])) {
+                    $this->nestingNodes[$nodeName][$nestingLevelIndex] = [];
                 }
 
                 // Check if it's a start tag
-                if ($htmlParser->getNodeType() == HtmlParser::NODE_TYPE_ELEMENT) {
+                if ($htmlParser->getNodeType() === HtmlParser::NODE_TYPE_ELEMENT) {
                     // Push the current element to the stack, remember ID and Name, if possible
                     $nestingLevel++;
 
-                    $this->_nestingNodes[$nodeName][$nestingLevelIndex] = [
+                    $this->nestingNodes[$nodeName][$nestingLevelIndex] = [
                         'name' => $htmlParser->getNodeAttributes('name'),
                         'id' => $htmlParser->getNodeAttributes('id'),
                         'level' => $nestingLevel,
                         'char' => $htmlParser->getHtmlTextIndex(),
                     ];
-                    $this->_nestingLevel[$nodeName]++;
+                    $this->nestingLevel[$nodeName]++;
                 }
 
-                if ($htmlParser->getNodeType() == HtmlParser::NODE_TYPE_ENDELEMENT) {
+                if ($htmlParser->getNodeType() === HtmlParser::NODE_TYPE_ENDELEMENT) {
                     // Check if we've an element of this type on the stack
-                    if ($this->_nestingLevel[$nodeName] > 0) {
-                        unset($this->_nestingNodes[$nodeName][$this->_nestingLevel[$nodeName]]);
-                        $this->_nestingLevel[$nodeName]--;
+                    if ($this->nestingLevel[$nodeName] > 0) {
+                        unset($this->nestingNodes[$nodeName][$this->nestingLevel[$nodeName]]);
+                        $this->nestingLevel[$nodeName]--;
 
                         // TODO check for the wrong nesting level
-                        // if ($this->_nestingNodes[$nodeName][$nestingLevelIndex]['level'] != $nestingLevel) {
+                        // if ($this->nestingNodes[$nodeName][$nestingLevelIndex]['level'] != $nestingLevel) {
                         // }
 
                         $nestingLevel--;
@@ -279,5 +253,4 @@ class cHTMLValidator
             }
         }
     }
-
 }

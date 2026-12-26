@@ -362,8 +362,20 @@ if ($module->isOldModule()) {
     cRegistry::addWarningMessage(i18n("This module uses variables and/or functions which are probably not available in this CONTENIDO version. Please make sure that you use up-to-date modules."));
 }
 
-$oCodeMirrorInput = new CodeMirror('input', 'php', cString::getPartOfString(cString::toLowerCase($belang), 0, 2), true, $cfg, !$bInUse);
-$oCodeMirrorOutput = new CodeMirror('output', 'php', cString::getPartOfString(cString::toLowerCase($belang), 0, 2), false, $cfg, !$bInUse);
+$oCodeMirrorInput = new CodeMirror(
+    'input',
+    'php',
+    cRegistry::getBackendLanguageCode(),
+    true,
+    !$bInUse
+);
+$oCodeMirrorOutput = new CodeMirror(
+    'output',
+    'php',
+    cRegistry::getBackendLanguageCode(),
+    false,
+    !$bInUse
+);
 
 if ($readOnly || $bInUse) {
     $oCodeMirrorInput->setProperty('readOnly', 'true');

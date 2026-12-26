@@ -81,7 +81,7 @@ if (!$result) {
     }
     $hiddenfields = '<input type="hidden" name="action" value="storeallocation">
         <input type="hidden" name="idart" value="' . $idart . '">
-        <input type="hidden" name="contenido" value="' . $sess->id . '">
+        <input type="hidden" name="contenido" value="' . $sess->getId() . '">
         <input type="hidden" name="area" value="' . $area . '">
         <input type="hidden" name="frame" value="' . $frame . '">
         <input type="hidden" name="idcat" value="' . $idcat . '">';

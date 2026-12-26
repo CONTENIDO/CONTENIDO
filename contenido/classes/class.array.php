@@ -69,8 +69,12 @@ class cArray
      * @todo There should be only one flag for $partial and $strict in order to
      *       avoid ambiguities (imagine $partial=true & $strict=true).
      */
-    public static function searchRecursive(array $arr, $search, bool $partial = false, bool $strict = false)
-    {
+    public static function searchRecursive(
+        array $arr,
+        mixed $search,
+        bool $partial = false,
+        bool $strict = false
+    ): mixed {
         foreach ($arr as $key => $value) {
             if (is_array($value)) {
                 $ret = static::searchRecursive($value, $search, $partial, $strict);
@@ -147,9 +151,9 @@ class cArray
      * @param mixed $array The array to sort
      * @param mixed ...$arguments Column names (string) and sort flags (int) alternating
      */
-    public static function csort(...$arguments): array
+    public static function csort(mixed $array, ...$arguments): array
     {
-        $array = array_shift($arguments);
+        //$array = array_shift($arguments);
 
         if (!is_array($array) || empty($array)) {
             return $array;
@@ -179,12 +183,8 @@ class cArray
 
     /**
      * Ensures that the provided array has the key, sets it by using the value.
-     *
-     * @param array|mixed $array
-     * @param string|int $key
-     * @param mixed $default
      */
-    public static function initializeKey(&$array, $key, $default = ''): bool
+    public static function initializeKey(mixed &$array, string|int $key, mixed $default = ''): bool
     {
         if (!is_array($array)) {
             if (isset($array)) {
@@ -202,34 +202,21 @@ class cArray
     /**
      * Get the first key of the given array without affecting the internal array pointer.
      *
-     * @return int|string|null
      * @since CONTENIDO 4.10.2
      */
-    public static function getFirstKey(array $array)
+    public static function getFirstKey(array $array): int|string|null
     {
-        // TODO We could use array_key_first(), but only from PHP >= 7.3.0
-        // see https://www.php.net/manual/en/function.array-key-first.php
-        foreach ($array as $key => $unused) {
-            return $key;
-        }
-        return NULL;
+        return array_key_first($array);
     }
-
 
     /**
      * Get the last key of an array.
      *
-     * @return int|string|null
      * @since CONTENIDO 4.10.2
      */
-    public static function getLastKey(array $array)
+    public static function getLastKey(array $array): int|string|null
     {
-        // TODO We could use array_key_last(), but only from PHP >= 7.3.0
-        // see https://www.php.net/manual/en/function.array-key-last.php
-        if (empty($array)) {
-            return NULL;
-        }
-        return array_keys($array)[count($array) - 1];
+        return array_key_last($array);
     }
 
 }

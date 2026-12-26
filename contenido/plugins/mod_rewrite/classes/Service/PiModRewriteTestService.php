@@ -23,21 +23,14 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PiModRewriteTestService
 {
+    /** Max items to process */
+    protected int $maxItems;
 
-    /**
-     * @var int Max items to process
-     */
-    protected $maxItems;
+    /** Actual resolved url */
+    protected string $resolvedUrl = '';
 
-    /**
-     * @var string Actual resolved url
-     */
-    protected $resolvedUrl = '';
-
-    /**
-     * @var bool Flag about a found routing status
-     */
-    protected $routingFound = false;
+    /** Flag about a found routing status */
+    protected bool $routingFound = false;
 
     /**
      * @param int $maxItems Max items (urls to articles/categories) to process

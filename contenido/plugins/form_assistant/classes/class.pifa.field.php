@@ -33,7 +33,7 @@ class PifaFieldCollection extends ItemCollection
     {
         parent::__construct(cDb::getTableName('pifa_field'), 'idfield');
         $this->_setItemClass('PifaField');
-        if (false !== $where) {
+        if ($where !== false) {
             $this->select($where);
         }
     }
@@ -41,23 +41,19 @@ class PifaFieldCollection extends ItemCollection
     /**
      * Reorders a forms fields according to the given.
      *
-     * @param int $idform
-     * @param string $idfields containing a CSV list of idfield as integer
+     * @param string $idFields containing a CSV list of idfield as integer
      *
      * @throws cDbException
      */
-    public static function reorder($idform, $idfields)
+    public static function reorder(int $idform, string $idFields): void
     {
-        $sql = "-- PifaFieldCollection::reorder()
-            UPDATE
-                " . cDb::getTableName('pifa_field') . "
-            SET
-                field_rank = FIND_IN_SET(idfield, '$idfields')
-            WHERE
-                idform = $idform
-            ;";
-
-        cRegistry::getDb()->query($sql);
+        cRegistry::getDb()->query(
+            "-- PifaFieldCollection::reorder()
+            UPDATE `%s` SET field_rank = FIND_IN_SET(idfield, '%s') WHERE idform = %d;",
+            cDb::getTableName('pifa_field'),
+            $idFields,
+            $idform
+        );
     }
 }
 
@@ -69,185 +65,165 @@ class PifaFieldCollection extends ItemCollection
  */
 class PifaField extends Item
 {
-
     /**
-     * Size to use for VARCHAR fields.
-     * Remember: the maximum row size for the used table type, not counting
-     * BLOBs, is 65535.
+     * @var int Size to use for VARCHAR fields.
+     *      Remember: the maximum row size for the used table type, not counting BLOBs, is 65535.
      *
-     * @var int
      * @todo PIFA should be able to calculate the size for one record by the
      *       size of its fields and handle it accordingly.
      */
     public const VARCHAR_SIZE = 255;
 
     /**
-     * Input field for single-line text.
-     *
-     * @var int
+     * @var int Input field for single-line text.
      */
     public const INPUTTEXT = 1;
 
     /**
-     * Input field for multi-line text.
-     *
-     * @var int
+     * @var int Input field for multi-line text.
      */
     public const TEXTAREA = 2;
 
     /**
-     * Input field for single-line password.
-     *
-     * @var int
+     * @var int Input field for single-line password.
      */
     public const INPUTPASSWORD = 3;
 
     /**
-     * Radiobox.
-     *
-     * @var int
+     * @var int Radiobox.
      */
     public const INPUTRADIO = 4;
 
     /**
-     * Checkbox
-     *
-     * @var int
+     * @var int Checkbox
      */
     public const INPUTCHECKBOX = 5;
 
     /**
-     * Selectbox allowing for selection of a single option.
-     *
-     * @var int
+     * @var int Selectbox allowing for selection of a single option.
      */
     public const SELECT = 6;
 
     /**
-     * Selectbox allowing for selection of multiple options.
-     *
-     * @var int
+     * @var int Selectbox allowing for selection of multiple options.
      */
     public const SELECTMULTI = 7;
 
     /**
-     * Input field for date selection.
-     *
-     * @var int
+     * @var int Input field for date selection.
      */
     public const DATEPICKER = 8;
 
     /**
-     * Input field for file selection.
-     *
-     * @var int
+     * @var int Input field for file selection.
      */
     public const INPUTFILE = 9;
 
     /**
-     * Processbar.
-     *
-     * @var int
+     * @var int Process bar.
      */
-    const PROCESSBAR = 10;
+    public const PROCESSBAR = 10;
 
     /**
-     * Slider.
-     *
-     * @var int
+     * @var int Slider.
      */
-    const SLIDER = 11;
+    public const SLIDER = 11;
 
     /**
-     * Captcha.
-     *
-     * @var int
+     * @var int Captcha.
      */
-    const CAPTCHA = 12;
+    public const CAPTCHA = 12;
 
     /**
-     * Button of type submit.
-     *
-     * @var int
+     * @var int Button of type submit.
      */
-    const BUTTONSUBMIT = 13;
+    public const BUTTONSUBMIT = 13;
 
     /**
-     * Button of type reset.
-     *
-     * @var int
+     * @var int Button of type reset.
      */
-    const BUTTONRESET = 14;
+    public const BUTTONRESET = 14;
 
     /**
-     * General button.
-     *
-     * @deprecated use PifaField::BUTTON instead
-     * @var int
+     * @var int General button.
+     * @deprecated [2013-11-27] use PifaField::BUTTON instead
      */
-    const BUTTONBACK = 15;
+    public const BUTTONBACK = 15;
 
     /**
-     * General button.
-     *
-     * @var int
+     * @var int General button.
      */
-    const BUTTON = 15;
+    public const BUTTON = 15;
 
     /**
      * @var int
      */
-    const MATRIX = 16;
+    public const MATRIX = 16;
 
     /**
-     * A text to be displayed between form fields.
-     * It's no form field on its own but should be handled like one.
-     *
-     * @var int
+     * @var int A text to be displayed between form fields.
+     *      It's no form field on its own but should be handled like one.
      */
-    const PARA = 17;
+    public const PARA = 17;
 
     /**
-     * A hidden input field.
-     *
-     * @var int
+     * @var int A hidden input field.
      */
-    const INPUTHIDDEN = 18;
+    public const INPUTHIDDEN = 18;
 
     /**
-     * Begin of a fieldset.
-     *
-     * @var int
+     * @var int Begin of a fieldset.
      */
-    const FIELDSET_BEGIN = 19;
+    public const FIELDSET_BEGIN = 19;
 
     /**
-     * End of a fieldset.
-     *
-     * @var int
+     * @var int End of a fieldset.
      */
-    const FIELDSET_END = 20;
+    public const FIELDSET_END = 20;
 
     /**
-     * Button of type image (which is in fact a submit button).
-     *
-     * @var int
+     * @var int Button of type image (which is in fact a submit button).
      */
-    const BUTTONIMAGE = 21;
+    public const BUTTONIMAGE = 21;
+
+    /**
+     * @var array<string, int>
+     */
+    public const FIELD_TYPE_ID_MAP = [
+        'INPUTTEXT' => self::INPUTTEXT,
+        'TEXTAREA' => self::TEXTAREA,
+        'INPUTPASSWORD' => self::INPUTPASSWORD,
+        'INPUTRADIO' => self::INPUTRADIO,
+        'INPUTCHECKBOX' => self::INPUTCHECKBOX,
+        'SELECT' => self::SELECT,
+        'SELECTMULTI' => self::SELECTMULTI,
+        'DATEPICKER' => self::DATEPICKER,
+        'INPUTFILE' => self::INPUTFILE,
+        'PROCESSBAR' => self::PROCESSBAR,
+        'SLIDER' => self::SLIDER,
+        // 'CAPTCHA' => self::CAPTCHA,
+        'BUTTONSUBMIT' => self::BUTTONSUBMIT,
+        'BUTTONRESET' => self::BUTTONRESET,
+        // @deprecated use self::BUTTON instead
+        'BUTTONBACK' => self::BUTTONBACK,
+        'BUTTON' => self::BUTTON,
+        'MATRIX' => self::MATRIX,
+        'PARAGRAPH' => self::PARA,
+        'INPUTHIDDEN' => self::INPUTHIDDEN,
+        'FIELDSET_BEGIN' => self::FIELDSET_BEGIN,
+        'FIELDSET_END' => self::FIELDSET_END,
+        'BUTTONIMAGE' => self::BUTTONIMAGE,
+    ];
 
     /**
      * The form fields value.
-     *
-     * @var mixed
      */
-    private $_value = null;
+    private mixed $value = null;
 
     /**
      * The file that was transmitted in case of INPUTFILE.
-     *
-     * @var ?array
      */
-    private $_file = null;
+    private ?array $file = null;
 
     /**
      * Create an instance.
@@ -268,12 +244,11 @@ class PifaField extends Item
      * Loads a pifa field dummy recordset by a template, which is used during
      * the creation of a new pifa form field.
      *
-     * @param array $aRecordSet Associative array with pre-set values.
-     * @return void
+     * @param array $recordSet Associative array with pre-set values.
      */
-    function loadByRecordSetTemplate(array $aRecordSet)
+    function loadByRecordSetTemplate(array $recordSet): void
     {
-        $aRecordSet = array_merge([
+        $this->loadByRecordSet(array_merge([
             'idfield' => 0,
             'idform' => 0,
             'field_rank' => 0,
@@ -290,8 +265,7 @@ class PifaField extends Item
             'rule' => '',
             'error_message' => '',
             'css_class' => '',
-        ], $aRecordSet);
-        $this->loadByRecordSet($aRecordSet);
+        ], $recordSet));
     }
 
     /**
@@ -313,42 +287,34 @@ class PifaField extends Item
 
     /**
      * Returns this fields stored value.
-     *
-     * @return mixed the $_value
      */
-    public function getValue()
+    public function getValue(): mixed
     {
-        return $this->_value;
+        return $this->value;
     }
 
-    /**
-     *
-     * @param mixed $value
-     */
-    public function setValue($value)
+    public function setValue(mixed $value): void
     {
-        $this->_value = $value;
+        $this->value = $value;
     }
 
     /**
      * keys: name, tmp_name
-     *
-     * @return ?array the $_file
      */
-    public function getFile()
+    public function getFile(): ?array
     {
-        return $this->_file;
+        return $this->file;
     }
 
-    public function setFile(array $file)
+    public function setFile(array $file): void
     {
-        $this->_file = $file;
+        $this->file = $file;
     }
 
     /**
      * @throws PifaValidationException if an error occurred
      */
-    public function validate()
+    public function validate(): void
     {
         // get value
         $values = $this->getValue();
@@ -368,14 +334,17 @@ class PifaField extends Item
             if (self::CAPTCHA == $this->get('field_type')) {
                 // site secret key
                 try {
-                    $secret = getEffectiveSetting('pifa-recaptcha', 'secret', '');
-                } catch (cDbException|cException $e) {
+                    $secret = getEffectiveSetting('pifa-recaptcha', 'secret');
+                } catch (cException $e) {
+                    cLogError($e->getMessage());
                     $secret = '';
                 }
 
-                if (cString::getStringLength(
-                        $secret
-                    ) === 0 || !isset($_POST['g-recaptcha-response']) || empty($_POST['g-recaptcha-response'])) {
+                if (
+                    cString::getStringLength($secret) === 0
+                    || !isset($_POST['g-recaptcha-response'])
+                    || empty($_POST['g-recaptcha-response'])
+                ) {
                     $isValid = false;
                 } else {
                     //get verify response data
@@ -385,18 +354,18 @@ class PifaField extends Item
                     );
                     $responseData = json_decode($verifyResponse);
 
-                    $isValid = $responseData->success ? true : false;
+                    $isValid = (bool) $responseData->success;
                 }
-            } elseif (1 === cSecurity::toInteger($this->get('obligatory')) && 0 === cString::getStringLength($value)) {
+            } elseif (
+                cSecurity::toInteger($this->get('obligatory')) === 1
+                && cString::getStringLength($value) === 0
+            ) {
                 // check for obligatory & rule
                 $isValid = false;
-            } elseif (0 < cString::getStringLength($this->get('rule')) && in_array(
-                    preg_match($this->get('rule'), $value),
-                    [
-                        false,
-                        0
-                    ]
-                )) {
+            } elseif (
+                cString::getStringLength($this->get('rule')) > 0
+                && in_array(preg_match($this->get('rule'), $value), [false, 0])
+            ) {
                 // check for rule
                 $isValid = false;
             } else {
@@ -456,10 +425,10 @@ class PifaField extends Item
                 // build HTML content
                 $content = [];
                 try {
-                    $content[] = $this->_getElemLabel();
-                    $content[] = $this->_getElemField();
-                    $content[] = $this->_getElemHelp();
-                    $content[] = $this->_getElemScript();
+                    $content[] = $this->getElemLabel();
+                    $content[] = $this->getElemField();
+                    $content[] = $this->getElemHelp();
+                    $content[] = $this->getElemScript();
                     // add this fields error message
                     if (isset($errors[$this->get('idfield')])) {
                         $error = $errors[$this->get('idfield')];
@@ -483,7 +452,7 @@ class PifaField extends Item
                     $class .= ' ' . implode(' ', explode(',', $this->get('css_class')));
                 }
                 // optional class for obligatory field
-                if ((bool)$this->get('obligatory')) {
+                if (cSecurity::toBoolean($this->get('obligatory'))) {
                     $class .= ' pifa-obligatory';
                 }
                 // optional error class for field
@@ -501,13 +470,10 @@ class PifaField extends Item
         }
     }
 
-    /**
-     * @return cHTMLLabel|string
-     */
-    private function _getElemLabel()
+    private function getElemLabel(): ?cHTMLLabel
     {
         if (1 !== cSecurity::toInteger($this->get('display_label'))) {
-            return '';
+            return null;
         }
 
         // get field data
@@ -531,7 +497,7 @@ class PifaField extends Item
         }
 
         // obligatory fields have an additional ' *'
-        if ((bool)$this->get('obligatory')) {
+        if (cSecurity::toBoolean($this->get('obligatory'))) {
             $label .= ' *';
         }
 
@@ -553,12 +519,12 @@ class PifaField extends Item
      * for the first time and user hasn't entered another value.
      *
      * @return cHTMLTextbox cHTMLTextarea cHTMLPasswordbox cHTMLSpan
-     *         cHTMLSelectElement NULL cHTMLButton
+     *         cHTMLSelectElement null cHTMLButton
      *
      * @throws PifaException
      * @throws PifaNotImplementedException if field type is not implemented
      */
-    private function _getElemField()
+    private function getElemField()
     {
         // get field data
         $idfield = cSecurity::toInteger($this->get('idfield'));
@@ -634,7 +600,7 @@ class PifaField extends Item
                 $elemField = new cHTMLTextbox($columnName);
                 // set ID (workaround: remove ID first!)
                 $elemField->removeAttribute('id')->setID($id);
-                // due to a bug setting NULL as title leads to title="title"
+                // due to a bug setting null as title leads to title="title"
                 if (!is_null($this->get('default_value'))) {
                     $elemField->setAttribute('title', $this->get('default_value'));
                 }
@@ -792,8 +758,9 @@ class PifaField extends Item
 
                 // google recaptcha integration
                 try {
-                    $sitekey = getEffectiveSetting('pifa-recaptcha', 'sitekey', '');
-                } catch (cDbException|cException $e) {
+                    $sitekey = getEffectiveSetting('pifa-recaptcha', 'sitekey');
+                } catch (cException $e) {
+                    cLogError($e->getMessage());
                     $sitekey = '';
                 }
 
@@ -824,7 +791,7 @@ class PifaField extends Item
                     $elemField->removeAttribute('value');
                 } else {
                     // set label or mode as value
-                    $elemField->setTitle($label ? $label : $mode);
+                    $elemField->setTitle($label ?: $mode);
                 }
                 break;
 
@@ -859,53 +826,40 @@ class PifaField extends Item
         return $elemField;
     }
 
-    /**
-     * @return cHTMLParagraph|null
-     */
-    private function _getElemHelp()
+    private function getElemHelp(): ?cHTMLParagraph
     {
         $helpText = $this->get('help_text');
 
-        $p = null;
         if (0 < cString::getStringLength($helpText)) {
-            $p = new cHTMLParagraph($helpText, 'pifa-field-help');
+            return new cHTMLParagraph($helpText, 'pifa-field-help');
         }
 
-        return $p;
+        return null;
     }
 
-    /**
-     * @return cHTMLScript|null
-     */
-    public function _getElemScript()
+    public function getElemScript(): ?cHTMLScript
     {
         // ID for field & FOR for label
         $idfield = cSecurity::toInteger($this->get('idfield'));
         $fieldType = cSecurity::toInteger($this->get('field_type'));
 
-        switch ($fieldType) {
-            case self::DATEPICKER:
-                $sel = '#pifa-field-elm-' . $idfield;
-                // dateFormat: 'yy-mm-dd', // could be different
-                // altFormat as ISO_8601
-                $script = "if (typeof jQuery == \"function\") {
-                    jQuery(function(){ jQuery('$sel').datepicker({
-                        altFormat: 'yy-mm-dd',
-                        altField: '$sel-hidden'
-                    });});
-                }";
-                break;
-            default:
-                $script = '';
-        }
-
-        $elemScript = null;
-        if (0 < cString::getStringLength($script)) {
+        if ($fieldType === self::DATEPICKER) {
+            $sel = '#pifa-field-elm-' . $idfield;
+            // dateFormat: 'yy-mm-dd', // could be different
+            // altFormat as ISO_8601
+            $script = "if (typeof jQuery === 'function') {
+                jQuery(function(){ jQuery('$sel').datepicker({
+                    altFormat: 'yy-mm-dd',
+                    altField: '$sel-hidden'
+                });});
+            }";
             $elemScript = new cHTMLScript();
             $elemScript->setContent($script);
+
+            return $elemScript;
         }
 
-        return $elemScript;
+        return null;
     }
 
     /**
@@ -951,12 +905,9 @@ class PifaField extends Item
 
     /**
      * Return the field type name for the given field type id.
-     *
-     * @param int $fieldTypeId
      */
-    public static function getFieldTypeName($fieldTypeId): string
+    public static function getFieldTypeName(int $fieldTypeId): string
     {
-        $fieldTypeId = cSecurity::toInteger($fieldTypeId);
         $fieldTypeNames = self::getFieldTypeNames();
 
         return $fieldTypeNames[$fieldTypeId] ?? Pifa::i18n('UNKNOWN');
@@ -967,7 +918,7 @@ class PifaField extends Item
      */
     public function getMyFieldTypeName(): string
     {
-        return self::getFieldTypeName($this->get('field_type'));
+        return self::getFieldTypeName((int) $this->get('field_type'));
     }
 
     /**
@@ -1072,7 +1023,7 @@ class PifaField extends Item
      *
      * @throws cDbException|cException|PifaException
      */
-    public function delete()
+    public function delete(): void
     {
         $db = cRegistry::getDb();
 
@@ -1130,7 +1081,7 @@ class PifaField extends Item
      * @param string $columnName for data to edit
      * @throws PifaException
      */
-    public function showField($columnName): bool
+    public function showField(string $columnName): bool
     {
         $fieldType = $this->get('field_type');
         $fieldType = cSecurity::toInteger($fieldType);

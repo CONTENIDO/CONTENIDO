@@ -28,13 +28,10 @@ cInclude('includes', 'functions.upl.php');
  */
 class cContentTypePifaForm extends cContentTypeAbstractTabbed
 {
-
     /**
      * Callback function that is capable of sorting items that are arrays by
      * comparing their value for the key 'label'.
      *
-     * @param array $a
-     * @param array $b
      * @return int as expected for a comparison function used for sorting
      */
     public static function sortByLabel(array $a, array $b): int
@@ -91,6 +88,10 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
 
     /**
      * @inheritDoc
+     * @throws PifaException
+     * @throws cDbException
+     * @throws cException
+     * @throws cInvalidArgumentException
      */
     public function generateEditCode(): string
     {
@@ -106,17 +107,12 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
             true
         );
 
-        // available tabs
-        $tabMenu = [
-            'con_tab_base' => Pifa::i18n('form')
-        ];
-
         // build tab code
         $tplPanel = new cTemplate();
         $tplPanel->set('s', 'PREFIX', $this->_prefix);
         $tplPanel->set('d', 'TAB_ID', 'base');
         $tplPanel->set('d', 'TAB_CLASS', 'base');
-        $tplPanel->set('d', 'TAB_CONTENT', $this->_getPanel());
+        $tplPanel->set('d', 'TAB_CONTENT', $this->getPanel());
         $tplPanel->next();
         $codePanel = $tplPanel->generate(
             $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_tabs.html',
@@ -131,7 +127,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
         $tplBottom->set('s', 'IDARTLANG', $this->_idArtLang);
         $tplBottom->set('s', 'FIELDS', "'" . implode("','", $this->_formFields) . "'");
         // encode dollar sign so that contained PHP style variable will not be interpreted
-        $tplBottom->set('s', 'SETTINGS', json_encode(str_replace('$', '&#36;', $this->_settings)));
+        $tplBottom->set('s', 'SETTINGS', json_encode(str_replace('$', '&#36;', $this->getSettings())));
         $tplBottom->set('s', 'JS_CLASS_SCRIPT', Pifa::getUrl() . 'scripts/cmsPifaform.js');
         $tplBottom->set('s', 'JS_CLASS_NAME', 'Con.' . get_class($this));
 
@@ -155,44 +151,47 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
      * Generates code for the base panel in which all data can be specified.
      *
      * @return string - the code for the base panel
+     * @throws PifaException
+     * @throws cDbException
+     * @throws cException
      */
-    private function _getPanel(): string
+    private function getPanel(): string
     {
         $wrapper = new cHTMLDiv([
 
             // headline
-            $this->_getHeadline(),
+            $this->getHeadline(),
             // form
-            $this->_getSelectForm(),
+            $this->getSelectForm(),
 
             // module & processor class and GET & POST templates
             new cHTMLFieldset([
                 new cHTMLLegend(Pifa::i18n('classes & templates')),
-                $this->_getSelectModule(),
-                $this->_getSelectProcessor(),
-                $this->_getSelectTemplateGet(),
-                $this->_getSelectTemplatePost()
+                $this->getSelectModule(),
+                $this->getSelectProcessor(),
+                $this->getSelectTemplateGet(),
+                $this->getSelectTemplatePost()
             ]),
 
             // client mail settings
             new cHTMLFieldset([
                 new cHTMLLegend(Pifa::i18n('client mail')),
-                $this->_getSelectMailClientTemplate(),
-                $this->_getInputMailClientFromEmail(),
-                $this->_getInputMailClientFromName(),
-                $this->_getInputMailClientReplyToEmail(),
-                $this->_getInputMailClientSubject()
+                $this->getSelectMailClientTemplate(),
+                $this->getInputMailClientFromEmail(),
+                $this->getInputMailClientFromName(),
+                $this->getInputMailClientReplyToEmail(),
+                $this->getInputMailClientSubject()
             ]),
 
             // system mail settings
             new cHTMLFieldset([
                 new cHTMLLegend(Pifa::i18n('system mail')),
-                $this->_getSelectMailSystemTemplate(),
-                $this->_getInputMailSystemFromEmail(),
-                $this->_getInputMailSystemFromName(),
-                $this->_getInputMailSystemReplyToEmail(),
-                $this->_getInputMailSystemRecipientEmail(),
-                $this->_getInputMailSystemSubject()
+                $this->getSelectMailSystemTemplate(),
+                $this->getInputMailSystemFromEmail(),
+                $this->getInputMailSystemFromName(),
+                $this->getInputMailSystemReplyToEmail(),
+                $this->getInputMailSystemRecipientEmail(),
+                $this->getInputMailSystemSubject()
             ])
         ], $this->_prefix . '_panel_base clearfix', $this->_prefix . '_panel_base_' . $this->_id);
 
@@ -203,9 +202,11 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
      * Builds a select element allowing to choose a single form that was created
      * for the current client.
      *
-     * @return cHTMLDiv|cHTMLFormElement
+     * @throws PifaException
+     * @throws cDbException
+     * @throws cException
      */
-    private function _getSelectForm()
+    private function getSelectForm(): cHTMLSelectElement|cHTMLDiv
     {
         // attributes of form field elements
         $id = 'pifaform_idform_' . $this->_id;
@@ -221,7 +222,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
         $clientId = cRegistry::getClientId();
         $languageId = cRegistry::getLanguageId();
         $forms = PifaFormCollection::getByClientAndLang($clientId, $languageId);
-        if (false === $forms) {
+        if (!$forms) {
             return $select;
         }
 
@@ -249,7 +250,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds input field for the form headline.
      */
-    private function _getHeadline(): cHTMLDiv
+    private function getHeadline(): cHTMLDiv
     {
         $id = 'pifaform_headline_' . $this->_id;
 
@@ -269,8 +270,9 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds a select element allowing to choose a single module that handles
      * the chosen form.
+     * @throws PifaException
      */
-    private function _getSelectModule(): cHTMLDiv
+    private function getSelectModule(): cHTMLDiv
     {
         // attributes of form field elements
         $id = 'pifaform_module_' . $this->_id;
@@ -312,8 +314,9 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds a select element allowing to choose a single class that
      * postprocesses the send data.
+     * @throws PifaException
      */
-    private function _getSelectProcessor(): cHTMLDiv
+    private function getSelectProcessor(): cHTMLDiv
     {
         // attributes of form field elements
         $id = 'pifaform_processor_' . $this->_id;
@@ -355,8 +358,9 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds a select element allowing to choose a single template to respond a
      * GET request.
+     * @throws PifaException
      */
-    private function _getSelectTemplateGet(): cHTMLDiv
+    private function getSelectTemplateGet(): cHTMLDiv
     {
         // attributes of form field elements
         $id = 'pifaform_template_get_' . $this->_id;
@@ -398,8 +402,9 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds a select element allowing to choose a single template to respond a
      * POST request.
+     * @throws PifaException
      */
-    private function _getSelectTemplatePost(): cHTMLDiv
+    private function getSelectTemplatePost(): cHTMLDiv
     {
         // attributes of form field elements
         $id = 'pifaform_template_post_' . $this->_id;
@@ -440,8 +445,9 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
 
     /**
      * Builds a select element allowing to choose a single template for the client mail.
+     * @throws PifaException
      */
-    private function _getSelectMailClientTemplate(): cHTMLDiv
+    private function getSelectMailClientTemplate(): cHTMLDiv
     {
         // attributes of form field elements
         $id = 'pifaform_mail_client_template_' . $this->_id;
@@ -483,7 +489,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds an input element allowing to set the client mail sender address.
      */
-    private function _getInputMailClientFromEmail(): cHTMLDiv
+    private function getInputMailClientFromEmail(): cHTMLDiv
     {
         // attributes of form field elements
         $label = Pifa::i18n('sender email');
@@ -500,7 +506,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds an input element allowing to set the client mail sender name.
      */
-    private function _getInputMailClientFromName(): cHTMLDiv
+    private function getInputMailClientFromName(): cHTMLDiv
     {
         // attributes of form field elements
         $label = Pifa::i18n('sender name');
@@ -517,7 +523,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds an input element allowing to set the client mail reply-to email.
      */
-    private function _getInputMailClientReplyToEmail(): cHTMLDiv
+    private function getInputMailClientReplyToEmail(): cHTMLDiv
     {
         // attributes of form field elements
         $label = Pifa::i18n('Reply-to email');
@@ -548,7 +554,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds an input element allowing to set the client mail subject.
      */
-    private function _getInputMailClientSubject(): cHTMLDiv
+    private function getInputMailClientSubject(): cHTMLDiv
     {
         // attributes of form field elements
         $label = Pifa::i18n('subject');
@@ -567,8 +573,9 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
 
     /**
      * Builds a select element allowing to choose a single template the system mail.
+     * @throws PifaException
      */
-    private function _getSelectMailSystemTemplate(): cHTMLDiv
+    private function getSelectMailSystemTemplate(): cHTMLDiv
     {
         // attributes of form field elements
         $id = 'pifaform_mail_system_template_' . $this->_id;
@@ -610,7 +617,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds an input element allowing to set the system mail sender address.
      */
-    private function _getInputMailSystemFromEmail(): cHTMLDiv
+    private function getInputMailSystemFromEmail(): cHTMLDiv
     {
         // attributes of form field elements
         $label = Pifa::i18n('sender email');
@@ -627,7 +634,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds an input element allowing to set the system mail sender name.
      */
-    private function _getInputMailSystemFromName(): cHTMLDiv
+    private function getInputMailSystemFromName(): cHTMLDiv
     {
         // attributes of form field elements
         $label = Pifa::i18n('sender name');
@@ -644,7 +651,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds an input element allowing to set the system mail recipient address.
      */
-    private function _getInputMailSystemRecipientEmail(): cHTMLDiv
+    private function getInputMailSystemRecipientEmail(): cHTMLDiv
     {
         // attributes of form field elements
         $label = Pifa::i18n('Recipient email');
@@ -661,7 +668,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds an input element allowing to set the system mail reply-to email.
      */
-    private function _getInputMailSystemReplyToEmail(): cHTMLDiv
+    private function getInputMailSystemReplyToEmail(): cHTMLDiv
     {
         // attributes of form field elements
         $label = Pifa::i18n('Reply-to email');
@@ -693,7 +700,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
     /**
      * Builds an input element allowing to set the system mail subject.
      */
-    private function _getInputMailSystemSubject(): cHTMLDiv
+    private function getInputMailSystemSubject(): cHTMLDiv
     {
         // attributes of form field elements
         $label = Pifa::i18n('subject');
@@ -712,6 +719,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
 
     /**
      * @inheritDoc
+     * @throws cInvalidArgumentException
      */
     public function generateViewCode(): string
     {
@@ -734,6 +742,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
      * Get code of form (either GET or POST request).
      *
      * @return string escaped HTML code which should be shown if content type is shown in frontend
+     * @throws cInvalidArgumentException
      */
     public function buildCode(): string
     {
@@ -762,7 +771,7 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
                 throw new PifaException($msg);
             }
             /** @var PifaAbstractFormModule $mod */
-            $mod = new $moduleClass($this->_settings);
+            $mod = new $moduleClass($this->getSettings());
             $out = $mod->render(true);
         } catch (Exception $e) {
             Pifa::logException($e);

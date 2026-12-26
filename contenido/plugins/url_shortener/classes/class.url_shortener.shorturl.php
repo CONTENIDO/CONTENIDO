@@ -28,40 +28,25 @@ class cApiShortUrlCollection extends ItemCollection
 
     use cItemCollectionIdsByClientIdAndLanguageIdTrait;
 
-    /**
-     *
-     * @var int
-     */
+    /** @var int */
+    public const ERR_IS_NOT_VALID = 0;
+
+    /** @var int */
     public const ERR_IS_CLIENT_FOLDER = 1;
 
-    /**
-     *
-     * @var int
-     */
+    /** @var int */
     public const ERR_TOO_SHORT = 2;
 
-    /**
-     *
-     * @var int
-     */
+    /** @var int */
     public const ERR_INVALID_CHARS = 3;
 
-    /**
-     *
-     * @var int
-     */
+    /** @var int */
     public const ERR_IS_ARTICLE_ALIAS = 4;
 
-    /**
-     *
-     * @var int
-     */
+    /** @var int */
     public const ERR_IS_CATEGORY_ALIAS = 5;
 
-    /**
-     *
-     * @var int
-     */
+    /** @var int */
     public const ERR_ALREADY_EXISTS = 6;
 
     /**
@@ -86,32 +71,27 @@ class cApiShortUrlCollection extends ItemCollection
     }
 
     /**
-     *
-     * @param string $shorturl
-     * @param int $idart
-     * @param int $idlang
-     * @param int $idclient
      * @return cApiShortUrl
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function create($shorturl, $idart = NULL, $idlang = NULL, $idclient = NULL)
+    public function create(string $shortUrl, ?int $articleId = null, ?int $languageId = null, ?int $clientId = null)
     {
-        if (is_null($idart)) {
-            $idart = cRegistry::getArticleId();
+        if (is_null($articleId)) {
+            $articleId = cRegistry::getArticleId();
         }
-        if (is_null($idlang)) {
-            $idlang = cRegistry::getLanguageId();
+        if (is_null($languageId)) {
+            $languageId = cRegistry::getLanguageId();
         }
-        if (is_null($idclient)) {
-            $idclient = cRegistry::getClientId();
+        if (is_null($clientId)) {
+            $clientId = cRegistry::getClientId();
         }
 
         /** @var cApiShortUrl $item */
         $item = $this->createNewItem();
-        $item->set('shorturl', $shorturl);
-        $item->set('idart', $idart);
-        $item->set('idlang', $idlang);
-        $item->set('idclient', $idclient);
+        $item->set('shorturl', $shortUrl);
+        $item->set('idart', $articleId);
+        $item->set('idlang', $languageId);
+        $item->set('idclient', $clientId);
         $item->set('created', date('Y-m-d H:i:s'));
         $item->store();
 
@@ -125,18 +105,17 @@ class cApiShortUrlCollection extends ItemCollection
      * - given url contains only valid characters
      * - given url is not an article or category alias
      *
-     * @param string $shorturl the short URL to check
-     *
-     * @return int boolean error code if the given shorturl is invalid or true
-     *         if it is valid
+     * @param string $shortUrl the short URL to check
+     * @return int|bool Returns `true` in case of success, otherwise a numeric error value,
+     *      see `cApiShortUrlCollection::ERR_*` constants.
      * @throws cDbException
      */
-    public function isValidShortUrl($shorturl)
+    public function isValidShortUrl(string $shortUrl): bool|int
     {
         $cfg = cRegistry::getConfig();
 
-        if (cString::getStringLength(trim($shorturl)) === 0) {
-            return true;
+        if (cString::getStringLength(trim($shortUrl)) === 0) {
+            return self::ERR_IS_NOT_VALID;
         }
 
         // check if given shorturl is a directory in the client folder
@@ -144,7 +123,7 @@ class cApiShortUrlCollection extends ItemCollection
         if (is_array($cfg['url_shortener']['exlude_dirs'])) {
             $exclude = array_merge($exclude, $cfg['url_shortener']['exlude_dirs']);
         }
-        if (in_array($shorturl, $exclude)) {
+        if (in_array($shortUrl, $exclude)) {
             return self::ERR_IS_CLIENT_FOLDER;
         }
 
@@ -153,25 +132,25 @@ class cApiShortUrlCollection extends ItemCollection
         if (is_numeric($cfg['url_shortener']['minimum_length'])) {
             $minLength = $cfg['url_shortener']['minimum_length'];
         }
-        if (cString::getStringLength($shorturl) < $minLength) {
+        if (cString::getStringLength($shortUrl) < $minLength) {
             return self::ERR_TOO_SHORT;
         }
 
         // check if given shorturl contains only valid characters
         if (isset($cfg['url_shortener']['allowed_chars'])) {
-            if (!preg_match($cfg['url_shortener']['allowed_chars'], $shorturl)) {
+            if (!preg_match($cfg['url_shortener']['allowed_chars'], $shortUrl)) {
                 return self::ERR_INVALID_CHARS;
             }
         }
 
         // check if there is an article or category alias with this name
         $artLangColl = new cApiArticleLanguageCollection();
-        $artLangColl->select("urlname='" . $shorturl . "'");
+        $artLangColl->select("urlname='" . $shortUrl . "'");
         if ($artLangColl->count() > 0) {
             return self::ERR_IS_ARTICLE_ALIAS;
         }
         $catLangColl = new cApiCategoryLanguageCollection();
-        $catLangColl->select("urlname='" . $shorturl . "'");
+        $catLangColl->select("urlname='" . $shortUrl . "'");
         if ($catLangColl->count() > 0) {
             return self::ERR_IS_CATEGORY_ALIAS;
         }

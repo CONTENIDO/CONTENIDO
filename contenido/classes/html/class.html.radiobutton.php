@@ -22,7 +22,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cHTMLRadioButton extends cHTMLFormElement
 {
-
     /**
      * Values for the radio button
      *
@@ -90,9 +89,9 @@ class cHTMLRadioButton extends cHTMLFormElement
         $checked = cSecurity::toBoolean($checked);
         if ($checked) {
             return $this->updateAttribute('checked', 'checked');
-        } else {
-            return $this->removeAttribute('checked');
         }
+
+        return $this->removeAttribute('checked');
     }
 
     /**
@@ -154,9 +153,9 @@ class cHTMLRadioButton extends cHTMLFormElement
             $result = new cHTMLDiv(parent::toHtml() . $renderedLabel . $this->_markupToAppend);
             $result->setClass('radiobutton_wrapper');
             return $result->render();
-        } else {
-            return parent::toHtml();
         }
+
+        return parent::toHtml();
     }
 
 }

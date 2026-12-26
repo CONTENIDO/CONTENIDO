@@ -148,11 +148,11 @@ if ($art->getField('created')) {
     $col = new cApiInUseCollection();
 
     // Remove all own marks
-    $col->removeSessionMarks($sess->id);
+    $col->removeSessionMarks($sess->getId());
     $obj = $col->checkMark('article', $art->getField('idartlang'));
 
     if ($obj === false || $obj->get('userid') == $auth->getUserId()) {
-        $col->markInUse('article', $art->getField('idartlang'), $sess->id, $auth->getUserId());
+        $col->markInUse('article', $art->getField('idartlang'), $sess->getId(), $auth->getUserId());
         $disabled = '';
     } else {
         $vuser = new cApiUser($obj->get('userid'));
@@ -194,11 +194,11 @@ if ($art->getField('created')) {
 }
 
 // Assign head values to page
-$lang_short = cString::getPartOfString(cString::toLowerCase($belang), 0, 2);
+$languageCode = cRegistry::getBackendLanguageCode();
 $langscripts = '';
-if ($lang_short != 'en') {
-    $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $lang_short . '.js')) . "\n"
-        . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $lang_short . '.js'));
+if ($languageCode !== 'en') {
+    $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $languageCode . '.js')) . "\n"
+        . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $languageCode . '.js'));
 }
 $tpl->set('s', 'CAL_LANG', $langscripts);
 $tpl->set('s', 'DISPLAY_MENU', 1);

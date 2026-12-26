@@ -150,7 +150,7 @@ class cArticleCollector implements SeekableIterator, Countable
 
         // Collect start articles
         $this->_startArticles = $this->_fetchStartArticles();
-        if ($this->_options['startonly'] && count($this->_startArticles) == 0) {
+        if ($this->_options['startonly'] && count($this->_startArticles) === 0) {
             return;
         }
 
@@ -185,7 +185,7 @@ class cArticleCollector implements SeekableIterator, Countable
      */
     public function startArticle(): cApiArticleLanguage
     {
-        if (count($this->_startArticles) != 1) {
+        if (count($this->_startArticles) !== 1) {
             throw new cBadMethodCallException(
                 'Can not load start article due to multiple loaded start articles.'
             );

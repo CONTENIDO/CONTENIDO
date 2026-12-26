@@ -20,43 +20,24 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class SolrSearchModule
 {
+    private ?string $searchTerm = null;
 
-    /**
-     * @var string
-     */
-    private $searchTerm;
+    private ?int $page = null;
 
-    /**
-     * @var int
-     */
-    private $page;
+    private int $itemsPerPage = 10;
 
-    /**
-     * @var int
-     */
-    private $itemsPerPage;
+    private ?string $templateName = null;
 
-    /**
-     * @var string
-     */
-    private $templateName;
+    private array $label = [];
 
-    /**
-     * @var array
-     */
-    private $label;
-
-    /**
-     * @var SolrObject
-     */
-    private $response = NULL;
+    private ?SolrObject $response = null;
 
     /**
      * @throws cException
      */
-    public function __construct(?array $options = NULL)
+    public function __construct(?array $options = null)
     {
-        if (NULL !== $options) {
+        if ($options) {
             foreach ($options as $name => $value) {
                 $this->$name = $value;
             }
@@ -64,6 +45,7 @@ class SolrSearchModule
             $this->searchTerm = cSecurity::toString($this->searchTerm);
             $this->page = cSecurity::toInteger($this->page);
             $this->itemsPerPage = cSecurity::toInteger($this->itemsPerPage);
+            $this->templateName = cSecurity::toString($this->templateName);
         }
         $this->response = $this->getSearchResults();
     }
@@ -71,19 +53,20 @@ class SolrSearchModule
     /**
      * @throws cException
      */
-    private function getSearchResults(): SolrObject
+    private function getSearchResults(): ?SolrObject
     {
         $searcher = new SolrSearcherSimple();
-        $searcher->setSearchTerm($this->searchTerm);
-        $searcher->setPage($this->page);
-        $searcher->setItemsPerPage($this->itemsPerPage);
-        return $searcher->getSearchResults();
+
+        return $searcher->setSearchTerm($this->searchTerm)
+            ->setPage($this->page)
+            ->setItemsPerPage($this->itemsPerPage)
+            ->getSearchResults();
     }
 
     /**
-     * @throws cException|cInvalidArgumentException|SmartyException
+     * @throws cException|cInvalidArgumentException|\Smarty\Exception
      */
-    public function render()
+    public function render(): void
     {
         $tpl = cSmartyFrontend::getInstance();
         $tpl->assign('label', $this->label);
@@ -104,7 +87,7 @@ class SolrSearchModule
         $tpl->assign('numPages', $numPages);
         $tpl->assign('numFound', $this->response->numFound);
         $tpl->assign('start', $this->response->start);
-        if (false === $this->response->docs) {
+        if ($this->response->docs === false) {
             $tpl->assign('results', []);
         } else {
             $tpl->assign('results', $this->response->docs);

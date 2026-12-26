@@ -86,8 +86,6 @@ class cContentTypeLinkeditor extends cContentTypeAbstractTabbed
 
     /**
      * Returns the link type ('external', 'internal' or 'file')
-     *
-     * @return string
      */
     public function getLinkType(): string
     {
@@ -96,8 +94,6 @@ class cContentTypeLinkeditor extends cContentTypeAbstractTabbed
 
     /**
      * Returns the link title
-     *
-     * @return string
      */
     public function getTitle(): string
     {
@@ -106,8 +102,6 @@ class cContentTypeLinkeditor extends cContentTypeAbstractTabbed
 
     /**
      * Returns the link target (e.g. "_blank")
-     *
-     * @return string
      */
     public function getTarget(): string
     {
@@ -116,8 +110,6 @@ class cContentTypeLinkeditor extends cContentTypeAbstractTabbed
 
     /**
      * Returns the href of the link
-     *
-     * @return string
      * @throws cInvalidArgumentException
      */
     public function getLink(): string
@@ -125,9 +117,6 @@ class cContentTypeLinkeditor extends cContentTypeAbstractTabbed
         return $this->_generateHref();
     }
 
-    /**
-     * @return string
-     */
     public function getFilename(): string
     {
         return $this->getSetting('linkeditor_filename');
@@ -138,7 +127,6 @@ class cContentTypeLinkeditor extends cContentTypeAbstractTabbed
      * newwindow, idart, filename).
      * Additionally, the key href contains the actual hyperreference.
      *
-     * @return array
      * @throws cInvalidArgumentException
      */
     public function getConfiguredData(): array
@@ -206,7 +194,7 @@ class cContentTypeLinkeditor extends cContentTypeAbstractTabbed
                 break;
             case 'internal':
                 // Selection of category (CON-2563)
-                if (cString::getPartOfString($this->getSetting('linkeditor_idart'), 0, 8) == 'category') {
+                if (cString::getPartOfString($this->getSetting('linkeditor_idart'), 0, 8) === 'category') {
                     $uriInstance = cUri::getInstance();
                     $uriBuilder = $uriInstance->getUriBuilder();
                     $uriParams = [
@@ -534,7 +522,7 @@ class cContentTypeLinkeditor extends cContentTypeAbstractTabbed
                                 c.idclient = ' . cSecurity::toInteger($this->_client) . '
                             ORDER BY
                                 a.idtree';
-            } elseif (cString::getPartOfString($linkEditorIdArt, 0, 8) == 'category') { // Selection of category (CON-2563)
+            } elseif (cString::getPartOfString($linkEditorIdArt, 0, 8) === 'category') { // Selection of category (CON-2563)
                 $sql = 'SELECT DISTINCT
                                 *
                            FROM
@@ -598,7 +586,7 @@ class cContentTypeLinkeditor extends cContentTypeAbstractTabbed
 
         // Selection of category (CON-2563)
         // Format: category-CATID
-        $checkCategorySelection = ((cString::getPartOfString($this->getSetting('linkeditor_idart'), 0, 8) == 'category' ? true : false));
+        $checkCategorySelection = (cString::getPartOfString($this->getSetting('linkeditor_idart'), 0, 8) === 'category');
         $htmlSelectOptionCategory = new cHTMLOptionElement('- ' . i18n('Select category') . ' -', 'category-' . $idCat, $checkCategorySelection);
         $htmlSelect->appendOptionElement($htmlSelectOptionCategory);
 
@@ -648,7 +636,7 @@ class cContentTypeLinkeditor extends cContentTypeAbstractTabbed
      * Generates code for the link to file tab in which links to files can be specified.
      *
      * @return string The code for the link to file tab
-     * @throws cInvalidArgumentException
+     * @throws cInvalidArgumentException|cException
      */
     private function _generateTabFile(): string
     {

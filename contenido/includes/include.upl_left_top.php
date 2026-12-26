@@ -66,7 +66,7 @@ $form = new cHTMLForm('search');
 $form->appendContent($sSearch . ' ' . $submitImg);
 $form->setVar('area', $area);
 $form->setVar('frame', $frame);
-$form->setVar('contenido', $sess->id);
+$form->setVar('contenido', $sess->getId());
 $form->setVar('appendparameters', $appendparameters);
 $tpl->set('s', 'SEARCHFORM', $form->render());
 $tpl->set('s', 'SEARCHTITLE', i18n('Search for'));

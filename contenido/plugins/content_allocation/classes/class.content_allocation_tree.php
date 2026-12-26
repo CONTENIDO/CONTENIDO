@@ -24,62 +24,29 @@ plugin_include('repository', 'custom/FrontendNavigation.php');
  */
 class pApiTree
 {
-
     /**
      * CONTENIDO Database
-     * @var cDb
      */
-    protected $_db = null;
+    protected cDb $db;
+
+    protected bool $isDebug = false;
+
+    protected int $languageId = 1;
+
+    protected int $clientId = 1;
+
+    protected cApiUser $user;
 
     /**
-     * @var bool
+     * @var array<int, bool> Key is idpica_alloc, and value is boolean (`true`).
      */
-    protected $_debug = false;
+    protected array $treeStatus = [];
 
-    /**
-     * @var int
-     */
-    protected $_lang = 1;
+    protected string $uuid = '';
 
-    /**
-     * @var int
-     */
-    protected $_client = 1;
+    protected array $_arrInFilters = ['htmlspecialchars', 'addslashes'];
 
-    /**
-     * @var int
-     */
-    protected $_defaultLang = 1;
-
-    /**
-     * @var bool
-     */
-    protected $_logger = null;
-
-    /**
-     * @var string
-     */
-    protected $_user = '';
-
-    /**
-     * @var array
-     */
-    protected $_treeStatus = [];
-
-    /**
-     * @var string
-     */
-    protected $_uuid = '';
-
-    /**
-     * @var array
-     */
-    protected $_arrInFilters = ['htmlspecialchars', 'addslashes'];
-
-    /**
-     * @var array
-     */
-    protected $_arrOutFilters = ['stripslashes', 'htmldecode'];
+    protected array $_arrOutFilters = ['stripslashes', 'htmldecode'];
 
     /**
      * pApiTree constructor
@@ -90,34 +57,31 @@ class pApiTree
     {
         $auth = cRegistry::getAuth();
 
-        $this->_db = cRegistry::getDb();
-        $this->_lang = cRegistry::getLanguageId();
-        $this->_client = cRegistry::getClientId();
-        $this->_uuid = $uuid;
-        $this->_user = new cApiUser($auth->getUserId());
+        $this->db = cRegistry::getDb();
+        $this->languageId = cRegistry::getLanguageId();
+        $this->clientId= cRegistry::getClientId();
+        $this->uuid = $uuid;
+        $this->user = new cApiUser($auth->getUserId());
         $this->loadTreeStatus();
     }
 
     /**
      * Fetch tree
      *
-     * @param mixed $parentId
-     * @param int $level
      * @param bool $useTreeStatus (if true use expand/collapsed status of the tree, otherwise not)
-     * @return array|bool
      * @throws cDbException
      */
-    public function fetchTree($parentId = false, $level = 0, bool $useTreeStatus = true)
+    public function fetchTree(mixed $parentId = false, int $level = 0, bool $useTreeStatus = true): bool|array
     {
         $parentId = $parentId === false ? 0 : cSecurity::toInteger($parentId);
 
         // fetch current lang category
         $sql = "SELECT * FROM `%s` WHERE `parentid` = %d ORDER BY `sortorder` ASC";
-        $this->_db->query($sql, cDb::getTableName('pica_alloc'), $parentId);
+        $this->db->query($sql, cDb::getTableName('pica_alloc'), $parentId);
 
         $result_tmp = []; // tmp result array
-        while ($this->_db->nextRecord()) { // walk resultset
-            $item = $this->fetchItemNameLang($this->_db->f('idpica_alloc'));
+        while ($this->db->nextRecord()) { // walk resultset
+            $item = $this->fetchItemNameLang($this->db->f('idpica_alloc'));
 
             // If no translation founded, continue
             if ($item === false) {
@@ -127,15 +91,15 @@ class pApiTree
             $itemStatus = 'expanded';
 
             if ($useTreeStatus) { # modified 27.10.2005
-                if (is_array($this->_treeStatus) && array_key_exists($this->_db->f('idpica_alloc'), $this->_treeStatus)) {
+                if (array_key_exists($this->db->f('idpica_alloc'), $this->treeStatus)) {
                     $itemStatus = 'collapsed';
                 }
             }
 
             $rs = [
-                'idpica_alloc' => $this->_db->f('idpica_alloc'),
-                'parentid' => ($this->_db->f('parentid') == NULL) ? false : $this->_db->f('parentid'),
-                'sortorder' => $this->_db->f('sortorder'),
+                'idpica_alloc' => $this->db->f('idpica_alloc'),
+                'parentid' => ($this->db->f('parentid') == null) ? false : $this->db->f('parentid'),
+                'sortorder' => $this->db->f('sortorder'),
                 'name' => $this->_outFilter($item['name']),
                 'idlang' => $item['idlang'],
                 'level' => $level,
@@ -169,27 +133,26 @@ class pApiTree
      *
      * @created 21.11.2005 Willi Man
      *
-     * @param int|false $parentId
      * @return array with ContentAllocation id's
      * @throws cDbException
      */
-    public function fetchTreeIds($parentId = false, int $level = 0, bool $showOffline = false): array
+    public function fetchTreeIds(mixed $parentId = false, int $level = 0, bool $showOffline = false): array
     {
         $parentIdSql = $parentId === false ? 'IS NULL' : '= ' . cSecurity::toInteger($parentId);
 
         // fetch current lang category
         $sql = "SELECT * FROM `%s` WHERE `parentid` %s ORDER BY `sortorder` ASC";
-        $this->_db->query($sql, cDb::getTableName('pica_alloc'), $parentIdSql);
+        $this->db->query($sql, cDb::getTableName('pica_alloc'), $parentIdSql);
 
-        if ($this->_debug) {
+        if ($this->isDebug) {
             print "<!-- $sql -->";
         }
 
-        $this->_db->query($sql);
+        $this->db->query($sql);
 
         $result_tmp = []; // tmp result array
-        while ($this->_db->nextRecord()) { // walk resultset
-            $idPicaAlloc = cSecurity::toInteger($this->_db->f('idpica_alloc'));
+        while ($this->db->nextRecord()) { // walk resultset
+            $idPicaAlloc = cSecurity::toInteger($this->db->f('idpica_alloc'));
             $item = $this->fetchItemNameLang($idPicaAlloc);
 
             if ($showOffline || $item['online'] == 1) {
@@ -209,27 +172,26 @@ class pApiTree
                 $result[] = $rs;
             }
             return $result;
-        } else {
-            return [];
         }
+
+        return [];
     }
 
     /**
      * Set tree status
      *
      * @param int $idpica_alloc
-     *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function setTreeStatus($idpica_alloc)
+    public function setTreeStatus($idpica_alloc): void
     {
         $idpica_alloc = cSecurity::toInteger($idpica_alloc);
-        if (is_array($this->_treeStatus) && array_key_exists($idpica_alloc, $this->_treeStatus)) { // expand
-            unset($this->_treeStatus[$idpica_alloc]);
+        if (array_key_exists($idpica_alloc, $this->treeStatus)) { // expand
+            unset($this->treeStatus[$idpica_alloc]);
         } else { // collapse
-            $this->_treeStatus[$idpica_alloc] = true;
+            $this->treeStatus[$idpica_alloc] = true;
         }
-        $this->_user->setProperty('expandstate', $this->_uuid, serialize($this->_treeStatus));
+        $this->user->setProperty('expandstate', $this->uuid, serialize($this->treeStatus));
     }
 
     /**
@@ -237,11 +199,12 @@ class pApiTree
      *
      * @throws cDbException|cException
      */
-    public function loadTreeStatus()
+    public function loadTreeStatus(): void
     {
-        $status = $this->_user->getProperty('expandstate', $this->_uuid);
+        $status = $this->user->getProperty('expandstate', $this->uuid);
         if ($status !== false) {
-            $this->_treeStatus = unserialize($status);
+            $treeStatus = unserialize($status);
+            $this->treeStatus = is_array($treeStatus) ? $treeStatus : [];
         }
     }
 
@@ -249,20 +212,19 @@ class pApiTree
      * Fetch parent via idpica_alloc variable
      *
      * @param int $idpica_alloc
-     *
      * @return array|bool
      * @throws cDbException
      */
-    public function fetchParent($idpica_alloc)
+    public function fetchParent($idpica_alloc): bool|array
     {
         $sql = "SELECT `idpica_alloc` FROM `%s` WHERE `parentId` = %d";
-        $this->_db->query($sql, cDb::getTableName('pica_alloc'), $idpica_alloc);
+        $this->db->query($sql, cDb::getTableName('pica_alloc'), $idpica_alloc);
 
-        if ($this->_db->nextRecord()) {
-            return $this->fetchItem($this->_db->f('idpica_alloc'));
-        } else {
-            return false;
+        if ($this->db->nextRecord()) {
+            return $this->fetchItem($this->db->f('idpica_alloc'));
         }
+
+        return false;
     }
 
     /**
@@ -275,13 +237,9 @@ class pApiTree
     /**
      * Fetch level
      *
-     * @param bool $parentId
-     * @param bool $showOffline
-     *
-     * @return array
      * @throws cDbException
      */
-    protected function fetchLevel($parentId = false, $showOffline = false)
+    protected function fetchLevel(bool $parentId = false, bool $showOffline = false): array
     {
         // fetch current lang category
         $sql = "SELECT
@@ -302,22 +260,21 @@ class pApiTree
 
         $sql .= " ORDER BY sortorder ASC";
 
-        $this->_db->query($sql);
+        $this->db->query($sql);
 
         $result_tmp = []; // tmp result array
-        while ($this->_db->nextRecord()) { // walk resultset
-            $item = $this->
-            fetchItemNameLang($this->_db->f('idpica_alloc'));
+        while ($this->db->nextRecord()) { // walk resultset
+            $item = $this->fetchItemNameLang($this->db->f('idpica_alloc'));
 
             $itemStatus = 'expanded';
-            if (is_array($this->_treeStatus) && array_key_exists($this->_db->f('idpica_alloc'), $this->_treeStatus)) {
+            if (array_key_exists($this->db->f('idpica_alloc'), $this->treeStatus)) {
                 $itemStatus = 'collapsed';
             }
 
             $result_tmp[] = [
-                'idpica_alloc' => $this->_db->f('idpica_alloc'),
-                'parentid' => ($this->_db->f('parentid') == NULL) ? false : $this->_db->f('parentid'),
-                'sortorder' => $this->_db->f('sortorder'),
+                'idpica_alloc' => $this->db->f('idpica_alloc'),
+                'parentid' => ($this->db->f('parentid') == null) ? false : $this->db->f('parentid'),
+                'sortorder' => $this->db->f('sortorder'),
                 'name' => $this->_outFilter($item['name']),
                 'idlang' => $item['idlang'],
                 'level' => 0,
@@ -332,19 +289,16 @@ class pApiTree
     /**
      * Store item into database
      *
-     * @param $treeItem
-     *
-     * @return mixed
      * @throws cDbException
      */
-    public function storeItem($treeItem)
+    public function storeItem(array $treeItem): array
     {
         $treeItem['idpica_alloc'] = cSecurity::toInteger($treeItem['idpica_alloc'] ?? '0');
         $treeItem['parentid'] = cSecurity::toInteger($treeItem['parentid'] ?? '0');
         $treeItem['name'] = $treeItem['name'] ?? '';
 
         if (!$treeItem['idpica_alloc']) { // insert
-            $treeItem['sortorder'] = $this->_fetchMaxOrder($treeItem['parentid']) + 1;
+            $treeItem['sortorder'] = $this->fetchMaxOrder($treeItem['parentid']) + 1;
 
             if ($treeItem['parentid'] <= 0 || $treeItem['parentid'] == 'root') {
                 $treeItem['parentid'] = 'NULL';
@@ -352,49 +306,49 @@ class pApiTree
 
             $treeItem['name'] = $this->_inFilter($treeItem['name']);
 
-            $sql = $this->_db->buildInsert(cDb::getTableName('pica_alloc'), [
+            $sql = $this->db->buildInsert(cDb::getTableName('pica_alloc'), [
                 'parentid' => $treeItem['parentid'],
                 'sortorder' => $treeItem['sortorder'],
             ]);
-            $this->_db->query($sql);
+            $this->db->query($sql);
 
-            $treeItem['idpica_alloc'] = cSecurity::toInteger($this->_db->getLastInsertedId());
-            $sql = $this->_db->buildInsert(cDb::getTableName('pica_lang'), [
+            $treeItem['idpica_alloc'] = cSecurity::toInteger($this->db->getLastInsertedId());
+            $sql = $this->db->buildInsert(cDb::getTableName('pica_lang'), [
                 'idpica_alloc' => $treeItem['idpica_alloc'],
-                'idlang' => $this->_lang,
+                'idlang' => $this->languageId,
                 'name' => $treeItem['name'],
             ]);
-            $this->_db->query($sql);
+            $this->db->query($sql);
 
         } else { // update
             $treeItem['name'] = $this->_inFilter($treeItem['name']);
 
             $sql = "SELECT `idpica_alloc` FROM `%s` WHERE `idpica_alloc` = %d AND `idlang` = %d";
-            $this->_db->query($sql, cDb::getTableName('pica_lang'), $treeItem['idpica_alloc'], $this->_lang);
+            $this->db->query($sql, cDb::getTableName('pica_lang'), $treeItem['idpica_alloc'], $this->languageId);
 
-            if ($this->_db->numRows() > 0) {
+            if ($this->db->numRows() > 0) {
                 // Update existing translation
                 $sql = "UPDATE `%s` SET `name` = '%s' WHERE `idpica_alloc` = %d AND `idlang` = %d";
-                $this->_db->query($sql, cDb::getTableName('pica_lang'), $treeItem['name'], $treeItem['idpica_alloc'], $this->_lang);
+                $this->db->query($sql, cDb::getTableName('pica_lang'), $treeItem['name'], $treeItem['idpica_alloc'], $this->languageId);
             } else {
                 // Get current online status for item
                 $sql = "SELECT `online` FROM `%s` WHERE `idpica_alloc` = %d ORDER BY `idlang`";
-                $this->_db->query($sql, cDb::getTableName('pica_lang'), $treeItem['idpica_alloc']);
+                $this->db->query($sql, cDb::getTableName('pica_lang'), $treeItem['idpica_alloc']);
 
-                if ($this->_db->nextRecord()) {
-                    $online_status = cSecurity::toInteger($this->_db->f('online'));
+                if ($this->db->nextRecord()) {
+                    $online_status = cSecurity::toInteger($this->db->f('online'));
                 } else {
                     $online_status = 0;
                 }
 
                 // Insert new translation
-                $sql = $this->_db->buildInsert(cDb::getTableName('pica_lang'), [
+                $sql = $this->db->buildInsert(cDb::getTableName('pica_lang'), [
                     'idpica_alloc' => $treeItem['idpica_alloc'],
-                    'idlang' => $this->_lang,
+                    'idlang' => $this->languageId,
                     'name' => $treeItem['name'],
                     'online' => $online_status
                 ]);
-                $this->_db->query($sql);
+                $this->db->query($sql);
             }
         }
 
@@ -405,10 +359,9 @@ class pApiTree
      * Set status to online
      *
      * @param int $idpica_alloc
-     *
      * @throws cDbException
      */
-    public function setOnline($idpica_alloc)
+    public function setOnline($idpica_alloc): void
     {
         $this->_switchOnOffline($idpica_alloc, 1);
     }
@@ -417,10 +370,9 @@ class pApiTree
      * Set status to offline
      *
      * @param int $idpica_alloc
-     *
      * @throws cDbException
      */
-    public function setOffline($idpica_alloc)
+    public function setOffline($idpica_alloc): void
     {
         $this->_switchOnOffline($idpica_alloc, 0);
     }
@@ -429,24 +381,23 @@ class pApiTree
      * Set status to online or offline
      *
      * @param int $idpica_alloc
-     * @param int $status
-     *
+     * @param int $status 1 or 0
      * @throws cDbException
      */
-    protected function _switchOnOffline($idpica_alloc, $status)
+    protected function _switchOnOffline($idpica_alloc, int $status): void
     {
+        $status = in_array($status, [0, 1]) ? $status : 0;
         $sql = "UPDATE `%s` SET `online` = %d WHERE `idpica_alloc` = %d AND `idlang` = %d";
-        $this->_db->query($sql, cDb::getTableName('pica_lang'), $status, $idpica_alloc, $this->_lang);
+        $this->db->query($sql, cDb::getTableName('pica_lang'), $status, $idpica_alloc, $this->languageId);
     }
 
     /**
      * Move item up
      *
      * @param int $idpica_alloc
-     *
      * @throws cDbException
      */
-    public function itemMoveUp($idpica_alloc)
+    public function itemMoveUp($idpica_alloc): void
     {
         $treeItem = $this->fetchItem($idpica_alloc);
         $treeItem_old = $treeItem;
@@ -454,15 +405,15 @@ class pApiTree
 
         if ($treeItem['sortorder'] < $treeItem_old['sortorder']) {
             if ($treeItem['sortorder'] >= 1) {
-                $this->_decreaseOrder($treeItem['parentid'], $treeItem_old['sortorder']);
-                $this->_increaseOrder($treeItem['parentid'], $treeItem['sortorder']);
+                $this->decreaseOrder($treeItem['parentid'], (int) $treeItem_old['sortorder']);
+                $this->increaseOrder($treeItem['parentid'], (int) $treeItem['sortorder']);
             } else {
                 $treeItem['sortorder'] = $treeItem_old['sortorder'];
             }
         }
 
         $sql = "UPDATE `%s` SET `sortorder` = %d WHERE `idpica_alloc` = %d";
-        $this->_db->query($sql, cDb::getTableName('pica_alloc'), $treeItem['sortorder'], $idpica_alloc);
+        $this->db->query($sql, cDb::getTableName('pica_alloc'), $treeItem['sortorder'], $idpica_alloc);
     }
 
     /**
@@ -476,87 +427,80 @@ class pApiTree
      * Delete content allocation item
      *
      * @param int $idpica_alloc
-     *
-     * @return bool
      * @throws cDbException
      */
     public function deleteItem($idpica_alloc): bool
     {
         $sql = "DELETE FROM `%s` WHERE `idpica_alloc` = %d";
 
-        $this->_db->query($sql, cDb::getTableName('pica_alloc'), $idpica_alloc);
-        $this->_db->query($sql, cDb::getTableName('pica_lang'), $idpica_alloc);
-        $this->_db->query($sql, cDb::getTableName('pica_alloc_con'), $idpica_alloc);
+        $this->db->query($sql, cDb::getTableName('pica_alloc'), $idpica_alloc);
+        $this->db->query($sql, cDb::getTableName('pica_lang'), $idpica_alloc);
+        $this->db->query($sql, cDb::getTableName('pica_alloc_con'), $idpica_alloc);
 
         return true;
     }
 
     /**
-     * Get parentid and sortorder
+     * Get parentid and sort order
      *
      * @param int $idpica_alloc
-     *
      * @return array|bool
      * @throws cDbException
      */
-    function fetchItem($idpica_alloc)
+    function fetchItem($idpica_alloc): bool|array
     {
         $sql = "SELECT `parentid`, `sortorder` FROM `%s` WHERE `idpica_alloc` = %d";
-        $this->_db->query($sql, cDb::getTableName('pica_alloc'), $idpica_alloc);
+        $this->db->query($sql, cDb::getTableName('pica_alloc'), $idpica_alloc);
 
         $item = $this->fetchItemNameLang($idpica_alloc);
 
-        if ($this->_db->nextRecord()) {
+        if ($this->db->nextRecord()) {
             return [
                 'idpica_alloc' => $idpica_alloc,
-                'parentid' => ($this->_db->f('parentid') == NULL) ? false : $this->_db->f('parentid'),
-                'sortorder' => $this->_db->f('sortorder'),
+                'parentid' => ($this->db->f('parentid') == null) ? false : $this->db->f('parentid'),
+                'sortorder' => $this->db->f('sortorder'),
                 'name' => $item['name'],
                 'idlang' => $item['idlang'],
                 'online' => $item['online']
             ];
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
      * Get name, id of language and online/offline status
      *
      * @param int $idpica_alloc
-     *
      * @return array|bool
      * @throws cDbException
      */
-    public function fetchItemNameLang($idpica_alloc)
+    public function fetchItemNameLang($idpica_alloc): bool|array
     {
         // temporary new db instance
         $db = cRegistry::getDb();
 
         $sql = "SELECT `name`, `idlang`, `online` FROM `%s` WHERE `idpica_alloc` = %d AND `idlang` = %d";
-        $db->query($sql, cDb::getTableName('pica_lang'), $idpica_alloc, $this->_lang);
+        $db->query($sql, cDb::getTableName('pica_lang'), $idpica_alloc, $this->languageId);
 
-        $result = [];
         if ($db->nextRecord()) {
-            $result['name'] = $this->_outFilter($db->f('name'));
-            $result['idlang'] = $db->f('idlang');
-            $result['online'] = $db->f('online');
-        } else { // no item in this language found
-            return false;
+            return [
+                'name' => $this->_outFilter($db->f('name')),
+                'idlang' => $db->f('idlang'),
+                'online' => $db->f('online'),
+            ];
         }
 
-        return $result;
+        return false;
     }
 
     /**
-     * Get maximal sortorder
+     * Get maximal sort order
      *
-     * @param bool|int $parentId
-     *
-     * @return int
+     * @param int|false|mixed $parentId
      * @throws cDbException
      */
-    protected function _fetchMaxOrder($parentId = false): int
+    protected function fetchMaxOrder(mixed $parentId = false): int
     {
         if ($parentId == 'root') {
             $parentId = false;
@@ -564,51 +508,46 @@ class pApiTree
         $parentId = $parentId === false ? 0 : $parentId;
 
         $sql = "SELECT MAX(sortorder) AS max FROM `%s` WHERE `parentid` = %d";
-        $this->_db->query($sql, cDb::getTableName('pica_alloc'), $parentId);
-        if ($this->_db->nextRecord()) {
-            return cSecurity::toInteger($this->_db->f('max'));
-        } else {
-            return 0;
+        $this->db->query($sql, cDb::getTableName('pica_alloc'), $parentId);
+        if ($this->db->nextRecord()) {
+            return cSecurity::toInteger($this->db->f('max'));
         }
+
+        return 0;
     }
 
     /**
      * Decrease order (value at database - 1)
      *
-     * @param bool $parentId
+     * @param int|false|mixed $parentId
      * @param int $fromOrder
-     *
      * @throws cDbException
      */
-    protected function _decreaseOrder($parentId = false, $fromOrder = 1)
+    protected function decreaseOrder(mixed $parentId = false, int $fromOrder = 1): void
     {
         $parentIdSql = $parentId === false ? 'IS NULL' : '= ' . cSecurity::toInteger($parentId);
         $sql = "UPDATE `%s` SET `sortorder` = `sortorder` - 1 WHERE `sortorder` >= %d AND `parentid` %s";
-        $this->_db->query($sql, cDb::getTableName('pica_alloc'), $fromOrder, $parentIdSql);
+        $this->db->query($sql, cDb::getTableName('pica_alloc'), $fromOrder, $parentIdSql);
     }
 
     /**
      * Increase order (value at database + 1)
      *
-     * @param bool $parentId
+     * @param int|false|mixed $parentId
      * @param int $fromOrder
-     *
      * @throws cDbException
      */
-    protected function _increaseOrder($parentId = false, $fromOrder = 1)
+    protected function increaseOrder(mixed $parentId = false, int $fromOrder = 1): void
     {
         $parentIdSql = $parentId === false ? 'IS NULL' : '= ' . cSecurity::toInteger($parentId);
         $sql = "UPDATE `%s` SET `sortorder` = `sortorder` + 1 WHERE `sortorder` >= %d AND `parentid` %s";
-        $this->_db->query($sql, cDb::getTableName('pica_alloc'), $fromOrder, $parentIdSql);
+        $this->db->query($sql, cDb::getTableName('pica_alloc'), $fromOrder, $parentIdSql);
     }
 
     /**
      * Set method for filters
-     *
-     * @param array $arrInFilters
-     * @param array $arrOutFilters
      */
-    public function setFilters(array $arrInFilters = [], array $arrOutFilters = [])
+    public function setFilters(array $arrInFilters = [], array $arrOutFilters = []): void
     {
         $this->_arrInFilters = $arrInFilters;
         $this->_arrOutFilters = $arrOutFilters;
@@ -616,11 +555,8 @@ class pApiTree
 
     /**
      * Get data from filters
-     *
-     * @param $data
-     * @return mixed
      */
-    protected function _inFilter($data)
+    protected function _inFilter(mixed $data): mixed
     {
         foreach ($this->_arrInFilters as $_function) {
             if (function_exists($_function)) {
@@ -633,11 +569,8 @@ class pApiTree
 
     /**
      * Get data from filters
-     *
-     * @param $data
-     * @return mixed
      */
-    protected function _outFilter($data)
+    protected function _outFilter(mixed $data): mixed
     {
         foreach ($this->_arrOutFilters as $_function) {
             if (function_exists($_function)) {
@@ -647,5 +580,4 @@ class pApiTree
 
         return $data;
     }
-
 }

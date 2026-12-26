@@ -302,7 +302,7 @@ $oPagerLink->setCustom('restrictgroup', $requestRestrictGroup);
 $oPagerLink->setCustom('frame', 2);
 $oPagerLink->setCustom('area', $area);
 $oPagerLink->enableAutomaticParameterAppend();
-$oPagerLink->setCustom('contenido', $sess->id);
+$oPagerLink->setCustom('contenido', $sess->getId());
 // Note, that after the "page" parameter no "pagerlink" parameter is specified -
 // it is not used, as the JS below only uses the INNER html and the "pagerlink"
 // parameter is
@@ -327,10 +327,10 @@ function checkSelection(strValue) {
     }
 }
 
-var sNavigation = '{$sPagerContent}';
+var sNavigation = '$sPagerContent';
 // Activate time to refresh pager folding row in left top
 var oTimer = window.setInterval(function() {
-    fncSetPager('{$sPagerId}', '{$requestPage}');
+    fncSetPager('$sPagerId', '$requestPage');
 }, 200);
 </script>
 JS;

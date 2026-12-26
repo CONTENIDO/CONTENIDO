@@ -24,16 +24,9 @@ plugin_include('repository', 'custom/FrontendNavigation.php');
  */
 class pApiContentAllocationSelectBox extends pApiTree
 {
+    protected bool $isIdSetter = true;
 
-    /**
-     * @var bool
-     */
-    protected $_idSetter = true;
-
-    /**
-     * @var array
-     */
-    protected $_load = [];
+    protected array $load = [];
 
     /**
      * pApiContentAllocationSelectBox constructor
@@ -48,9 +41,9 @@ class pApiContentAllocationSelectBox extends pApiTree
     /**
      * Builds a render tree
      */
-    protected function _buildRenderTree(array $tree): string
+    protected function buildRenderTree(array $tree): string
     {
-        $this->_idSetter = false;
+        $this->isIdSetter = false;
         $result = '';
 
         foreach ($tree as $item_tmp) {
@@ -60,7 +53,7 @@ class pApiContentAllocationSelectBox extends pApiTree
             $result .= '<option value="' . $item_tmp['idpica_alloc'] . '_' . $item_tmp['level'] . '">' . $spacer . $item_tmp['name'] . '</option>';
 
             if (count($item_tmp['children'])) {
-                $children = $this->_buildRenderTree($item_tmp['children']);
+                $children = $this->buildRenderTree($item_tmp['children']);
                 $result .= $children;
             }
         }
@@ -71,25 +64,25 @@ class pApiContentAllocationSelectBox extends pApiTree
     /**
      * Render tree
      *
-     * @param int|false $parentId
+     * @param int|false|mixed $parentId
      * @param bool $useTreeStatus (if true use expand/collapsed status of the tree, otherwise not)
      * @throws cDbException
      */
-    public function renderTree(bool $return = true, $parentId = false, bool $useTreeStatus = false): ?string
+    public function renderTree(bool $return = true, mixed $parentId = false, bool $useTreeStatus = false): ?string
     {
         $tree = $this->fetchTree($parentId, 0, $useTreeStatus);
         if (!$tree) {
             return null;
         }
 
-        $tree = $this->_buildRenderTree($tree);
+        $tree = $this->buildRenderTree($tree);
 
         if ($return) {
             return $tree;
-        } else {
-            echo $tree;
-            return null;
         }
-    }
 
+        echo $tree;
+
+        return null;
+    }
 }

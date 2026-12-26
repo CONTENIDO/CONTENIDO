@@ -20,18 +20,12 @@
  */
 class DefaultFormModule extends PifaAbstractFormModule
 {
-
     /**
-     * Handle GET request.
-     *
-     * @param array $values to be displayed in form
-     * @param array $errors to be displayed in form
      * @throws Exception if form could not be loaded
-     * @see PifaAbstractFormModule::doGet()
+     * @inheritDoc
      */
     protected function doGet(array $values = [], array $errors = [])
     {
-
         // set template to use
         $this->setTemplateName(cSecurity::toString($this->getSetting('pifaform_template_get')));
 
@@ -44,7 +38,7 @@ class DefaultFormModule extends PifaAbstractFormModule
             throw new PifaException($msg);
         }
 
-        // set values (keep default values if NULL!)
+        // set values (keep default values if null!)
         $pifaForm->setValues($values);
 
         // set errors
@@ -60,22 +54,22 @@ class DefaultFormModule extends PifaAbstractFormModule
         }
 
         // assign rendered form
-        $this->getTpl()->assign('form', $pifaForm->toHtml([
+        $this->getTemplate()->assign('form', $pifaForm->toHtml([
             'action' => $actionPath,
             'headline' => $this->getSetting('pifaform_headline')
         ]));
     }
 
     /**
-     * Handle POST request.
-     *
      * @throws Exception
-     * @see PifaAbstractFormModule::doPost()
+     * @inheritDoc
      */
     protected function doPost()
     {
         // set template to use
         $this->setTemplateName(cSecurity::toString($this->getSetting('pifaform_template_post')));
+
+        $postProcessor = null;
 
         try {
             // get name of processor class
@@ -103,12 +97,11 @@ class DefaultFormModule extends PifaAbstractFormModule
             $postProcessor->process();
 
             // assign reply to post template
-            $this->getTpl()->assign('reply', [
+            $this->getTemplate()->assign('reply', [
                 'headline' => mi18n("REPLY_HEADLINE"),
                 'text' => mi18n("REPLY_TEXT")
             ]);
         } catch (PifaValidationException $e) {
-
             // display form with valid values again
             $this->doGet($postProcessor->getForm()->getValues(), $e->getErrors());
 

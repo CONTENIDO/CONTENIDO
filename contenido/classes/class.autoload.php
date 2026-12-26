@@ -36,7 +36,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cAutoload
 {
-
     /**
      * @var string Identifier for error if a class file could not be found.
      */
@@ -48,29 +47,31 @@ class cAutoload
     public const ERROR_CLASS_EXISTS = 'class_exists';
 
     /**
-     * @var ?string CONTENIDO root path. Path to the folder which contains the CONTENIDO installation.
+     * CONTENIDO root path. Path to the folder which contains the CONTENIDO installation.
      */
-    private static $conRootPath = NULL;
+    private static string $conRootPath = '';
 
     /**
-     * @var ?array Array of interface/class names with related files to include
+     * Array of interface/class names with related files to include
      */
-    private static $includeFiles = NULL;
+    private static array $includeFiles = [];
 
     /**
-     * @var ?bool Flag containing initialized status
+     * Flag containing initialized status
      */
-    private static $isInitialized = NULL;
+    private static bool $isInitialized = false;
 
     /**
-     * Array to store loaded classnames and the paths to the class files.
+     * Array to keep track of loaded classnames and the paths to the class files.
+     * Note, if a class file contains multiple symbols, e.g. `cApiArticleCollection`
+     * and `cApiArticle`, then only the first required symbol will land in the array.
      * <pre>
-     * $loadedClasses['classname'] = '/path/to/the/class.php';
+     * $loadedClassFiles['classname'] = '/path/to/the/class.php';
      * </pre>
      *
      * @var array<string, string>
      */
-    private static $loadedClasses = [];
+    private static array $loadedClassFiles = [];
 
     /**
      * Array to store invalid classnames and the paths to the class files.
@@ -84,7 +85,7 @@ class cAutoload
      *
      * @var array<int, array{class: string, file: string, error: string}>
      */
-    private static $errors = [];
+    private static array $errors = [];
 
     /**
      * Initialization of CONTENIDO autoloader, it is to call at least once.
@@ -94,23 +95,20 @@ class cAutoload
      *
      * @param array $cfg The CONTENIDO cfg array
      */
-    public static function initialize(array $cfg)
+    public static function initialize(array $cfg): void
     {
         if (self::$isInitialized) {
             return;
         }
 
-        self::$isInitialized = true;
         self::$conRootPath = str_replace(
-                '\\', '/',
-                realpath($cfg['path']['contenido'] . '/../')
-            ) . '/';
-
-        spl_autoload_register([__CLASS__, 'autoload']);
+            '\\', '/',
+            realpath($cfg['path']['contenido'] . '/../')
+        ) . '/';
 
         // load n' store autoloader class map file
         $file = $cfg['path']['contenido_config'] . 'config.autoloader.php';
-        $arr = include_once($file);
+        $arr = include_once $file;
         if ($arr) {
             self::addClassmapConfig($arr);
         }
@@ -120,6 +118,10 @@ class cAutoload
         if (is_file($file)) {
             self::addClassmapConfigFile($file);
         }
+
+        spl_autoload_register([__CLASS__, 'autoload']);
+
+        self::$isInitialized = true;
     }
 
     /**
@@ -142,13 +144,45 @@ class cAutoload
      *      ];
      *      </pre>
      */
-    public static function addClassmapConfig(array $config)
+    public static function addClassmapConfig(array $config): void
     {
-        $newConfig = self::_normalizeConfig($config);
+        $newConfig = self::normalizeConfig($config);
         if (!is_array(self::$includeFiles)) {
             self::$includeFiles = [];
         }
         self::$includeFiles = array_merge(self::$includeFiles, $newConfig);
+    }
+
+    /**
+     * Register a PSR-4 autoloader for a namespace.
+     *
+     * @param string $prefix The namesspace prefix with an ending separator, e.g. 'Foo\\' or 'Foo\\Bar\\'.
+     * @param string $dir The source directory to search for the class files.
+     *      The directory should have an ending directory separator, e.g. '/var/www/html/contenido/plugins/foo/classes/'.
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function registerAutoload(string $prefix, string $dir): void
+    {
+        $prefix .= str_ends_with($prefix, '\\') ? '' : '\\';
+        $dir = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR;
+
+        spl_autoload_register(function (string $class) use ($prefix, $dir): void {
+            $len = strlen($prefix);
+
+            // Ignore classes outside the defined namespace
+            if (strncmp($prefix, $class, $len) !== 0) {
+                return;
+            }
+
+            // Convert namespace separators to directory separators
+            $relativeClass = substr($class, $len);
+            $file = $dir . str_replace('\\', '/', $relativeClass) . '.php';
+
+            if (self::validateClassAndFile($class, $file)) {
+                require_once $file;
+                self::$loadedClassFiles[$class] = $file;
+            }
+        });
     }
 
     /**
@@ -172,10 +206,10 @@ class cAutoload
      *      ];
      *      </pre>
      */
-    public static function addClassmapConfigFile(string $configFile)
+    public static function addClassmapConfigFile(string $configFile): void
     {
         if (is_file($configFile)) {
-            $arr = include_once($configFile);
+            $arr = include_once $configFile;
             if ($arr) {
                 self::addClassmapConfig($arr);
             }
@@ -189,29 +223,27 @@ class cAutoload
      * @param string $className The classname
      * @throws cBadMethodCallException If autoloader wasn't initialized before
      */
-    public static function autoload(string $className)
+    public static function autoload(string $className): void
     {
-        if (self::$isInitialized !== true) {
+        if (!self::$isInitialized) {
             throw new cBadMethodCallException(
                 'Autoloader has to be initialized by calling method initialize()'
             );
         }
 
-        if (isset(self::$loadedClasses[$className])) {
+        if (isset(self::$loadedClassFiles[$className])) {
             return;
         }
 
-        $file = self::_getContenidoClassFile($className);
-        if (is_null($file)) {
+        $file = self::getContenidoClassFile($className);
+        if (!$file) {
             return;
         }
 
-        if ($file) {
-            // load class file from a class map
-            self::_loadFile($file);
-        }
+        // load class file from a class map
+        self::loadFile($file);
 
-        self::$loadedClasses[$className] = str_replace(self::$conRootPath, '', $file);
+        self::$loadedClassFiles[$className] = $file;
     }
 
     /**
@@ -224,20 +256,40 @@ class cAutoload
      */
     public static function isAutoloadable(string $file): bool
     {
+        $normalizePath = static function (string $path): string {
+            $path = str_replace('\\', '/', $path);
+            $path = preg_replace('#/+#', '/', $path) ?? $path;
+
+            return trim($path, '/');
+        };
+
+        $file = $normalizePath($file);
+
         foreach (self::$includeFiles as $includeFile) {
-            if (cString::findFirstPos($includeFile, $file) !== false) {
+            $includeFile = $normalizePath($includeFile);
+            if ($includeFile === $file || str_ends_with($includeFile, '/' . $file)) {
                 return true;
             }
         }
+
         return false;
     }
 
     /**
-     * Returns the loaded classes.
+     * @deprecated [2026-12-20] - CONTENIDO 4.11.0-alpha - Use {@see cAutoload::getLoadedClassFiles()} instead.
      */
     public static function getLoadedClasses(): array
     {
-        return self::$loadedClasses;
+        return self::getLoadedClassFiles();
+    }
+
+    /**
+     * Returns the loaded classes.
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function getLoadedClassFiles(): array
+    {
+        return self::$loadedClassFiles;
     }
 
     /**
@@ -251,43 +303,40 @@ class cAutoload
     /**
      * Returns the path to a CONTENIDO class file by processing the given classname.
      *
-     * @param string $className
      * @return ?string String if validation was successful, otherwise null
      */
-    private static function _getContenidoClassFile(string $className): ?string
+    private static function getContenidoClassFile(string $className): ?string
     {
         $classNameLower = cString::toLowerCase($className);
         $file = isset(self::$includeFiles[$classNameLower])
             ? self::$conRootPath . self::$includeFiles[$classNameLower] : '';
-        return self::_validateClassAndFile($className, $file);
+        return self::validateClassAndFile($className, $file);
     }
 
     /**
      * Validates the given classname and filename.
      *
-     * @param string $classname
-     * @param string $filename
      * @return ?string String if validation was successful, otherwise null
      */
-    private static function _validateClassAndFile(string $classname, string $filename): ?string
+    private static function validateClassAndFile(string $classname, string $filename): ?string
     {
-        if (class_exists($classname)) {
+        if (class_exists($classname, false)) {
             self::$errors[] = [
                 'class' => $classname,
-                'file' => str_replace(self::$conRootPath, '', $filename),
+                'file' => $filename,
                 'error' => self::ERROR_CLASS_EXISTS
             ];
-            return NULL;
+            return null;
         } elseif (!empty($filename) && !is_file($filename)) {
             self::$errors[] = [
                 'class' => $classname,
-                'file' => str_replace(self::$conRootPath, '', $filename),
+                'file' => $filename,
                 'error' => self::ERROR_FILE_NOT_FOUND
             ];
-            return NULL;
-        } else {
-            return $filename;
+            return null;
         }
+
+        return empty($filename) ? null : $filename;
     }
 
     /**
@@ -295,7 +344,7 @@ class cAutoload
      * the keys in lowercase.
      * This prevents errors by trying to load class 'foobar' if the real class name is 'FooBar'.
      */
-    private static function _normalizeConfig(array $config): array
+    private static function normalizeConfig(array $config): array
     {
         $newConfig = [];
         foreach ($config as $name => $file) {
@@ -306,16 +355,11 @@ class cAutoload
 
     /**
      * Loads the desired file by including it
-     *
-     * @param bool $beQuiet Flag to prevent thrown warnings/errors by using the `include_once` expression.
      */
-    private static function _loadFile(string $filePathName, bool $beQuiet = false)
+    private static function loadFile(string $filePathName): void
     {
-        if ($beQuiet) {
-            include_once $filePathName;
-        } else {
-            require_once $filePathName;
-        }
+        // Use require_once because class_exists() may autoload another symbol mapped to this same file.
+        // Using require could execute the file recursively and cause a "Cannot redeclare class" error.
+        require_once $filePathName;
     }
-
 }

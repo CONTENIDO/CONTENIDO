@@ -40,7 +40,7 @@ class cSecurity
      * @param cDb $db CONTENIDO database object
      * @return string Filtered string
      */
-    public static function filter($value, cDb $db): string
+    public static function filter(mixed $value, cDb $db): string
     {
         $value = self::toString($value);
         if (defined('CON_STRIPSLASHES')) {
@@ -55,7 +55,7 @@ class cSecurity
      * @param mixed $value Input value, e.g. a string
      * @return string Unfiltered string
      */
-    public static function unFilter($value): string
+    public static function unFilter(mixed $value): string
     {
         return htmldecode(self::unescapeDB(self::toString($value)));
     }
@@ -66,7 +66,7 @@ class cSecurity
      * @param mixed $value Input value
      * @return bool Check state
      */
-    public static function isBoolean($value): bool
+    public static function isBoolean(mixed $value): bool
     {
         return $value === self::toBoolean($value);
     }
@@ -80,7 +80,7 @@ class cSecurity
      *      - false: Check if the value is numeric.
      * @return bool Check state
      */
-    public static function isInteger($value, bool $strict = false): bool
+    public static function isInteger(mixed $value, bool $strict = false): bool
     {
         return $strict ? is_int($value) : preg_match('/^[0-9]+$/', self::toString($value));
     }
@@ -92,7 +92,7 @@ class cSecurity
      * @param mixed $value The value to check
      * @return bool Check state
      */
-    public static function isPositiveInteger($value): bool
+    public static function isPositiveInteger(mixed $value): bool
     {
         return is_numeric($value) && self::toInteger($value) == $value
             && self::toInteger($value) > 0;
@@ -104,7 +104,7 @@ class cSecurity
      * @param mixed $value Input value, e.g. a string
      * @return bool Check state
      */
-    public static function isString($value): bool
+    public static function isString(mixed $value): bool
     {
         return is_string($value);
     }
@@ -115,7 +115,7 @@ class cSecurity
      * @param mixed $value Input value, e.g. a string
      * @return bool Type casted input string
      */
-    public static function toBoolean($value): bool
+    public static function toBoolean(mixed $value): bool
     {
         return is_bool($value) ? $value : (bool) $value;
     }
@@ -143,7 +143,7 @@ class cSecurity
      * @param null|string|string[] $allowedTags [optional] Allowable tags if $bHTML is true
      * @return string Converted string
      */
-    public static function toString($value, bool $isHtml = false, $allowedTags = ''): string
+    public static function toString(mixed $value, bool $isHtml = false, $allowedTags = ''): string
     {
         $value = is_string($value) ? $value : (string) $value;
         if ($isHtml) {
@@ -160,7 +160,7 @@ class cSecurity
      * @param bool $undoAddSlashes [optional; default: true] Flag for undo addslashes
      * @return string Converted string
      */
-    public static function escapeDB($value, ?cDb $db = null, bool $undoAddSlashes = true): string
+    public static function escapeDB(mixed $value, ?cDb $db = null, bool $undoAddSlashes = true): string
     {
         if (!is_object($db)) {
             return self::escapeString($value);
@@ -178,7 +178,7 @@ class cSecurity
      * @param mixed $value Input value, e.g. a string
      * @return string Converted string
      */
-    public static function escapeString($value): string
+    public static function escapeString(mixed $value): string
     {
         $value = self::toString($value);
         if (defined('CON_STRIPSLASHES')) {
@@ -193,9 +193,8 @@ class cSecurity
      * @param string $value Input value, e.g. a string
      * @return string Converted string
      */
-    public static function unescapeDB($value): string
+    public static function unescapeDB(string $value): string
     {
         return stripslashes(self::toString($value));
     }
-
 }

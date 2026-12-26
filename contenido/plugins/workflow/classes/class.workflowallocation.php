@@ -181,7 +181,7 @@ class WorkflowAllocation extends Item
      * @param int $workflowId Workflow-ID to set the item to
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function setWorkflow($workflowId): bool
+    public function setWorkflow(int $workflowId): bool
     {
         $workflows = new Workflows();
 
@@ -204,10 +204,8 @@ class WorkflowAllocation extends Item
      * @param int $categoryLanguageId The category language id to set
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function setCatLang($categoryLanguageId): bool
+    public function setCatLang(int $categoryLanguageId): bool
     {
-        $categoryLanguageId = cSecurity::toInteger($categoryLanguageId);
-
         $allocations = new WorkflowAllocations();
 
         $allocations->select("`idcatlang` = $categoryLanguageId");

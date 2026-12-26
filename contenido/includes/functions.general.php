@@ -287,14 +287,6 @@ function getLanguageNamesByClient($client): array
 function set_magic_quotes_gpc(&$code)
 {
     cDeprecated('The function set_magic_quotes_gpc() is deprecated since 2015-05-21 and is not needed any longer');
-
-    $cfg = cRegistry::getConfig();
-    if (!$cfg['simulate_magic_quotes']) {
-        // get_magic_quotes_gpc() has been deprecated as of PHP 7.4.0, and REMOVED as of PHP 8.0.0.
-        if (version_compare(PHP_VERSION, '8.0', '<') && get_magic_quotes_gpc() == 0) {
-            $code = addslashes($code);
-        }
-    }
 }
 
 /**
@@ -1447,10 +1439,9 @@ function buildStackString(int $startLevel = 2): string
  * cWarning(__FILE__, __LINE__, 'Some warning message');
  * </pre>
  *
- * @param string $message
- * @param mixed ...$arguments Additional arguments (for backward compatibility)
+ * @param mixed ...$arguments One argument (string $message) or multiple arguments (for backward compatibility)
  */
-function cWarning(...$arguments)
+function cWarning(...$arguments): void
 {
     $cfg = cRegistry::getConfig();
 
@@ -1466,10 +1457,15 @@ function cWarning(...$arguments)
     $msg = $builder->setTrace((new Exception())->getTrace(), 2)
         ->setAddStackTrace((bool) $cfg['debug']['log_stacktraces'])
         ->setAddSapiDetails((bool) $cfg['debug']['log_sapi_details'])
+        ->setAddFrontendDetails((bool) $cfg['debug']['log_frontend_details'])
         ->build();
 
     try {
-        cFileHandler::write($cfg['path']['contenido_logs'] . $cfg['log_file_names']['error_log'], $msg, true);
+        cFileHandler::write(
+            $cfg['path']['contenido_logs'] . $cfg['log_file_names']['error_log'],
+            $msg,
+            true
+        );
     } catch (cInvalidArgumentException $e) {
     }
 
@@ -1487,10 +1483,9 @@ function cWarning(...$arguments)
  * cError(__FILE__, __LINE__, 'Some error message');
  * </pre>
  *
- * @param string $message
- * @param mixed ...$arguments Additional arguments (for backward compatibility)
+ * @param mixed ...$arguments One argument (string $message) or multiple arguments (for backward compatibility)
  */
-function cError(...$arguments)
+function cError(...$arguments): void
 {
     $cfg = cRegistry::getConfig();
 
@@ -1506,10 +1501,15 @@ function cError(...$arguments)
     $msg = $builder->setTrace((new Exception())->getTrace(), 2)
         ->setAddStackTrace((bool) $cfg['debug']['log_stacktraces'])
         ->setAddSapiDetails((bool) $cfg['debug']['log_sapi_details'])
+        ->setAddFrontendDetails((bool) $cfg['debug']['log_frontend_details'])
         ->build();
 
     try {
-        cFileHandler::write($cfg['path']['contenido_logs'] . $cfg['log_file_names']['error_log'], $msg, true);
+        cFileHandler::write(
+            $cfg['path']['contenido_logs'] . $cfg['log_file_names']['error_log'],
+            $msg,
+            true
+        );
     } catch (cInvalidArgumentException $e) {
     }
 
@@ -1528,19 +1528,28 @@ function cError(...$arguments)
  * their reasons to be logged.
  *
  * @param string $message The error message to log
+ * @param array|null $errorDetails Optional PHP error details. Since
  */
-function cLogError(string $message)
+function cLogError(string $message, ?array $errorDetails = null): void
 {
     $cfg = cRegistry::getConfig();
 
     $builder = new cLogEntryBuilder($message, 'Error');
+    if ($errorDetails !== null) {
+        $builder->setErrorDetails($errorDetails);
+    }
     $msg = $builder->setTrace((new Exception())->getTrace(), 2)
         ->setAddStackTrace((bool) $cfg['debug']['log_stacktraces'])
         ->setAddSapiDetails((bool) $cfg['debug']['log_sapi_details'])
+        ->setAddFrontendDetails((bool) $cfg['debug']['log_frontend_details'])
         ->build();
 
     try {
-        cFileHandler::write($cfg['path']['contenido_logs'] . $cfg['log_file_names']['error_log'], $msg, true);
+        cFileHandler::write(
+            $cfg['path']['contenido_logs'] . $cfg['log_file_names']['error_log'],
+            $msg,
+            true
+        );
     } catch (cInvalidArgumentException $e) {
     }
 }
@@ -1550,11 +1559,11 @@ function cLogError(string $message)
  *
  * @param string $message Optional message (e.g. "Use function XYZ instead")
  */
-function cDeprecated(string $message = '')
+function cDeprecated(string $message = ''): void
 {
     $cfg = cRegistry::getConfig();
 
-    if (isset($cfg['debug']['log_deprecations']) && $cfg['debug']['log_deprecations'] == false) {
+    if (isset($cfg['debug']['log_deprecations']) && $cfg['debug']['log_deprecations'] === false) {
         return;
     }
 
@@ -1562,10 +1571,15 @@ function cDeprecated(string $message = '')
     $msg = $builder->setTrace((new Exception())->getTrace(), 2)
         ->setAddStackTrace((bool) $cfg['debug']['log_stacktraces'])
         ->setAddSapiDetails((bool) $cfg['debug']['log_sapi_details'])
+        ->setAddFrontendDetails((bool) $cfg['debug']['log_frontend_details'])
         ->build();
 
     try {
-        cFileHandler::write($cfg['path']['contenido_logs'] . $cfg['log_file_names']['deprecated_log'], $msg, true);
+        cFileHandler::write(
+            $cfg['path']['contenido_logs'] . $cfg['log_file_names']['deprecated_log'],
+            $msg,
+            true
+        );
     } catch (cInvalidArgumentException $e) {
     }
 }
@@ -1609,7 +1623,7 @@ function startTiming(string $function, array $parameters = []): string
     }
 
     // Create (almost) unique ID
-    $uuid = md5(uniqid(rand(), true));
+    $uuid = cRandomizer::getBytes();
 
     if (!is_array($parameters)) {
         cWarning(__FILE__, __LINE__, "Warning: startTiming's parameters parameter expects an array");

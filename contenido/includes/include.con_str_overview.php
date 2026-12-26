@@ -495,7 +495,7 @@ while ($chainEntry = $cecIterator->next()) {
             ? '<img src="images/spacer.gif" width="11" alt="" height="11">'
             : $listItem['expandcollapseimage'];
         $image = empty($listItem['image']) ? '<img src="images/spacer.gif" alt="">' : $listItem['image'];
-        $id = empty($listItem['id']) ? rand() : $listItem['id'];
+        $id = empty($listItem['id']) ? cRandomizer::nextInt() : $listItem['id'];
         $mmark = ($listItem['markable'] ?? false) ? $markscript : '';
     }
 }

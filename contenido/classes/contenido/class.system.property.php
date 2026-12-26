@@ -81,7 +81,6 @@ class cApiSystemPropertyCollection extends ItemCollection
      * @param string $name
      * @param string $value
      * @param int $id System property id
-     * @return ?cApiSystemProperty
      * @throws cDbException|cException|cInvalidArgumentException
      */
     public function setTypeNameValueById($type, $name, $value, $id): ?cApiSystemProperty

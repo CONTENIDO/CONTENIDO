@@ -23,16 +23,13 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PiModRewriteDebugger
 {
-
-    /**
-     * @var bool Flag to enable debugger
-     */
-    protected static $enabled = false;
+    /** Flag to enable debugger */
+    protected static bool $enabled = false;
 
     /**
      * @param bool $enabled Enable debugger setter.
      */
-    public static function setEnabled(bool $enabled)
+    public static function setEnabled(bool $enabled): void
     {
         self::$enabled = $enabled;
     }
@@ -45,7 +42,7 @@ class PiModRewriteDebugger
      * @param string $label Description for passed $value
      * @throws cInvalidArgumentException
      */
-    public static function add($value, string $label = '')
+    public static function add(mixed $value, string $label = ''): void
     {
         if (!self::$enabled) {
             return;
@@ -79,7 +76,7 @@ class PiModRewriteDebugger
      * @param string $label Description for passed $value
      * @throws cInvalidArgumentException
      */
-    public static function log($value, string $label = '')
+    public static function log(mixed $value, string $label = ''): void
     {
         if (!self::$enabled) {
             return;
@@ -112,9 +109,9 @@ class PiModRewriteDebugger
         if ($print) {
             echo $sOutput;
             return null;
-        } else {
-            return $sOutput;
         }
+
+        return $sOutput;
     }
 
 }

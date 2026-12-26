@@ -135,9 +135,8 @@ class cGuiList
         if ($print) {
             echo $rendered;
             return null;
-        } else {
-            return $rendered;
         }
-    }
 
+        return $rendered;
+    }
 }
