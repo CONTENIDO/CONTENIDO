@@ -55,16 +55,18 @@ if ($action === 'mycontenido_editself') {
         } else {
             // New Class User, update password
 
-            $iResult = $user->savePassword($newpassword);
+            try {
+                $result = $user->savePassword($newpassword);
+            } catch (cDbException|cInvalidArgumentException $e) {
+                $e->log();
+                $result = $user::PASS_SAVE_ERROR;
+            }
 
-            // user->set('password', md5($newpassword));
-
-            if ($iResult == cApiUser::PASS_OK) {
-                $notificationDisplayed = true;
+            $notificationDisplayed = true;
+            if ($result === $user::PASS_OK) {
                 $page->displayOk(i18n("Changes saved"));
             } else {
-                $notificationDisplayed = true;
-                $page->displayError(cApiUser::getErrorString($iResult));
+                $page->displayError(cApiUser::getErrorString($result));
             }
         }
     }
