@@ -68,14 +68,14 @@ function pius_editFormAdditionalRows($articleId, $languageId, $clientId, $disabl
  * Function is called after an article has been saved.
  * Checks whether a short URL has been given via $_POST and saves/deletes it.
  *
- * @param int|null $articleId The id of the edited article.
- * @param array $values the values which are saved
+ * @param int $articleId The id of the edited article.
+ * @param array $values The list of meta values which are saved
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function pius_conSaveArtAfter($articleId, $values): void
+function pius_conSaveArtAfter(int $articleId, array $values): void
 {
     // if not all parameters have been given, do nothing
-    if (!isset($_POST['url_shortener_shorturl']) || !isset($articleId)) {
+    if (!isset($_POST['url_shortener_shorturl']) || empty($articleId)) {
         return;
     }
     $shorturl = $_POST['url_shortener_shorturl'];
@@ -95,10 +95,6 @@ function pius_conSaveArtAfter($articleId, $values): void
         if ($shortUrlItem->get('shorturl') === $checkShortUrlItem->get('shorturl')) {
             return;
         }
-        // TODO add warning to session as soon as this is possible (depends
-        // CON-772)
-        // $session = cRegistry::getSession();
-        // $session->addWarning($message);
         $message = pius_getErrorMessage(cApiShortUrlCollection::ERR_ALREADY_EXISTS, $shortUrlItem);
         $notification = new cGuiNotification();
         $notification->displayNotification(cGuiNotification::LEVEL_ERROR, $message);
@@ -109,10 +105,6 @@ function pius_conSaveArtAfter($articleId, $values): void
     $errorCode = $shortUrlColl->isValidShortUrl($shorturl);
     if ($errorCode !== true) {
         $message = pius_getErrorMessage($errorCode);
-        // TODO add warning to session as soon as this is possible (depends
-        // CON-772)
-        // $session = cRegistry::getSession();
-        // $session->addWarning($message);
         $notification = new cGuiNotification();
         $notification->displayNotification(cGuiNotification::LEVEL_ERROR, $message);
         return;
@@ -155,7 +147,7 @@ function pius_conSaveArtAfter($articleId, $values): void
  * @return string The error message describing the given error code
  * @throws cDbException|cException
  */
-function pius_getErrorMessage($errorCode, ?cApiShortUrl $shortUrlItem = null): string
+function pius_getErrorMessage(int $errorCode, ?cApiShortUrl $shortUrlItem = null): string
 {
     switch ($errorCode) {
         case cApiShortUrlCollection::ERR_INVALID_CHARS:
@@ -193,8 +185,9 @@ function pius_getErrorMessage($errorCode, ?cApiShortUrl $shortUrlItem = null): s
                 $message .= i18n('Article', 'url_shortener') . ': ' . $artlang->get('title');
             }
             return $message;
+        default:
+            return i18n('The entered short URL is not valid!', 'url_shortener');
     }
-    return i18n('The entered short URL is not valid!', 'url_shortener');
 }
 
 /**
@@ -259,7 +252,7 @@ function piUsConSaveArtAfter($articleId, $values)
 /**
  * @deprecated Since URL Shortener 2.0.2, use {@see pius_getErrorMessage()} instead
  */
-function piUsGetErrorMessage($errorCode, $shortUrlItem = NULL)
+function piUsGetErrorMessage($errorCode, $shortUrlItem = null)
 {
     cDeprecated(__FUNCTION__ . ' is Since URL Shortener 2.0.2, use pius_getErrorMessage() instead');
     return pius_getErrorMessage($errorCode, $shortUrlItem);
