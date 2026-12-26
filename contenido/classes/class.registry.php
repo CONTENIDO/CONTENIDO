@@ -924,4 +924,47 @@ class cRegistry
 
         return self::getAppVar('languageEncodings', []);
     }
+
+    /**
+     * Returns the current online-user (logged-in user).
+     *
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function getOnlineUser(): cApiUser|cApiFrontendUser|null
+    {
+        $auth = self::getAuth();
+        if (!$auth || !$auth->isLoggedIn()) {
+            return null;
+        }
+
+        return self::getUser($auth->getUserId());
+    }
+
+    /**
+     * Returns the user either the backend user or the frontend user instance by user id.
+     *
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function getUser(string|int $userId): cApiUser|cApiFrontendUser|null
+    {
+        $key = __METHOD__ . '-' . $userId;
+        $user = self::getAppVar($key);
+        if ($user) {
+            return $user;
+        }
+
+        try {
+            $user = new cApiFrontendUser((int) $userId);
+            if (!$user->isLoaded()) {
+                $user = new cApiUser((string) $userId);
+            }
+            if ($user->isLoaded()) {
+                self::setAppVar($key, $user);
+            }
+            return $user->isLoaded() ? $user : null;
+        } catch (cDbException|cInvalidArgumentException|cException $e) {
+            $e->log();
+            return null;
+        }
+    }
 }
