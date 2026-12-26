@@ -15,12 +15,13 @@
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
 /**
- * @var cPermission $perm
- * @var string $area
- * @var string $contenido
- * @var array $cfg
  * @var cTemplate $tpl
  */
+
+$perm = cRegistry::getPerm();
+$sess = cRegistry::getSession();
+$area = cRegistry::getArea();
+$cfg = cRegistry::getConfig();
 
 $pluginName = $cfg['pi_cronjob_overview']['pluginName'];
 
@@ -45,7 +46,7 @@ switch ($requestAction) {
             $tpl->set('s', 'LABLE_LOG', i18n('Log', 'cronjobs_overview'));
             $tpl->set('s', 'LOG', $cronjobs->getLastLines());
             $tpl->set('s', 'EXECUTION_TIME', $cronjobs->getDateLastExecute());
-            $tpl->set('s', 'CONTENIDO', $contenido);
+            $tpl->set('s', 'CONTENIDO', $sess->getId());
             $tpl->set('s', 'LABLE_EXECUTE', i18n("Execute cronjob:", 'cronjobs_overview'));
             $tpl->set('s', 'ALT_TITLE', i18n('Execute cronjob', 'cronjobs_overview'));
             $tpl->set('s', 'FILE', $cronjobs->getFile());
@@ -66,9 +67,9 @@ switch ($requestAction) {
                 $notification->displayNotification('ok', i18n('Successfully saved!', 'cronjobs_overview'));
             }
         }
-        $tpl->set('s', 'HEADER', i18n('Edit cronjob: ', 'cronjobs_overview') . $cronjobs->getCronlogDirectory() . Cronjobs::$CRONTAB_FILE);
+        $tpl->set('s', 'HEADER', i18n('Edit cronjob: ', 'cronjobs_overview') . $cronjobs->getCronlogDirectory() . Cronjobs::CRONTAB_FILE);
         $tpl->set('s', 'CONTENTS', $cronjobs->getContentsCrontabFile());
-        $tpl->set('s', 'CONTENIDO', $contenido);
+        $tpl->set('s', 'CONTENIDO', $sess->getId());
         $tpl->set('s', 'ALT_TITLE', i18n('Save changes', 'cronjobs_overview'));
         $tpl->generate($cfg['plugins'][$pluginName] . 'templates/right_bottom_crontab_edit.html');
         break;
