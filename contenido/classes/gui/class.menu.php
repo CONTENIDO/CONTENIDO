@@ -22,90 +22,69 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cGuiMenu
 {
-
     /**
-     * @var string The id of the generic menu
+     * The id of the generic menu
      */
-    public $menuId;
+    public string $menuId;
 
-    /**
-     * @var array
-     */
-    public $link;
+    public array $link = [];
 
-    /**
-     * @var array
-     */
-    public $title = [];
+    public array $title = [];
 
-    /**
-     * @var array
-     */
-    public $id = [];
+    public array $id = [];
 
-    /**
-     * @var array
-     */
-    public $tooltips = [];
+    public array $tooltips = [];
 
     /**
      * @var string[] Menu item left image source
      */
-    public $image = [];
+    public array $image = [];
 
     /**
      * @var int[] Menu item left image width
      */
-    public $imagewidth = [];
+    public array $imageWidth = [];
 
     /**
      * @var string[] Menu item left image alternate text
      */
-    public $imageAlt = [];
+    public array $imageAlt = [];
 
     /**
      * @todo what is this property supposed to be?
-     * @var mixed
      */
-    public $alt;
+    public mixed $alt;
 
-    /**
-     * @var array
-     */
-    public $actions = [];
+    public array $actions = [];
 
     /**
      * @todo what is this property supposed to be?
-     * @var mixed
      */
-    public $caption;
+    public mixed $caption;
 
     /**
      * @todo what is this property supposed to be?
-     * @var mixed
      */
-    public $type;
+    public mixed $type;
 
     /**
      * @todo what is this property supposed to be?
      * @var string[]
      */
-    public $show;
+    public array $show;
 
     /**
-     * @var mixed The marked item.
+     * The marked item.
      */
-    protected $_marked = false;
+    protected mixed $marked = null;
 
     /**
-     * @var bool
+     * Flag to use the JS script `Con.RowMark` which highlights an item on mouse over or when clicking it.
      */
-    public $rowmark;
+    public bool $rowMark;
 
-    /**
-     * @var int Max length of tooltips (descriptions).
-     */
-    protected $_toolTipMaxLength;
+    /** Max length of tooltips (descriptions). */
+    protected int $toolTipMaxLength;
 
     /**
      * Constructor to create an instance of this class.
@@ -117,31 +96,25 @@ class cGuiMenu
         $this->setToolTipMaxLength(64);
     }
 
-    /**
-     * @param mixed $item
-     * @param string $title
-     */
-    public function setTitle($item, $title)
+    public function setTitle(mixed $item, string $title): static
     {
         $this->title[$item] = $title;
+
+        return $this;
     }
 
-    /**
-     * @param mixed $item
-     * @param int|string $id
-     */
-    public function setId($item, $id)
+    public function setId(mixed $item, int|string $id): static
     {
         $this->id[$item] = $id;
+
+        return $this;
     }
 
-    /**
-     * @param mixed $item
-     * @param string $tooltip
-     */
-    public function setTooltip($item, $tooltip)
+    public function setTooltip(mixed $item, string $tooltip): static
     {
         $this->tooltips[$item] = $tooltip;
+
+        return $this;
     }
 
     /**
@@ -150,64 +123,56 @@ class cGuiMenu
      *
      * @since CONTENIDO 4.10.2
      */
-    public function setToolTipMaxLength(int $maxLength = 0)
+    public function setToolTipMaxLength(int $toolTipMaxLength = 0): static
     {
-        $this->_toolTipMaxLength = $maxLength;
+        $this->toolTipMaxLength = $toolTipMaxLength;
+
+        return $this;
     }
 
-    /**
-     * @param bool $rowmark [optional]
-     */
-    public function setRowmark($rowmark = true)
+    public function setRowMark(bool $rowMark): static
     {
-        $this->rowmark = $rowmark;
+        $this->rowMark = $rowMark;
+
+        return $this;
     }
 
-    public function setMenuId(string $menuId = 'generic_menu_list')
+    public function setMenuId(string $menuId = 'generic_menu_list'): static
     {
         $this->menuId = $menuId;
+
+        return $this;
     }
 
-    /**
-     *
-     * @param mixed $item
-     * @param string $image
-     * @param int $maxWidth [optional]
-     * @param string $alt [optional]
-     */
-    public function setImage($item, $image, $maxWidth = 0, $alt = '')
+    public function setImage(mixed $item, string $image, int $maxWidth = 0, string $alt = ''): static
     {
         $this->image[$item] = $image;
-        $this->imagewidth[$item] = $maxWidth;
+        $this->imageWidth[$item] = $maxWidth;
         $this->imageAlt[$item] = $alt;
         $this->show[$item] = '';
+
+        return $this;
     }
 
-    /**
-     *
-     * @param mixed $item
-     */
-    public function setLink($item, cHTMLContentElement $link)
+    public function setLink(mixed $item, ?cHTMLContentElement $link = null): static
     {
         $this->link[$item] = $link;
+
+        return $this;
     }
 
-    /**
-     * @param mixed $item
-     * @param mixed $key
-     * @param string $action
-     */
-    public function setActions($item, $key, $action)
+    public function setActions(mixed $item, mixed $key, string|cHTMLContentElement $action): static
     {
         $this->actions[$item][$key] = $action;
+
+        return $this;
     }
 
-    /**
-     * @param mixed $item
-     */
-    public function setMarked($item)
+    public function setMarked(mixed $item): static
     {
-        $this->_marked = $item;
+        $this->marked = $item;
+
+        return $this;
     }
 
     /**
@@ -215,11 +180,10 @@ class cGuiMenu
      */
     public function hasItems(): bool
     {
-        return is_array($this->link) && count($this->link) > 0;
+        return count($this->link) > 0;
     }
 
     /**
-     * @return ?string
      * @throws cInvalidArgumentException
      */
     public function render(bool $print = true): ?string
@@ -238,8 +202,8 @@ class cGuiMenu
                     if (isset($this->image[$key])) {
                         $image = new cHTMLImage($this->image[$key], 'align_middle');
                         $image->setAlt($this->imageAlt[$key]);
-                        if ($this->imagewidth[$key] != 0) {
-                            $image->setWidth($this->imagewidth[$key]);
+                        if ($this->imageWidth[$key] != 0) {
+                            $image->setWidth($this->imageWidth[$key]);
                         }
                         $value->setContent($image);
                         $img = $value->render();
@@ -253,8 +217,8 @@ class cGuiMenu
                     if (isset($this->image[$key])) {
                         $image = new cHTMLImage($this->image[$key], 'align_middle');
                         $image->setAlt($this->imageAlt[$key]);
-                        if ($this->imagewidth[$key] != 0) {
-                            $image->setWidth($this->imagewidth[$key]);
+                        if ($this->imageWidth[$key] != 0) {
+                            $image->setWidth($this->imageWidth[$key]);
                         }
                         $img = $image->render();
                     }
@@ -268,14 +232,14 @@ class cGuiMenu
                     $extra[] = 'data-id="' . $this->id[$key] . '"';
                 }
 
-                if ($this->_marked === $key) {
+                if ($this->marked === $key) {
                     $extra[] = 'id="marked"';
                 }
                 if (!empty($this->tooltips[$key])) {
                     $tooltip = $this->tooltips[$key];
-                    if ($this->_toolTipMaxLength > 0) {
-                        if (cString::getStringLength($tooltip) > $this->_toolTipMaxLength) {
-                            $tooltip = cString::getPartOfString($tooltip, 0, $this->_toolTipMaxLength) . '...';
+                    if ($this->toolTipMaxLength > 0) {
+                        if (cString::getStringLength($tooltip) > $this->toolTipMaxLength) {
+                            $tooltip = cString::getPartOfString($tooltip, 0, $this->toolTipMaxLength) . '...';
                         }
                     }
                     $extra[] = 'class="tooltip-north row_mark" original-title="' . $tooltip . '"';
@@ -286,9 +250,7 @@ class cGuiMenu
 
                 $actions = '';
                 if (isset($this->actions[$key]) && is_array($this->actions[$key])) {
-                    foreach ($this->actions[$key] as $singleAction) {
-                        $actions .= $singleAction;
-                    }
+                    $actions = implode('', $this->actions[$key]);
                 }
                 if ($actions) {
                     $actions = str_replace('&nbsp;', '', $actions);
@@ -298,10 +260,13 @@ class cGuiMenu
                 $tpl->next();
             }
         }
-        $rendered = $tpl->generate(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['generic_menu'], true);
+        $rendered = $tpl->generate(
+            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['generic_menu'],
+            true
+        );
 
-        if ($this->rowmark && is_array($this->link) && count($this->link) > 0) {
-            $rendered .= "\n" . $this->_getRowMouseEventHandlerJs();
+        if ($this->rowMark && count($this->link) > 0) {
+            $rendered .= "\n" . $this->getRowMouseEventHandlerJs();
         }
 
         if ($print) {
@@ -315,7 +280,7 @@ class cGuiMenu
     /**
      * Returns JavaScript code to initialize mouse event handler for the table rows.
      */
-    protected function _getRowMouseEventHandlerJs(): string
+    protected function getRowMouseEventHandlerJs(): string
     {
         $class = __CLASS__;
         return <<<JS
@@ -323,7 +288,7 @@ class cGuiMenu
 <script type="text/javascript">
     (function(Con, $) {
         $(function() {
-            Con.RowMark.initialize('#{$this->menuId} .row_mark', 'row', '#marked');
+            Con.RowMark.initialize('#$this->menuId .row_mark', 'row', '#marked');
         });
     })(Con, Con.$);
 </script>
