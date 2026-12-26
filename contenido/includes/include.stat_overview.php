@@ -30,7 +30,7 @@ $statisticmode = getSystemProperty('stats', 'tracking');
 if ($statisticmode == 'disabled') {
     $trackingNotification = $contenidoNotification->returnNotification('error', i18n('The statistic is disabled. You can activate it at the system configuration.'));
     $tpl->set('s', 'CONTENTS', $trackingNotification);
-    $tpl->generate($cfg['path']['templates'] . $cfg['templates']['blank']);
+    $tpl->display($cfg['path']['templates'] . $cfg['templates']['blank']);
     return false;
 }
 
@@ -119,7 +119,7 @@ if ($action == 'stat_show') {
             } else {
                 statsOverviewAll($requestYearMonth);
             }
-            $tpl->generate($cfg['path']['templates'] . $cfg['templates']['stat_overview']);
+            $tpl->display($cfg['path']['templates'] . $cfg['templates']['stat_overview']);
             break;
         case "top10":
             if ($requestShowYear == 1) {
@@ -127,7 +127,7 @@ if ($action == 'stat_show') {
             } else {
                 statsOverviewTop($requestYearMonth, 10);
             }
-            $tpl->generate($cfg['path']['templates'] . $cfg['templates']['stat_top']);
+            $tpl->display($cfg['path']['templates'] . $cfg['templates']['stat_top']);
             break;
         case "top20":
             if ($requestShowYear == 1) {
@@ -135,7 +135,7 @@ if ($action == 'stat_show') {
             } else {
                 statsOverviewTop($requestYearMonth, 20);
             }
-            $tpl->generate($cfg['path']['templates'] . $cfg['templates']['stat_top']);
+            $tpl->display($cfg['path']['templates'] . $cfg['templates']['stat_top']);
             break;
         case "top30":
             if ($requestShowYear == 1) {
@@ -143,11 +143,11 @@ if ($action == 'stat_show') {
             } else {
                 statsOverviewTop($requestYearMonth, 30);
             }
-            $tpl->generate($cfg['path']['templates'] . $cfg['templates']['stat_top']);
+            $tpl->display($cfg['path']['templates'] . $cfg['templates']['stat_top']);
             break;
     }
 } else {
     $tpl->reset();
     $tpl->set('s', 'CONTENTS', $googleNotification . '<br>' . $piwikNotification);
-    $tpl->generate($cfg['path']['templates'] . $cfg['templates']['blank']);
+    $tpl->display($cfg['path']['templates'] . $cfg['templates']['blank']);
 }

@@ -260,7 +260,7 @@ class CodeMirror
         $template->set('s', 'PROPERTIES', $properties);
 
         try {
-            return $template->generate(__DIR__ . '/template.codemirror.html', true);
+            return $template->fetch(__DIR__ . '/template.codemirror.html');
         } catch (cInvalidArgumentException $e) {
             cError($e->getMessage());
             return '';

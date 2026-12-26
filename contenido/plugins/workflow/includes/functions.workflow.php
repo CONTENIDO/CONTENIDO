@@ -74,7 +74,7 @@ function piwf_getUsers(int|string $listId, int|string $default): string
         $tpl2->next();
     }
 
-    return $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true);
+    return $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']);
 }
 
 /**
@@ -174,7 +174,7 @@ function piwf_getActionSelect(int $articleLanguageId, int $userSequenceId): ?str
     }
 
     if ($bExistOption) {
-        return (string) $wfSelect->generate(
+        return $wfSelect->fetch(
             $cfg['path']['templates'] . $cfg['templates']['generic_select'],
             true
         );
@@ -1083,7 +1083,7 @@ function piwf_getTimeUnitSelector(int $listId, mixed $default): string
         $tpl2->next();
     }
 
-    return $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true);
+    return $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']);
 }
 
 /**

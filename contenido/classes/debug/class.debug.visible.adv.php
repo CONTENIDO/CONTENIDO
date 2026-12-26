@@ -154,7 +154,9 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
 
                 ++$i;
             }
-            $sHtml .= $tpl->generate(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visibleadv'], true);
+            $sHtml .= $tpl->fetch(
+                cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visibleadv']
+            );
         }
 
         $buffer = str_replace("\'", "\\'", $this->_buffer);
@@ -168,7 +170,9 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
 
         $tpl = new cTemplate();
         $tpl->set('s', 'DBG_MESSAGE_CONTENT', $buffer);
-        $sHtml .= $tpl->generate(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_header'], true);
+        $sHtml .= $tpl->fetch(
+            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_header']
+        );
 
         // switching back to the old directory if needed
         chdir($dir);

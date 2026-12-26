@@ -489,7 +489,7 @@ class cTinyMCEEditor extends cWYSIWYGEditor
 
         $oTxtEditor->setStyle('width: ' . $this->_aSettings['width'] . '; height: ' . $this->_aSettings['height'] . ';');
 
-        $return = $template->generate($this->_getEditorPath() . 'tinymce.tpl.html', true);
+        $return = $template->fetch($this->_getEditorPath() . 'tinymce.tpl.html');
         $return .= $oTxtEditor->render();
 
         return $return;

@@ -1160,7 +1160,7 @@ if (
             $tpl3->set('s', 'ONLINE_DISABLED', $onlineDisabled);
             $tpl3->set('s', 'BUTTON_NAME', $buttonName);
 
-            $langHTML .= $tpl3->generate($cfg['path']['templates'] . $cfg['templates']['con_edit_form_synclang'], true);
+            $langHTML .= $tpl3->fetch($cfg['path']['templates'] . $cfg['templates']['con_edit_form_synclang']);
         }
 
         $tpl4 = new cTemplate();
@@ -1172,7 +1172,7 @@ if (
         $infoButton = new cGuiBackendHelpbox(i18n("In this menu you can change the synchronization settings of this article. You will find a list of all available languages and can copy this article to languages that have the category of this article. You can also take already synchronized languages online or offline."));
         $tpl4->set('s', 'SYNCLISTINFO', $infoButton->render(true));
 
-        $page->set('s', 'SYNC', $tpl4->generate($cfg['path']['templates'] . $cfg['templates']['con_edit_form_sync'], true));
+        $page->set('s', 'SYNC', $tpl4->fetch($cfg['path']['templates'] . $cfg['templates']['con_edit_form_sync']));
 
     } else { // Define empty template variable SYNC
         $page->set('s', 'SYNC', '')
@@ -1234,7 +1234,7 @@ if (
         }
     }
 
-    $select = $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['con_edit_form_cat'], true);
+    $select = $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['con_edit_form_cat']);
 
     // Struktur
     $page->set('s', 'STRUKTUR', i18n("Category"));
@@ -1308,7 +1308,7 @@ if (
         $tpl2->next();
     }
 
-    $select = $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true);
+    $select = $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']);
 
     // Seitentitel
     $title_input = '<input type="text" ' . $disabled . ' class="text_medium" name="page_title" value="' . conHtmlSpecialChars($tmp_page_title) . '">';

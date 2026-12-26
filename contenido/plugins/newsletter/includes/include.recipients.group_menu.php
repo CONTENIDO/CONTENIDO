@@ -221,7 +221,7 @@ $oPage->addScript($sRefreshPager);
 // Generate template
 $oTpl = new cTemplate();
 $oTpl->set('s', 'DELETE_MESSAGE', $aMsg['DelDescr']);
-$sTemplate = $oTpl->generate($cfg['templates']['newsletter_recipients_group_menu'], true);
+$sTemplate = $oTpl->fetch($cfg['templates']['newsletter_recipients_group_menu']);
 
 $oPage->setContent([$oMenu, $sTemplate]);
 $oPage->render();

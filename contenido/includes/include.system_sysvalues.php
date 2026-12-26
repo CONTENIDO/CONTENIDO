@@ -66,7 +66,7 @@ foreach ($aServerConfiguration as $aConfData) {
 
 $oTpl2->set('s', 'ADDITIONAL', '');
 
-$sServerConfiguration = $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], 1);
+$sServerConfiguration = $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']);
 $tpl->set('s', 'SERVER_CONFIGURATION', $sServerConfiguration);
 
 // system statistics
@@ -96,7 +96,7 @@ foreach ($aSystemStatistics as $aStatData) {
 
 $oTpl2->set('s', 'ADDITIONAL', '');
 
-$sSystemStatistics = $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], 1);
+$sSystemStatistics = $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']);
 $tpl->set('s', 'SYSTEM_STATISTICS', $sSystemStatistics);
 
 // installed versions
@@ -120,7 +120,7 @@ foreach ($aInstalledVersions as $aVersionInfo) {
 
 $oTpl2->set('s', 'ADDITIONAL', '');
 
-$sInstalledVersions = $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], 1);
+$sInstalledVersions = $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']);
 $tpl->set('s', 'INSTALLED_VERSIONS', $sInstalledVersions);
 
 // php configuration
@@ -159,7 +159,7 @@ $extensions = get_loaded_extensions();
 sort($extensions);
 $oTpl2->set('s', 'ADDITIONAL', '<tr><td colspan="2"><b>' . i18n('Loaded extensions') . ':</b><br>' . implode(', ', $extensions) . '</td></tr>');
 
-$sPhpConfig = $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], 1);
+$sPhpConfig = $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']);
 $tpl->set('s', 'PHP_CONFIGURATION', $sPhpConfig);
 
 // clients
@@ -206,7 +206,7 @@ while ($oItem = $oClientColl->next()) {
         $oTpl2->set('d', 'VALUE', $languagesLabels);
         $oTpl2->next();
 
-        $sClients .= $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], 1) . '<br>';
+        $sClients .= $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']) . '<br>';
     }
 }
 
@@ -238,9 +238,7 @@ foreach ($cfg['db']['connection'] as $key => $value) {
     $oTpl2->next();
 }
 
-$tpl->set('s', 'DATABASE_CONFIGURATION', $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], true));
-
+$tpl->set('s', 'DATABASE_CONFIGURATION', $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']));
 
 // parse out template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['system_variables']);
-
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['system_variables']);

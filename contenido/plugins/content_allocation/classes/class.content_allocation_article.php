@@ -116,10 +116,10 @@ class pApiContentAllocationArticle extends pApiTree
         $this->template->set('s', 'CATEGORY', i18n("Category", 'content_allocation'));
 
         if ($return) {
-            return $this->template->generate($this->templateFile, true);
+            return $this->template->fetch($this->templateFile);
         }
 
-        $this->template->generate($this->templateFile);
+        $this->template->display($this->templateFile);
 
         return null;
     }

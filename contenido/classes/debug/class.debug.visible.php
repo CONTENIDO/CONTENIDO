@@ -77,7 +77,7 @@ class cDebugVisible implements cDebugInterface
         $tpl->set('s', 'VAR_TEXT', $varText);
 
         $cfg = cRegistry::getConfig();
-        $tpl->generate(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visible']);
+        $tpl->display(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visible']);
         if ($bExit === true) {
             die('<p class="cms_debug_footer"><b>debugg\'ed</b></p>');
         }

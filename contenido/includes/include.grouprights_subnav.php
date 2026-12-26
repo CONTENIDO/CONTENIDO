@@ -25,7 +25,7 @@ $sess = cRegistry::getSession();
 $groupid = $_GET['groupid'] ?? null;
 if (!isset($groupid)) {
     $tpl->reset();
-    $tpl->generate($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
+    $tpl->display($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
     return;
 }
 
@@ -87,4 +87,4 @@ $tpl->set('s', 'COLSPAN', ($tpl->dyn_cnt * 2) + 2);
 $tpl->set('s', 'CLASS', ''); // With menu (left frame)
 
 // Generate the third navigation layer
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['subnav']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['subnav']);

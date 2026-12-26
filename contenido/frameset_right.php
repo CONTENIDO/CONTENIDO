@@ -55,6 +55,6 @@ if (isset($_GET['appendparameters'])) {
 $tpl->set('s', 'VERSION', CON_VERSION);
 $tpl->set('s', 'CONTENIDOPATH', cRegistry::getBackendUrl() . 'favicon.ico');
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['frameset_right']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['frameset_right']);
 
 cRegistry::shutdown();

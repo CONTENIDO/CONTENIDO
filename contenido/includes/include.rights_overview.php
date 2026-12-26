@@ -443,4 +443,4 @@ $tpl->set('d', 'CATFIELD', $sGroups);
 $tpl->next();
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['rights_overview']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['rights_overview']);

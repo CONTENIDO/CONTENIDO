@@ -59,7 +59,7 @@ foreach ($clients as $key => $value) {
     $tpl2->next();
 }
 
-$select = $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true);
+$select = $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']);
 
 $tpl->set('s', 'CLIENTSELECT', $select);
 
@@ -71,4 +71,4 @@ if ($perm->have_perm_area_action('lang_edit', 'lang_newlanguage') && $iClientCou
     $tpl->set('s', 'NEWLANG', '');
 }
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['lang_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['lang_left_top']);

@@ -22,4 +22,4 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 $cfg = cRegistry::getConfig();
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['symbolhelp']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['symbolhelp']);

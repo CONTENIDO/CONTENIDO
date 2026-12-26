@@ -644,4 +644,4 @@ ob_end_clean();
 $tpl->set('s', 'DEBUGMESSAGE', $output);
 
 sendEncodingHeader($db, $cfg, $lang);
-$tpl->generate($cfg['path']['templates'] . 'template.backend_search_results.html');
+$tpl->display($cfg['path']['templates'] . 'template.backend_search_results.html');

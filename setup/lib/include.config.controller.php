@@ -58,7 +58,10 @@ if ($_SESSION['setuptype'] == 'setup') {
 if ($_SESSION['configmode'] == 'save') {
     @unlink($cfg['path']['contenido_config'] . 'config.php');
 
-    cFileHandler::create($cfg['path']['contenido_config'] . 'config.php', $tpl->generate('templates/config.php.tpl', true));
+    cFileHandler::create(
+        $cfg['path']['contenido_config'] . 'config.php',
+        $tpl->fetch('templates/config.php.tpl')
+    );
 
     if (!cFileHandler::exists($cfg['path']['contenido_config'] . 'config.php')) {
         $_SESSION['configsavefailed'] = true;
@@ -69,5 +72,5 @@ if ($_SESSION['configmode'] == 'save') {
     header('Content-Type: application/octet-stream');
     header(sprintf('Etag: %s', cRandomizer::getBytes()));
     header('Content-Disposition: attachment;filename=config.php');
-    $tpl->generate('templates/config.php.tpl');
+    $tpl->display('templates/config.php.tpl');
 }

@@ -112,4 +112,4 @@ $tpl->set('s', 'TIME', time());
 $tpl->set('s', 'FORM', $sRequestPasswordForm);
 $tpl->set('s', 'NOTI', $sNotification);
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['main_loginform']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['main_loginform']);

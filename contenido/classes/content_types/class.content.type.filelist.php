@@ -361,9 +361,8 @@ class cContentTypeFilelist extends cContentTypeAbstractTabbed
             }
 
             // generate template
-            $code = $template->generate(
-                cRegistry::getFrontendPath() . 'templates/' . $this->getSetting('filelist_style'),
-                true
+            $code = $template->fetch(
+                cRegistry::getFrontendPath() . 'templates/' . $this->getSetting('filelist_style')
             );
         }
 
@@ -612,9 +611,8 @@ class cContentTypeFilelist extends cContentTypeAbstractTabbed
         $templateTabs->set('d', 'TAB_CONTENT', $this->_generateTabManual());
         $templateTabs->next();
 
-        $codeTabs = $templateTabs->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_tabs.html',
-            true
+        $codeTabs = $templateTabs->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_tabs.html'
         );
 
         // construct the top code of the template
@@ -624,9 +622,8 @@ class cContentTypeFilelist extends cContentTypeAbstractTabbed
         $templateTop->set('s', 'ID', $this->_id);
         $templateTop->set('s', 'PREFIX', $this->_prefix);
         $templateTop->set('s', 'HEADLINE', i18n('File list settings'));
-        $codeTop = $templateTop->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_top.html',
-            true
+        $codeTop = $templateTop->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_top.html'
         );
 
         // define the available tabs
@@ -650,9 +647,8 @@ class cContentTypeFilelist extends cContentTypeAbstractTabbed
             cRegistry::getBackendUrl() . cAsset::backend('scripts/content_types/cmsFilelist.js')
         );
         $templateBottom->set('s', 'JS_CLASS_NAME', 'Con.cContentTypeFilelist');
-        $codeBottom = $templateBottom->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_bottom.html',
-            true
+        $codeBottom = $templateBottom->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_bottom.html'
         );
 
         // construct the whole template code
@@ -850,9 +846,8 @@ class cContentTypeFilelist extends cContentTypeAbstractTabbed
             $template->next();
         }
 
-        return $template->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_filelist_metadata_limititem.html',
-            true
+        return $template->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_filelist_metadata_limititem.html'
         );
     }
 
@@ -1184,9 +1179,8 @@ class cContentTypeFilelist extends cContentTypeAbstractTabbed
             $template->next();
         }
 
-        return $template->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_filelist_dirlistitem.html',
-            true
+        return $template->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_filelist_dirlistitem.html'
         );
     }
 

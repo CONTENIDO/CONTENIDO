@@ -1071,4 +1071,4 @@ while ($chainEntry = $cecIterator->next()) {
 $tpl->set('s', 'ADDITIONAL_PAGE_END', implode("\n", $additionalPageEnd));
 
 $tpl->setEncoding($language->get('encoding'));
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['str_overview']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['str_overview']);

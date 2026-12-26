@@ -576,7 +576,7 @@ class cTinyMCE4Editor extends cWYSIWYGEditor
             $txtEditor->setStyle('width: ' . $this->_aSettings['width'] . '; height: ' . $this->_aSettings['height'] . ';');
         }
 
-        $return = $template->generate($this->_getEditorPath() . 'contenido/templates/template.tinymce_tpl.html', true);
+        $return = $template->fetch($this->_getEditorPath() . 'contenido/templates/template.tinymce_tpl.html');
         $return .= $txtEditor->render();
 
         return $return;

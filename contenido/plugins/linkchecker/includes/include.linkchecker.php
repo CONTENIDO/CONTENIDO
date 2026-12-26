@@ -355,7 +355,7 @@ if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
         $oCache->remove($aCacheName['errors'], $requestMode);
 
         $tpl->set('s', 'NO_ERRORS', i18n("<strong>No errors</strong> were found.", $pluginName));
-        $tpl->generate($cfg['templates']['linkchecker_noerrors']);
+        $tpl->display($cfg['templates']['linkchecker_noerrors']);
     } else {
         $tpl->set('s', 'ERRORS_HEADLINE', i18n("Total checked links", $pluginName));
         $tpl->set('s', 'ERRORS_HEADLINE_ARTID', i18n("idart", $pluginName));
@@ -455,10 +455,10 @@ if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
                 }
 
                 if ($sKey != "cat") {
-                    $aError_output[$sKey] .= $tpl2->generate($cfg['templates']['linkchecker_test_errors'], 1);
+                    $aError_output[$sKey] .= $tpl2->fetch($cfg['templates']['linkchecker_test_errors']);
                 } else {
                     // special template for idcats
-                    $aError_output[$sKey] .= $tpl2->generate($cfg['templates']['linkchecker_test_errors_cat'], 1);
+                    $aError_output[$sKey] .= $tpl2->fetch($cfg['templates']['linkchecker_test_errors_cat']);
                 }
             }
         }
@@ -487,7 +487,7 @@ if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
             if (empty($sValue)) { // Errors for this type?
                 $tpl2->reset();
                 $tpl2->set('s', 'ERRORS_NOTHING', i18n("No errors for this type.", $pluginName));
-                $aError_output[$sKey] = $tpl2->generate($cfg['templates']['linkchecker_test_nothing'], 1);
+                $aError_output[$sKey] = $tpl2->fetch($cfg['templates']['linkchecker_test_nothing']);
             }
 
             $tpl->set('s', 'ERRORS_SHOW_' . cString::toUpperCase($sKey), $aError_output[$sKey]);
@@ -499,7 +499,7 @@ if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
             }
         }
 
-        $tpl->generate($cfg['templates']['linkchecker_test']);
+        $tpl->display($cfg['templates']['linkchecker_test']);
 
         /* Cache */
         // Reset cache

@@ -50,7 +50,7 @@ switch ($requestAction) {
             $tpl->set('s', 'LABLE_EXECUTE', i18n("Execute cronjob:", 'cronjobs_overview'));
             $tpl->set('s', 'ALT_TITLE', i18n('Execute cronjob', 'cronjobs_overview'));
             $tpl->set('s', 'FILE', $cronjobs->getFile());
-            $tpl->generate($cfg['plugins'][$pluginName] . 'templates/right_bottom_overview.html');
+            $tpl->display($cfg['plugins'][$pluginName] . 'templates/right_bottom_overview.html');
         }
         break;
 
@@ -71,7 +71,7 @@ switch ($requestAction) {
         $tpl->set('s', 'CONTENTS', $cronjobs->getContentsCrontabFile());
         $tpl->set('s', 'CONTENIDO', $sess->getId());
         $tpl->set('s', 'ALT_TITLE', i18n('Save changes', 'cronjobs_overview'));
-        $tpl->generate($cfg['plugins'][$pluginName] . 'templates/right_bottom_crontab_edit.html');
+        $tpl->display($cfg['plugins'][$pluginName] . 'templates/right_bottom_crontab_edit.html');
         break;
 
     case 'cronjob_execute':
@@ -87,7 +87,7 @@ switch ($requestAction) {
             //$cronjobs->executeCronjob();
             $message = $notification->returnNotification('info', i18n('File has been included!', 'cronjobs_overview'));
             $tpl->set('s', 'CONTENTS', $message);
-            $tpl->generate($cfg['path']['templates'] . $cfg['templates']['blank']);
+            $tpl->display($cfg['path']['templates'] . $cfg['templates']['blank']);
         }
         break;
 }

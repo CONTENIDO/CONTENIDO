@@ -360,9 +360,8 @@ class cContentTypeDate extends cContentTypeAbstract
         $template->set('s', 'SETTINGS', json_encode($setting));
         $template->set('s', 'BELANG', cRegistry::getBackendLanguage());
 
-        return $template->generate(
-            cRegistry::getBackendPath() . 'templates/standard/template.cms_date.html',
-            true
+        return $template->fetch(
+            cRegistry::getBackendPath() . 'templates/standard/template.cms_date.html'
         );
     }
 

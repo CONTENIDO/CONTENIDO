@@ -533,7 +533,7 @@ try {
                     }
 
                     $tplCell->set('s', 'CONTENT', $data);
-                    $line .= $tplCell->generate($this->_tplCellCode, true, false);
+                    $line .= $tplCell->fetch($this->_tplCellCode);
                 }
 
                 // Row
@@ -541,7 +541,7 @@ try {
                 $template->next();
             }
         }
-        $rendered = $template->generate($this->_tplTableFile, true, false);
+        $rendered = $template->fetch($this->_tplTableFile);
 
         if ($print) {
             echo $rendered;

@@ -103,7 +103,7 @@ if (!$result) {
     if ($this_locked == 0) {
         $tpl->set('s', 'REMOVE_ALL', i18n("Remove all", 'content_allocation'));
         $tpl->set('s', 'REMOVE', i18n("Remove", 'content_allocation'));
-        $result = $tpl->generate($cfg['pica']['treetemplate_complexlist'], true);
+        $result = $tpl->fetch($cfg['pica']['treetemplate_complexlist']);
     }
 
     $oPage->addStyle($cfg['pica']['style_complexlist']);

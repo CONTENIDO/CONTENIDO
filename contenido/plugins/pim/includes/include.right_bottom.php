@@ -182,7 +182,7 @@ foreach ($allPimPlugins as $plugin) {
     // put foldername into array installedPluginFoldernames
     $installedPluginFoldernames[] = $plugin->get('folder');
 
-    $pluginsInstalled .= $pagePlugins->generate($tempTplPath . '/template.pim_plugins_installed.html', true);
+    $pluginsInstalled .= $pagePlugins->fetch($tempTplPath . '/template.pim_plugins_installed.html');
 }
 
 $pluginsExtracted = '';
@@ -242,7 +242,7 @@ if (cDirHandler::exists($cfg['path']['plugins'])) {
                 }
 
                 $pagePlugins->set('s', 'IDPLUGIN', $i++);
-                $pluginsExtracted .= $pagePlugins->generate($tempTplPath . '/template.pim_plugins_extracted.html', true);
+                $pluginsExtracted .= $pagePlugins->fetch($tempTplPath . '/template.pim_plugins_extracted.html');
             }
         }
     }

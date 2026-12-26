@@ -160,6 +160,6 @@ $tpl->set('s', 'CONTENT', $contentUrl);
 $tpl->set('s', 'VERSION', CON_VERSION);
 $tpl->set('s', 'LOCATION', $backendUrl);
 $tpl->set('s', 'CONTENIDOPATH', $backendUrl . 'favicon.ico');
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['frameset']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['frameset']);
 
 cRegistry::shutdown();

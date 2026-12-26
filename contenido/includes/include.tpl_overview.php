@@ -136,4 +136,4 @@ $tpl->set('s', 'AJAX_URL', cRegistry::getBackendUrl() . 'ajaxmain.php');
 $tpl->set('s', 'BOX_TITLE', i18n("The template '%s' is used for following categories and articles") . ':');
 $tpl->set('s', 'DELETE_MESSAGE', i18n('Do you really want to delete the following template:<br><br>%s<br>'));
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['tpl_overview']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['tpl_overview']);

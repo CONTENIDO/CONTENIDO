@@ -183,7 +183,7 @@ foreach ($s_types as $key => $value) {
     $tpl2->next();
 }
 
-$select = (!$no_article) ? $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true) : '';
+$select = (!$no_article) ? $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']) : '';
 $caption = (!$no_article) ? 'Artikel sortieren' : '';
 
 $tpl->set('s', 'ARTSORTCAPTION', $caption);
@@ -240,5 +240,5 @@ $tpl->set('s', 'NEWARTICLE', '<a href="' . $sess->url("main.php?area=con_editart
 $tpl->set('s', 'HELP', "");
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['mycontenido_lastarticles']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['mycontenido_lastarticles']);
 

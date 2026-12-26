@@ -84,7 +84,7 @@ function frontendusers_valid_from_display()
 
     $template = sprintf($template, $sValidFrom);
     $oTemplate = new cTemplate();
-    return $oTemplate->generate($template, 1);
+    return $oTemplate->fetch($template);
 }
 
 /**

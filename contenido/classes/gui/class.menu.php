@@ -260,9 +260,8 @@ class cGuiMenu
                 $tpl->next();
             }
         }
-        $rendered = $tpl->generate(
-            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['generic_menu'],
-            true
+        $rendered = $tpl->fetch(
+            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['generic_menu']
         );
 
         if ($this->rowMark && count($this->link) > 0) {

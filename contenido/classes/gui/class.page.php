@@ -994,7 +994,7 @@ class cGuiPage
         }
 
         if (cFileHandler::exists($file)) {
-            $output .= $template->generate($file, true);
+            $output .= $template->fetch($file);
         } else {
             $output .= '';
         }

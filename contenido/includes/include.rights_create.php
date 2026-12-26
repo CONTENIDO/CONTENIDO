@@ -303,4 +303,4 @@ $tpl->set('d', 'CATFIELD', $sInputValidTo);
 $tpl->next();
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['rights_create']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['rights_create']);

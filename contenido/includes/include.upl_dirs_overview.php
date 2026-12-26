@@ -462,4 +462,4 @@ $tpl->set('s', 'DELETE_MESSAGE', i18n("Do you really want to delete the followin
 
 chdir(cRegistry::getBackendPath());
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['upl_dirs_overview']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['upl_dirs_overview']);

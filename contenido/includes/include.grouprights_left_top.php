@@ -55,7 +55,7 @@ foreach ($limit as $key => $value) {
     $tpl2->next();
 }
 
-$select = $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true);
+$select = $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']);
 
 
 $tpl->set('s', 'CAPTION', '');
@@ -69,4 +69,4 @@ if ($perm->have_perm_area_action('groups_create', 'group_create')) {
     $tpl->set('s', 'NEWGROUP', '<div class="top_left_action"><a class="con_func_button addfunction_disabled" href="#">' . i18n("No permission to create groups") . '</a></div>');
 }
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['grouprights_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['grouprights_left_top']);

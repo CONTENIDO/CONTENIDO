@@ -102,9 +102,8 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
         $tplTop->set('s', 'ID', $this->_id);
         $tplTop->set('s', 'PREFIX', $this->_prefix);
         $tplTop->set('s', 'HEADLINE', Pifa::i18n('form'));
-        $codeTop = $tplTop->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_top.html',
-            true
+        $codeTop = $tplTop->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_top.html'
         );
 
         // build tab code
@@ -114,9 +113,8 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
         $tplPanel->set('d', 'TAB_CLASS', 'base');
         $tplPanel->set('d', 'TAB_CONTENT', $this->getPanel());
         $tplPanel->next();
-        $codePanel = $tplPanel->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_tabs.html',
-            true
+        $codePanel = $tplPanel->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_tabs.html'
         );
 
         // build bottom code
@@ -131,9 +129,8 @@ class cContentTypePifaForm extends cContentTypeAbstractTabbed
         $tplBottom->set('s', 'JS_CLASS_SCRIPT', Pifa::getUrl() . 'scripts/cmsPifaform.js');
         $tplBottom->set('s', 'JS_CLASS_NAME', 'Con.' . get_class($this));
 
-        $codeBottom = $tplBottom->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_bottom.html',
-            true
+        $codeBottom = $tplBottom->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_bottom.html'
         );
 
         // build template code

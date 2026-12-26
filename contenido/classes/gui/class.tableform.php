@@ -437,8 +437,8 @@ class cGuiTableForm
 
         $tpl->set('s', 'ROWNAME', $this->id);
 
-        $rendered = $tpl->generate(
-            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['generic_table_form'], true
+        $rendered = $tpl->fetch(
+            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['generic_table_form']
         );
 
         if ($return) {

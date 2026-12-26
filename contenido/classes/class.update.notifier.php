@@ -676,7 +676,7 @@ class cUpdateNotifier
             $oTpl->set('s', 'DISPLAY_DISABLED', 'block');
         }
 
-        return $oTpl->generate('templates/standard/' . $this->aCfg['templates']['welcome_update'], 1);
+        return $oTpl->fetch('templates/standard/' . $this->aCfg['templates']['welcome_update']);
     }
 
     /**

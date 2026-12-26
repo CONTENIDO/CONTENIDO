@@ -258,7 +258,9 @@ $tplFilter->set('s', 'SORT_ORDER', $oSelectSortOrder->render());
 $tplFilter->set('s', 'FILTER_GROUP', $oSelectRestrictGroup->render());
 $tplFilter->set('s', 'FILTER_USER', $oTextboxFilter->render());
 $tplFilter->set('s', 'SEARCH_IN', $oSelectSearchIn->render());
-$oListOptionRow->setContentData($tplFilter->generate($cfg['path']['templates'] . $cfg['templates']['frontend_left_top_filter'], true));
+$oListOptionRow->setContentData(
+    $tplFilter->fetch($cfg['path']['templates'] . $cfg['templates']['frontend_left_top_filter'])
+);
 
 $oFEUsers = new cApiFrontendUserCollection();
 $oFEUsers->setWhere("cApiFrontendUserCollection.idclient", $client);
@@ -364,4 +366,4 @@ $tpl->set('s', 'CGROUPS', $containerGroups);
 $tpl->set('s', 'ID_GROUPS', $containerGroupsId);
 
 $tpl->set('s', 'PAGE', $requestPage);
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['frontend_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['frontend_left_top']);

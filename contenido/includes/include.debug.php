@@ -43,7 +43,7 @@ foreach ($areas as $key => $value) {
     $areaSelectTemplate->next();
 }
 
-$areaSelector = $areaSelectTemplate->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true);
+$areaSelector = $areaSelectTemplate->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']);
 
 $actionList = new cApiActionCollection();
 $actions = $actionList = $actionList->getAvailableActions();
@@ -58,7 +58,7 @@ foreach ($actions as $key => $value) {
     $actionSelectTemplate->next();
 }
 
-$actionSelector = $actionSelectTemplate->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true);
+$actionSelector = $actionSelectTemplate->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']);
 
 if ($querytype == 'areaactionitem') {
     $res = $perm->have_perm_area_action_item($areaselect, $actionselect, $itemid);

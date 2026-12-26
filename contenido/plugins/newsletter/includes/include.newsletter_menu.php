@@ -341,7 +341,7 @@ $oPage->addScript($sScript);
 $oTpl = new cTemplate();
 $oTpl->set('s', 'SEND_TEST_MESSAGE', $aMsg['SendTestDescr']);
 $oTpl->set('s', 'DELETE_MESSAGE', $aMsg['DelDescr']);
-$sTemplate = $oTpl->generate($cfg['templates']['newsletter_newsletter_menu'], true);
+$sTemplate = $oTpl->fetch($cfg['templates']['newsletter_newsletter_menu']);
 
 $oPage->setContent([$oMenu, $sTemplate]);
 $oPage->render();

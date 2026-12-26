@@ -103,7 +103,9 @@ class SIWECOSLeftBottomPage extends cGuiPage
         // Generate template
         $tpl = new cTemplate();
         $tpl->set('s', 'DELETE_MESSAGE', i18n('DELETE_MESSAGE', 'siwecos'));
-        $template = $tpl->generate(cRegistry::getBackendPath() . $cfg['path']['plugins'] . 'siwecos/templates/template.left_bottom.html', true);
+        $template = $tpl->fetch(
+            cRegistry::getBackendPath() . $cfg['path']['plugins'] . 'siwecos/templates/template.left_bottom.html'
+        );
 
         $oPage->setContent([$menu, $template]);
 

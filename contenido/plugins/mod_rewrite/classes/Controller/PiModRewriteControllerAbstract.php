@@ -165,7 +165,7 @@ abstract class PiModRewriteControllerAbstract
         foreach ($this->view as $k => $v) {
             $tplObj->set('s', cString::toUpperCase($k), $v);
         }
-        $tplObj->generate($template, 0, 0);
+        $tplObj->display($template);
     }
 
     /**

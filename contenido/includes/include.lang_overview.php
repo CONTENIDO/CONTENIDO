@@ -135,4 +135,4 @@ JS;
 $tpl->set('s', 'RELOAD_SCRIPT', $sReloadScript);
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['lang_overview']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['lang_overview']);

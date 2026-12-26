@@ -202,7 +202,7 @@ if (getEffectiveSetting('system', 'insite_editing_activated', 'true') == 'false'
     $oScriptTpl->set('s', 'USE_TINY', '1');
 }
 
-$scripts = $oScriptTpl->generate($backendPath . $cfg['path']['templates'] . $cfg['templates']['con_editcontent'], 1);
+$scripts = $oScriptTpl->fetch($backendPath . $cfg['path']['templates'] . $cfg['templates']['con_editcontent']);
 
 $frontContentUrl = $backendUrl . 'external/backendedit/front_content.php';
 

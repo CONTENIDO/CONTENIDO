@@ -120,4 +120,4 @@ if ($searchfor != '') {
 $tpl->set('d', 'PATH', $pathstring);
 $tpl->next();
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['upl_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['upl_left_top']);

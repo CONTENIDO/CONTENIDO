@@ -330,4 +330,4 @@ while ($oItem = $actionLogColl->next()) {
 $tpl->set('s', 'FORMEND', '</form>');
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['log_main']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['log_main']);

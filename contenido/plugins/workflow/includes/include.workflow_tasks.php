@@ -258,4 +258,4 @@ $tpl->set('s', 'SUBNAVI', $loadSubNavigation);
 $frame = ob_get_contents();
 ob_end_clean();
 
-$tpl->generate(cRegistry::getBackendPath() . $cfg['path']['plugins'] . "workflow/templates/template.workflow_tasks.html");
+$tpl->display(cRegistry::getBackendPath() . $cfg['path']['plugins'] . "workflow/templates/template.workflow_tasks.html");

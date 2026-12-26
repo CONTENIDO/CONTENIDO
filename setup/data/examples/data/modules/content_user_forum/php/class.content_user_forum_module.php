@@ -442,7 +442,7 @@ class ContentUserForumModule
                     $tplOptionList = new cTemplate();
                     $tplOptionList->set('s', 'SHOW_forum', $sTemp);
 
-                    $this->template->assign('SHOW_FORUM_OPTION', $tplOptionList->generate('templates/user_forum_option_list.tpl', 1));
+                    $this->template->assign('SHOW_FORUM_OPTION', $tplOptionList->fetch('templates/user_forum_option_list.tpl'));
                     $this->template->assign('LINKTEXT', $this->mi18n['writeNewEntry']);
                     $this->template->assign('LINK_NEW_FORUM', $linkText);
                 } else {

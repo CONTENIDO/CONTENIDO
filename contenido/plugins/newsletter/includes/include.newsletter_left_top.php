@@ -1080,4 +1080,4 @@ $sContainer = '<div id="' . $sContainerId . '">
 $oTpl->set('s', 'CRECIPIENTGROUP', $sContainer);
 $oTpl->set('s', 'ID_CRECIPIENTGROUP', $sContainerId);
 
-$oTpl->generate($cfg['templates']['newsletter_newsletter_left_top']);
+$oTpl->display($cfg['templates']['newsletter_newsletter_left_top']);

@@ -132,4 +132,4 @@ $output = ob_get_contents();
 ob_end_clean();
 
 $tpl = new cTemplate();
-$tpl->generate($output);
+$tpl->display($output);

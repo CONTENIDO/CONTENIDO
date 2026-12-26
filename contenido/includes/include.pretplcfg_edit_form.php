@@ -102,4 +102,4 @@ $buttons = '<a class="con_img_button mgr5" href="javascript:history.back()" titl
 $tpl->set('s', 'BUTTONS', $buttons);
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['tplcfg_edit_form']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['tplcfg_edit_form']);

@@ -306,7 +306,7 @@ while ($db->nextRecord()) {
     $tpl2->next();
 }
 
-$select = $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true);
+$select = $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']);
 $tpl->set('s', 'TEMPLATESELECTBOX', $select);
 
 // List of configured container
@@ -511,4 +511,4 @@ if (!$idtpl && $idcat && $idart) {
 $tpl->set('s', 'NOTIFICATION', $notificationMsg);
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['tplcfg_edit_form']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['tplcfg_edit_form']);

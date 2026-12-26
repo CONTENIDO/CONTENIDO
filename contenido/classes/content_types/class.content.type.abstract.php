@@ -527,9 +527,8 @@ abstract class cContentTypeAbstract
             $template->next();
         }
 
-        return $template->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_filelist_dirlistitem.html',
-            true
+        return $template->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_filelist_dirlistitem.html'
         );
     }
 
