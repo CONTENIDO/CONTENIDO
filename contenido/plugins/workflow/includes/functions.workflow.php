@@ -1213,17 +1213,17 @@ function piwf_createNewWorkflow($workflowId): string
     $backendUrl = cRegistry::getBackendUrl();
 
     $ui = new cGuiMenu('new_workflow_menu_list');
-    $rowmark = false;
+    $rowMark = false;
 
     $createStep = new cHTMLLink();
     $createStep->setCLink("workflow_steps", 4, "workflow_create_step");
     $createStep->setCustom('idworkflow', $workflowId);
 
-    // ui->setLink("spacer", NULL);
+    // ui->setLink("spacer", null);
     $ui->setTitle("create", i18n("Create new step", "workflow"));
     $ui->setImage("create", $backendUrl . $cfg['path']['plugins'] . "workflow/images/workflow_step_new.gif");
     $ui->setLink("create", $createStep);
-    $ui->setRowmark($rowmark);
+    $ui->setRowmark($rowMark);
 
     return $ui->render(false);
 }
@@ -1347,7 +1347,7 @@ function piwf_getWorkflowUsers($workflowId, $workflowItemId): string
         $title .= $oCheckbox->toHtml(false) . '<label for="wfescalnoti[' . $id . ']1"><img alt="' . $altNoti . '" title="' . $altNoti . '" src="' . $backendUrl . $cfg['path']['plugins'] . 'workflow/images/workflow_escal_noti.gif"></label>';
 
         $ui->setTitle($id, $title);
-        $ui->setLink($id, NULL);
+        $ui->setLink($id, null);
 
         if ($pos > 1) {
             $ui->setActions($id, "moveup", $moveUp->render());
@@ -1371,10 +1371,10 @@ function piwf_getWorkflowUsers($workflowId, $workflowItemId): string
     $createStep->setCustom('idworkflow', $workflowId);
     $createStep->setCustom('idworkflowitem', $workflowItemId);
 
-    $ui->setLink("spacer", NULL);
+    $ui->setLink("spacer", null);
 
     $ui->setTitle("create", '<input class="text_medium" type="submit" name="adduser" value="' . i18n("Add User", "workflow") . '">');
-    $ui->setLink("create", NULL);
+    $ui->setLink("create", null);
 
     return $ui->render(false);
 }

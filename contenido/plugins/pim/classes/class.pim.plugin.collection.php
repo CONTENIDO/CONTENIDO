@@ -382,7 +382,7 @@ class PimPlugin extends Item
                 max($newOrder, $oldOrder),
                 $idplugin
             ),
-            NULL,
+            null,
             'executionorder'
         );
 

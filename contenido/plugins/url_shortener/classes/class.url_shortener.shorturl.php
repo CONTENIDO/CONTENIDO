@@ -71,15 +71,10 @@ class cApiShortUrlCollection extends ItemCollection
     }
 
     /**
-     *
-     * @param string $shortUrl
-     * @param int|null $articleId
-     * @param int|null $languageId
-     * @param int|null $clientId
      * @return cApiShortUrl
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function create(string $shortUrl, int $articleId = null, int $languageId = null, int $clientId = null)
+    public function create(string $shortUrl, ?int $articleId = null, ?int $languageId = null, ?int $clientId = null)
     {
         if (is_null($articleId)) {
             $articleId = cRegistry::getArticleId();

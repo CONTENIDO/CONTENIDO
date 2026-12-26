@@ -249,7 +249,7 @@ class WorkflowArtAllocation extends Item
                         while ($db->nextRecord()) {
                             $user->loadByPrimaryKey($db->f('user_id'));
                             $mailer->sendMail(
-                                NULL,
+                                null,
                                 $user->getField('email'),
                                 stripslashes(i18n('Workflow notification')),
                                 $filledMail
@@ -258,7 +258,7 @@ class WorkflowArtAllocation extends Item
                     } else {
                         $user->loadByPrimaryKey($userSequence->get('iduser'));
                         $mailer->sendMail(
-                            NULL,
+                            null,
                             $user->getField('email'),
                             stripslashes(i18n('Workflow notification')),
                             $filledMail
@@ -288,7 +288,7 @@ class WorkflowArtAllocation extends Item
                         while ($db->nextRecord()) {
                             $user->loadByPrimaryKey($db->f('user_id'));
                             $mailer->sendMail(
-                                NULL,
+                                null,
                                 $user->getField('email'),
                                 stripslashes(i18n('Workflow escalation')),
                                 $filledMail
@@ -297,7 +297,7 @@ class WorkflowArtAllocation extends Item
                     } else {
                         $user->loadByPrimaryKey($userSequence->get('iduser'));
                         $mailer->sendMail(
-                            NULL,
+                            null,
                             $user->getField('email'),
                             stripslashes(i18n('Workflow escalation')),
                             $filledMail

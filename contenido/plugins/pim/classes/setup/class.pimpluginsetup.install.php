@@ -418,7 +418,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      */
     private function installFillAreas(): void
     {
-        $this->apiAreaCollection->select(NULL, NULL, 'name');
+        $this->apiAreaCollection->select(null, null, 'name');
         while ($areas = $this->apiAreaCollection->next()) {
             $this->pluginInstalledAreas[] = $areas->get('name');
         }
