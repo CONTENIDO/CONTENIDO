@@ -77,7 +77,7 @@ abstract class PifaAbstractFormProcessor
         return $this->module;
     }
 
-    public function setModule(PifaAbstractFormModule $module = null): void
+    public function setModule(?PifaAbstractFormModule $module = null): void
     {
         $this->module = $module;
     }
