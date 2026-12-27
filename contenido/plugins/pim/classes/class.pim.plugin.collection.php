@@ -404,7 +404,7 @@ class PimPlugin extends Item
     /**
      * Check if the plugin exists and is active.
      *
-     * @return bool true iv available, false if it is not available
+     * @return bool true if available, false if it is not available
      * @throws cDbException|cException
      */
     public function isPluginAvailable(string $pluginName): bool

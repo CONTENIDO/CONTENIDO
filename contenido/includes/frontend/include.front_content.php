@@ -138,7 +138,7 @@ if (!isset($lang)) {
     // __FRONTEND_PATH__/data/config/config.php use it, else use the first
     // language of this client
     if (isset($load_lang)) {
-        // load_client is set in __FRONTEND_PATH__/data/config/config.php
+        // load_lang is set in __FRONTEND_PATH__/data/config/config.php
         $lang = $load_lang;
     } else {
         $oClientLangColl = new cApiClientLanguageCollection();

@@ -12,21 +12,13 @@
  * @link       https://www.contenido.org
  */
 
-if (!defined('CON_FRAMEWORK')) {
-    define('CON_FRAMEWORK', true);
-}
+require_once __DIR__ . '/index.php';
 
-// CONTENIDO path
-$contenidoPath = str_replace('\\', '/', realpath(__DIR__ )) . '/';
+$cronjobRunner = new cCronjobRunner();
 
-// CONTENIDO startup process
-include_once($contenidoPath . 'includes/startup.php');
-
-$area = cRegistry::getArea();
-
-if (!isRunningFromWeb() || function_exists('runJob') || $area == 'cronjobs') {
+$cronjobRunner->run(function () {
     // Do the maintenance for all user password requests,
     // clear the password requests table of old entries.
-    $oApiPasswordRequestCol = new cApiUserPasswordRequestCollection();
-    $numDeleted = $oApiPasswordRequestCol->deleteExpired();
-}
+    $passwordRequestCol = new cApiUserPasswordRequestCollection();
+    $numDeleted = $passwordRequestCol->deleteExpired();
+});

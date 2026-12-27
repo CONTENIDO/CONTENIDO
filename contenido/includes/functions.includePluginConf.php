@@ -14,9 +14,7 @@
 
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
-/**
- * @var array $cfg
- */
+$cfg = cRegistry::getConfig();
 
 $plugins = [];
 $pluginFolder = cRegistry::getBackendPath() . $cfg['path']['plugins'];

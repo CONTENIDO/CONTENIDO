@@ -15,17 +15,18 @@
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
 /**
- * @var cPermission $perm
  * @var cGuiNotification $notification
  * @var cBackend $backend
  * @var cTemplate $tpl
- * @var cDb $db
- * @var cSession $sess
- * @var array $cfgClient
- * @var int $client
  */
 
+$perm = cRegistry::getPerm();
+$sess = cRegistry::getSession();
+$cfgClient = cRegistry::getClientConfig();
+$db = cRegistry::getDb();
 $cfg = cRegistry::getConfig();
+$client = cRegistry::getClientId();
+
 $pluginName = $cfg['pi_linkchecker']['pluginName'];
 
 if (cRegistry::getAppVar('pluginLinkcheckerIsCronjob') === null) {

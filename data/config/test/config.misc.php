@@ -83,6 +83,7 @@ $cfg['frontend']['session'] = [
 // (array) Associative list of log file names being used by CONTENIDO
 $cfg['log_file_names'] = [
     'contenido_log' => 'contenido.txt',
+    'cronjob_runner_log' => 'cronjob_runner.txt',
     'db_statements_log' => 'db_statements.txt',
     'debug_log' => 'debug.txt',
     'deprecated_log' => 'deprecated.txt',
@@ -100,6 +101,9 @@ $cfg['debug']['log_exceptions'] = false;
 
 // (bool) Whether all cErrorExceptions should be logged. If disabled exceptions of type error will not be logged.
 $cfg['debug']['log_error_exceptions'] = true;
+
+// (bool) Flag to log cronjob runner actions (info, error, exception), see `cCronjobRunner`
+$cfg['debug']['log_cronjob_runner_actions'] = false;
 
 // (bool) If you want to measure function timing set this to true
 $cfg['debug']['functiontiming'] = false;

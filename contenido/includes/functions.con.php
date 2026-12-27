@@ -1676,7 +1676,7 @@ function conFlagOnOffline()
 /**
  * Move articles for the time management function
  *
- * @throws cDbException|cInvalidArgumentException
+ * @throws cDbException
  */
 function conMoveArticles()
 {
@@ -2111,7 +2111,7 @@ function conSyncArticle($articleId, $srcLanguageId, $dstLanguageId)
  * @param int $idcat
  * @param int $idlang
  * @param cDb $db Not used!
- * @throws cDbException|cInvalidArgumentException
+ * @throws cDbException
  */
 function isStartArticle($idartlang, $idcat, $idlang, $db = NULL): bool
 {
@@ -2128,7 +2128,7 @@ function isStartArticle($idartlang, $idcat, $idlang, $db = NULL): bool
  * @param int $idart Article ID
  * @param cDb $db Not used!
  * @return int[] Flat array which contains all category id's
- * @throws cDbException|cInvalidArgumentException
+ * @throws cDbException
  */
 function conGetCategoryAssignments($idart, $db = NULL): array
 {
@@ -2159,7 +2159,7 @@ function conGetCategoryAssignments($idart, $db = NULL): array
  * @param int $lang
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function conRemoveOldCategoryArticle($idcat, $idart, $idartlang, $client, $lang)
+function conRemoveOldCategoryArticle($idcat, $idart, $idartlang, $client, $lang): void
 {
     $idcat = cSecurity::toInteger($idcat);
     $idart = cSecurity::toInteger($idart);
@@ -2302,7 +2302,7 @@ function conIsArticleUrlnameUnique($idart, $idlang, $urlname, array $idcats): bo
  * @param int|int[] $categoryArticleId
  * @since CONTENIDO 4.10.2
  */
-function conClearClientCode(int $clientId, $categoryArticleId)
+function conClearClientCode(int $clientId, array|int $categoryArticleId): void
 {
     $cfgClient = cRegistry::getClientConfig();
 

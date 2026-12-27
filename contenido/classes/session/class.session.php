@@ -77,7 +77,10 @@ class cSession
         $this->namespace = $this->_prefix . ':csession';
         $this->sessionConfig = $this->getSessionConfig();
 
-        if (in_array(session_status(), [PHP_SESSION_DISABLED, PHP_SESSION_ACTIVE])) {
+        if (
+            cIsCommandLineInterface()
+            || in_array(session_status(), [PHP_SESSION_DISABLED, PHP_SESSION_ACTIVE])
+        ) {
             return;
         }
 

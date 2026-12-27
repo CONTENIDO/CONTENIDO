@@ -65,7 +65,6 @@ cAutoload::addClassmapConfig([
     'cTestingException' => CON_TEST_BASENAME . '/lib/class.testing.exception.php',
     'cTestingTestCase' => CON_TEST_BASENAME . '/lib/class.testing.test.case.php',
     'cTestingTestHelper' => CON_TEST_BASENAME . '/lib/class.testing.test.helper.php',
-    'cUnitTestSession' => CON_TEST_BASENAME . '/lib/class.unit.testsession.php',
     'DogCollection' => CON_TEST_BASENAME . '/contenido/genericdb/mockup/class.dog_item.php',
     'DogItem' => CON_TEST_BASENAME . '/contenido/genericdb/mockup/class.dog_item.php',
     'DogRfidCollection' => CON_TEST_BASENAME . '/contenido/genericdb/mockup/class.dog_rfid_item.php',
@@ -97,7 +96,7 @@ $backendPath = cRegistry::getBackendPath();
 if (cRegistry::getBackendSessionId()) {
     // Backend
     cRegistry::bootstrap([
-        'sess' => 'cUnitTestSession',  // cSession
+        'sess' => 'cSessionDevNull',
         'auth' => 'cAuthHandlerBackend',
         'perm' => 'cPermission'
     ]);
@@ -105,7 +104,7 @@ if (cRegistry::getBackendSessionId()) {
 } else {
     // Frontend
     cRegistry::bootstrap([
-        'sess' => 'cUnitTestSession', // cFrontendSession
+        'sess' => 'cSessionDevNull',
         'auth' => 'cAuthHandlerFrontend',
         'perm' => 'cPermission'
     ]);
@@ -132,7 +131,7 @@ if (!isset($lang)) {
     // __FRONTEND_PATH__/data/config/config.php use it, else use the first
     // language of this client
     if (isset($load_lang)) {
-        // load_client is set in __FRONTEND_PATH__/data/config/config.php
+        // load_lang is set in __FRONTEND_PATH__/data/config/config.php
         $lang = $load_lang;
     } else {
         $oClientLangColl = new cApiClientLanguageCollection();

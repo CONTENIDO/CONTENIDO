@@ -14,52 +14,50 @@
 
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
-/**
- * @var array $cfg
- */
+$cfg = cRegistry::getConfig();
 
-// CONTENIDO startup process
-include_once('../../../includes/startup.php');
-
-require_once($cfg['path']['contenido_config'] . 'cfg_actions.inc.php');
+require_once $cfg['path']['contenido_config'] . 'cfg_actions.inc.php';
 cInclude('includes', 'functions.con.php');
+plugin_include('workflow', 'includes/functions.workflow.php');
 
-$workflowArtAllocations = new WorkflowArtAllocations();
 $workflowUserSequences = new WorkflowUserSequences();
 
+$workflowArtAllocations = new WorkflowArtAllocations();
 $workflowArtAllocations->select();
 
-while ($obj = $workflowArtAllocations->next()) {
-    $startTime = $obj->get('starttime');
-    $idartlang = $obj->get('idartlang');
-    $lastUserSequenceId = $obj->get('lastusersequence');
+foreach ($workflowArtAllocations->getItems() as $workflowArtAllocation) {
+    $startTime = $workflowArtAllocation->get('starttime');
+    $articleLanguageId = $workflowArtAllocation->get('idartlang');
+    $lastUserSequenceId = $workflowArtAllocation->get('lastusersequence');
 
-    $userSequence = piwf_getCurrentUserSequence((int) $idartlang, 0);
+    $userSequence = piwf_getCurrentUserSequence((int) $articleLanguageId, 0);
+    if (!$userSequence) {
+        continue;
+    }
 
-    if ($userSequence && $userSequence != $lastUserSequenceId) {
-        $workflowUserSequences->select("`idusersequence` = '$userSequence'");
+    if ($userSequence != $lastUserSequenceId) {
+        $workflowUserSequences->select('`idusersequence` = ' . $userSequence);
 
-        if (($wfObj = $workflowUserSequences->next()) === false) {
+        $workflowUserSequence = $workflowUserSequences->next();
+        if (!$workflowUserSequence) {
             cWarning("Could not load workflow user sequence '$userSequence'.");
             continue;
         }
 
-        $wfObj = $workflowUserSequences->next();
-        $workflowItemId = cSecurity::toInteger($wfObj->get('idworkflowitem'));
-        $pos = cSecurity::toInteger($wfObj->get('position'));
-        $timeUnit = $wfObj->get('timeunit');
-        $timeLimit = cSecurity::toInteger($wfObj->get('timelimit'));
+        $workflowItemId = cSecurity::toInteger($workflowUserSequence->get('idworkflowitem'));
+        $pos = cSecurity::toInteger($workflowUserSequence->get('position'));
+        $timeUnit = $workflowUserSequence->get('timeunit');
+        $timeLimit = cSecurity::toInteger($workflowUserSequence->get('timelimit'));
 
         $startTime = strtotime($startTime);
-
         $maxTime = WorkflowHelper::makeMaxTime($startTime, $timeLimit, $timeUnit);
 
         if ($maxTime < time()) {
             $pos = $pos + 1;
             $workflowUserSequences->select("`idworkflowitem` = '$workflowItemId' AND `position` = $pos");
-            if (($wfObj = $workflowUserSequences->next()) !== false) {
-                $obj->set('idusersequence', $wfObj->get('idusersequence'));
-                $obj->store();
+            if ($workflowUserSequence = $workflowUserSequences->next()) {
+                $workflowArtAllocation->set('idusersequence', $workflowUserSequence->get('idusersequence'));
+                $workflowArtAllocation->store();
             }
         }
     }
