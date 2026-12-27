@@ -24,10 +24,6 @@ session_unset();
  */
 class cSetupLanguageChooser extends cSetupMask
 {
-
-    /**
-     * cSetupLanguageChooser constructor.
-     */
     public function __construct()
     {
         parent::__construct("templates/languagechooser.tpl");

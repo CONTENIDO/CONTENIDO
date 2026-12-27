@@ -22,13 +22,8 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cSetupSystemtest extends cSetupMask
 {
+    private cSystemtest $_systemtest;
 
-    private $_systemtest;
-
-    /**
-     * cSetupSystemtest constructor.
-     * @throws cDbException|cException|cInvalidArgumentException
-     */
     public function __construct(int $step, string $previous, string $next)
     {
         $cfg = cRegistry::getConfig();

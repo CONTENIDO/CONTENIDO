@@ -24,7 +24,6 @@ session_unset();
  */
 class cSetupNotInstallable extends cSetupMask
 {
-
     public function __construct(string $reason)
     {
         parent::__construct("templates/notinstallable.tpl");

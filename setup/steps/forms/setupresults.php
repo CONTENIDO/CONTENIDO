@@ -22,12 +22,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cSetupResults extends cSetupMask
 {
-
-    /**
-     * cSetupResults constructor.
-     * @param string $step
-     */
-    public function __construct($step)
+    public function __construct(int $step)
     {
         $cfg = cRegistry::getConfig();
 

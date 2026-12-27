@@ -22,14 +22,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cSetupClientMode extends cSetupMask
 {
-
-    /**
-     * cSetupClientMode constructor.
-     * @param bool|int $step
-     * @param bool $previous
-     * @param $next
-     */
-    public function __construct($step, $previous, $next)
+    public function __construct(int $step, string $previous, string $next)
     {
         parent::__construct("templates/setup/forms/clientmode.tpl", $step);
         $this->setHeader(i18n("Example Client", "setup"));
