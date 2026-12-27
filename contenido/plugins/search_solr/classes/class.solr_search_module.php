@@ -68,15 +68,15 @@ class SolrSearchModule
      */
     public function render(): void
     {
-        $tpl = cSmartyFrontend::getInstance();
-        $tpl->assign('label', $this->label);
-        $tpl->assign('href', cUri::getInstance()->build([
+        $template = cSmartyFrontend::getInstance();
+        $template->assign('label', $this->label);
+        $template->assign('href', cUri::getInstance()->build([
             'idart' => cRegistry::getArticleId(),
             'lang' => cRegistry::getLanguageId()
         ]));
-        $tpl->assign('searchTerm', $this->searchTerm);
-        $tpl->assign('page', $this->page);
-        $tpl->assign('itemsPerPage', $this->itemsPerPage);
+        $template->assign('searchTerm', $this->searchTerm);
+        $template->assign('page', $this->page);
+        $template->assign('itemsPerPage', $this->itemsPerPage);
 
         // calculate number of pages
         $numPages = $this->response->numFound / $this->itemsPerPage;
@@ -84,15 +84,15 @@ class SolrSearchModule
             $numPages = ceil($numPages);
         }
 
-        $tpl->assign('numPages', $numPages);
-        $tpl->assign('numFound', $this->response->numFound);
-        $tpl->assign('start', $this->response->start);
+        $template->assign('numPages', $numPages);
+        $template->assign('numFound', $this->response->numFound);
+        $template->assign('start', $this->response->start);
         if ($this->response->docs === false) {
-            $tpl->assign('results', []);
+            $template->assign('results', []);
         } else {
-            $tpl->assign('results', $this->response->docs);
+            $template->assign('results', $this->response->docs);
         }
-        $tpl->display($this->templateName);
+        $template->display($this->templateName);
     }
 
 }

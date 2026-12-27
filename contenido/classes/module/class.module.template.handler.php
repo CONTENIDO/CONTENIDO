@@ -264,8 +264,8 @@ class cModuleTemplateHandler extends cModuleHandler
             // to trigger a smarty cache rebuild for a new template file,
             // you need an installed and active smarty plugin (example client)
             if (class_exists('cSmartyFrontend')) {
-                $tpl = cSmartyFrontend::getInstance();
-                $tpl->clearCache($this->getTemplatePath($this->file));
+                $template = cSmartyFrontend::getInstance();
+                $template->clearCache($this->getTemplatePath($this->file));
             }
 
             // save the contents of a file
@@ -289,9 +289,9 @@ class cModuleTemplateHandler extends cModuleHandler
         // to trigger a smarty cache rebuild for a new template file,
         // you need an installed and active smarty plugin (example client)
         if (class_exists('cSmartyFrontend')) {
-            $tpl = cSmartyFrontend::getInstance();
-            $tpl->clearCache($this->getTemplatePath($this->tmpFile));
-            $tpl->clearCache($this->getTemplatePath($this->file));
+            $template = cSmartyFrontend::getInstance();
+            $template->clearCache($this->getTemplatePath($this->tmpFile));
+            $template->clearCache($this->getTemplatePath($this->file));
         }
 
         if (!$this->renameModuleFile('template', $this->tmpFile, $this->file)) {
@@ -328,8 +328,8 @@ class cModuleTemplateHandler extends cModuleHandler
         // to trigger a smarty cache rebuild for a new template file,
         // you need an installed and active smarty plugin (example client)
         if (class_exists('cSmartyFrontend')) {
-            $tpl = cSmartyFrontend::getInstance();
-            $tpl->clearCache($this->getTemplatePath($fileName));
+            $template = cSmartyFrontend::getInstance();
+            $template->clearCache($this->getTemplatePath($fileName));
         }
 
         // set to new fileName
@@ -347,8 +347,8 @@ class cModuleTemplateHandler extends cModuleHandler
         // to trigger a smarty cache rebuild for a new template file,
         // you need an installed and active smarty plugin (example client)
         if (class_exists('cSmartyFrontend')) {
-            $tpl = cSmartyFrontend::getInstance();
-            $tpl->clearCache($this->getTemplatePath($this->tmpFile));
+            $template = cSmartyFrontend::getInstance();
+            $template->clearCache($this->getTemplatePath($this->tmpFile));
         }
 
         $success = $this->deleteFile('template', $this->tmpFile);
