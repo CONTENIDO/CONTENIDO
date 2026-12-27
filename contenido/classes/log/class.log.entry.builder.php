@@ -16,36 +16,21 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 
 class cLogEntryBuilder
 {
+    private string $message;
 
-    /**
-     * @var string
-     */
-    private $message;
+    private string $type;
 
-    /**
-     * @var string
-     */
-    private $type;
+    private array $trace = [];
 
-    /**
-     * @var array
-     */
-    private $trace;
+    private int $startLevel = 0;
 
-    /**
-     * @var int
-     */
-    private $startLevel;
+    private bool $addSapiDetails = false;
 
-    /**
-     * @var bool
-     */
-    private $addSapiDetails;
+    private bool $addStackTrace  = false;
 
-    /**
-     * @var bool
-     */
-    private $addStackTrace;
+    private bool $addFrontendDetails = false;
+
+    private ?array $errorDetails = null;
 
     /**
      * @param string $message The message to log
@@ -121,13 +106,42 @@ class cLogEntryBuilder
     }
 
     /**
+     * Setter for whether add frontend details to the log entry.
+     *
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function setAddFrontendDetails(bool $addFrontendDetails): self
+    {
+        $this->addFrontendDetails = $addFrontendDetails;
+
+        return $this;
+    }
+
+    /**
+     * Setter for error details to include in the log entry.
+     *
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function setErrorDetails(array $errorDetails): self
+    {
+        $this->errorDetails = $errorDetails;
+
+        return $this;
+    }
+
+    /**
      * Build and return the log entry.
      */
     public function build(): string
     {
         $trace = $this->getTrace();
-        $data[] = "[" . date('Y-m-d H:i:s') . "] $this->type: \"$this->message\" at "
-            . self::getCallerDetails($trace[$this->startLevel + 2] ?? []);
+        $type = $this->type;
+        $caller = self::getCallerDetails($trace[$this->startLevel + 2] ?? []);
+        if ($this->errorDetails !== null) {
+            $type = self::getErrorTypeLabel($this->errorDetails['type'] ?? 0);
+            $caller = self::getErrorLocation($this->errorDetails);
+        }
+        $data[] = '[' . date('Y-m-d H:i:s') . '] ' . $type . ': "' . $this->message . '" at ' . $caller;
 
         if ($this->addSapiDetails) {
             $data = array_merge($data, self::buildSapiDetails());
@@ -135,6 +149,10 @@ class cLogEntryBuilder
 
         if ($this->addStackTrace) {
             $data = array_merge($data, self::buildTraceDetails($trace, $this->startLevel + 2));
+        }
+
+        if ($this->addFrontendDetails) {
+            $data = array_merge($data, self::buildFrontendDetails($this->errorDetails));
         }
 
         return implode("\n", $data) . "\n";
@@ -171,8 +189,8 @@ class cLogEntryBuilder
         $data = ["\tSAPI: " . PHP_SAPI];
         if (isRunningFromWeb()) {
             $isHttps = cIsHttpsRequest();
-            $data[] = "\tURI: " . ($isHttps ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
-            $data[] = "\tMethod: " . $_SERVER['REQUEST_METHOD'];
+            $data[] = "\tRequest: " . $_SERVER['REQUEST_METHOD'] . ' '
+                . ($isHttps ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
         } else {
             $_argv = $_SERVER['argv'];
             $data[] = "\tScript: " . array_shift($_argv);
@@ -210,4 +228,119 @@ class cLogEntryBuilder
         return $msg;
     }
 
+    /**
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    private static function getErrorTypeLabel(int $type): string
+    {
+        return match ($type) {
+            E_WARNING => 'PHP warning',
+            E_USER_WARNING => 'PHP user warning',
+            default => 'PHP error',
+        };
+    }
+
+    /**
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    private static function getErrorSeverityName(int $type): string
+    {
+        return match ($type) {
+            E_WARNING => 'E_WARNING',
+            E_USER_WARNING => 'E_USER_WARNING',
+            default => 'unknown',
+        };
+    }
+
+    /**
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    private static function getErrorLocation(array $error): string
+    {
+        if (isset($error['file'], $error['line'])) {
+            return $error['file'] . ':' . $error['line'];
+        }
+
+        return 'unknown location';
+    }
+
+    /**
+     * Build detailed entries about occurred frontend errors.
+     *
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function buildFrontendDetails(?array $error = null): array
+    {
+        $error ??= error_get_last();
+
+        if (!$error || $error['type'] === E_PARSE) {
+            return [];
+        }
+
+        $message = [];
+
+        $errorType = $error['type'] ?? 0;
+        $message[] = "\tSeverity: " . self::getErrorSeverityName($errorType) . " ($errorType)";
+
+        if (isset($error['file'])
+            && str_contains($error['file'], 'front_content.php')
+            && str_contains($error['file'], 'eval()')
+        ) {
+            $message[] = "\tFrontend context:";
+            $message[] = sprintf(
+                "\t\tArticle: client=%d, language=%d, article=%d, category=%d",
+                cRegistry::getClientId(),
+                cRegistry::getLanguageId(),
+                cRegistry::getArticleId(),
+                cRegistry::getCategoryId()
+            );
+            $message[] = sprintf(
+                "\t\tModule/container: %d/%d",
+                cRegistry::getCurrentModuleId(),
+                cRegistry::getCurrentContainerId()
+            );
+
+            if (isset($error['line'])) {
+                $errorLine = $error['line'];
+                $cfgClient = cRegistry::getClientConfig();
+                $codePath = $cfgClient[cRegistry::getClientId()]['code']['path'];
+                $filename = sprintf(
+                    '%s.%s.%s.php',
+                    $codePath . cRegistry::getClientId(),
+                    cRegistry::getLanguageId(),
+                    cRegistry::getCategoryArticleId()
+                );
+
+                if (is_file($filename)) {
+                    // Code details
+                    $contents = file_get_contents($filename);
+                    $lines = explode("\n", str_replace("\r\n", "\n", $contents));
+
+                    // Define the range (e.g., 5 lines before and after)
+                    $start = max(0, $errorLine - 9);  // 0-based index, so -6 for 5 lines before
+                    $end = min(count($lines) - 1, $errorLine + 4);  // +4 for 5 lines after
+
+                    // Extract the range
+                    $errorRange = array_slice($lines, $start, $end - $start + 1);
+
+                    $lineNumber = $start;
+                    foreach ($errorRange as $pos => $line) {
+                        $errorRange[$pos] = ++$lineNumber . ': ' . $line;
+                    }
+
+                    $message[] = sprintf(
+                        "\tSource excerpt (evaluated code, lines %d-%d; cached file: %s):",
+                        $start + 1,
+                        $end + 1,
+                        $filename
+                    );
+                    foreach ($errorRange as $line) {
+                        $message[] = "\t\t" . $line;
+                    }
+                }
+            }
+        }
+
+        return $message;
+    }
 }

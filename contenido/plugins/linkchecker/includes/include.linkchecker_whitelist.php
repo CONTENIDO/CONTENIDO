@@ -64,7 +64,7 @@ while ($db->nextRecord()) {
     $tpl2->set('s', 'URL_ENCODE', base64_encode($db->f('url')));
     $tpl2->set('s', 'ENTRY', cDate::formatToDate(i18n('d.m.Y H:i:s', $pluginName), $db->f('lastview')));
 
-    $whitelist[] = $tpl2->generate($cfg['templates']['linkchecker_whitelist_urls'], 1);
+    $whitelist[] = $tpl2->fetch($cfg['templates']['linkchecker_whitelist_urls']);
 }
 cRegistry::setAppVar('pluginLinkcheckerWhitelist', $whitelist);
 
@@ -79,4 +79,4 @@ $tpl->set('s', 'TITLE', 'Whitelist');
 $tpl->set('s', 'WHITELIST', implode('', $whitelist));
 $tpl->set('s', 'WHITELIST_COUNT', $db->numRows());
 
-$tpl->generate($cfg['templates']['linkchecker_whitelist']);
+$tpl->display($cfg['templates']['linkchecker_whitelist']);

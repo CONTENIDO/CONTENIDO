@@ -53,4 +53,4 @@ if ($perm->have_perm_area_action($area, 'htmltpl_create')) {
     $tpl->set('s', 'NEWSTYLE', '<div class="top_left_action"><a class="con_func_button addfunction_disabled" href="#">' . i18n("No permission to create new files") . '</a></div>');
 }
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['html_tpl_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['html_tpl_left_top']);

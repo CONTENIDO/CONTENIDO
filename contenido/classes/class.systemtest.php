@@ -528,7 +528,7 @@ class cSystemtest
             return posix_getuid();
         }
 
-        $sFilename = md5(mt_rand()) . '.txt';
+        $sFilename = sprintf('%s.txt', cRandomizer::getBytes());
 
         if (is_writeable('.')) {
             cFileHandler::create($sFilename, 'test');
@@ -560,7 +560,7 @@ class cSystemtest
             return posix_getgid();
         }
 
-        $sFilename = md5(mt_rand()) . '.txt';
+        $sFilename = sprintf('%s.txt', cRandomizer::getBytes());
 
         if (is_writeable('.')) {
             cFileHandler::create($sFilename, 'test');

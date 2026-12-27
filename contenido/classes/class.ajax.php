@@ -158,7 +158,7 @@ class cAjaxRequest
 
                             $cfg = cRegistry::getConfig();
                             $string = '<div class="inuse_info">'
-                                . $template->generate($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_lay_mod'], true)
+                                . $template->fetch($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_lay_mod'])
                                 . '</div>';
                         } else {
                             $string = i18n('No data found!');
@@ -188,7 +188,7 @@ class cAjaxRequest
 
                         $cfg = cRegistry::getConfig();
                         $string = '<div class="inuse_info">'
-                            . $template->generate($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_lay_mod'], true)
+                            . $template->fetch($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_lay_mod'])
                             . '</div>';
                     } else {
                         $string = i18n('No data found!');
@@ -220,7 +220,7 @@ class cAjaxRequest
                         $template->set('s', 'HEAD_ID', i18n('idcat'));
                         $template->set('s', 'HEAD_LANG', i18n('idlang'));
                         $template->set('s', 'HEAD_NAME', i18n('Name'));
-                        $response = $template->generate($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_tpl'], true);
+                        $response = $template->fetch($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_tpl']);
                     }
 
                     $template->reset();
@@ -236,7 +236,7 @@ class cAjaxRequest
                         $template->set('s', 'HEAD_ID', i18n('idart'));
                         $template->set('s', 'HEAD_LANG', i18n('idlang'));
                         $template->set('s', 'HEAD_NAME', i18n('Name'));
-                        $response .= $template->generate($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_tpl'], true);
+                        $response .= $template->fetch($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_tpl']);
                     }
 
                     $string = '<div class="inuse_info" >' . $response . '</div>';

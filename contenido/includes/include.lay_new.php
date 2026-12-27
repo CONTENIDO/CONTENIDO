@@ -65,4 +65,4 @@ if (!$perm->have_perm_area_action($area, $action)) {
     }
 }
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['lay_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['lay_left_top']);

@@ -53,4 +53,4 @@ if ($perm->have_perm_area_action($area, 'js_create')) {
     $tpl->set('s', 'NEWSCRIPT', '<div class="top_left_action"><a class="con_func_button addfunction_disabled" href="#">' . i18n("No permission to create new scripts") . '</a></div>');
 }
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['js_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['js_left_top']);

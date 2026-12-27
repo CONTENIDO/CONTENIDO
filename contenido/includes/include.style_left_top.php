@@ -53,4 +53,4 @@ if ($perm->have_perm_area_action($area, 'style_create')) {
     $tpl->set('s', 'NEWSTYLE', '<div class="top_left_action"><a class="con_func_button addfunction_disabled" href="#">' . i18n("No permission to create new styles") . '</a></div>');
 }
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['style_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['style_left_top']);

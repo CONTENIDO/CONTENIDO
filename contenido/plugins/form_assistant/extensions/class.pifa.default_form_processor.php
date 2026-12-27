@@ -20,7 +20,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class DefaultFormProcessor extends PifaAbstractFormProcessor
 {
-
     /**
      * @inheritDoc
      */

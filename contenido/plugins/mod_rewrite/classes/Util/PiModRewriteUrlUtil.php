@@ -25,55 +25,35 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 class PiModRewriteUrlUtil extends PiModRewriteBase
 {
 
-    /**
-     * @var PiModRewriteUrlUtil Self-instance
-     */
-    private static $instance;
+    /** Self-instance */
+    private static ?PiModRewriteUrlUtil $instance = null;
 
-    /**
-     * @var string CONTENIDO category word separator
-     */
-    private $catWordSep = '-';
+    /** CONTENIDO category word separator */
+    private string $catWordSep = '-';
 
-    /**
-     * @var string AMR category word separator
-     */
-    private $mrCatWordSep;
+    /** AMR category word separator */
+    private string $mrCatWordSep;
 
-    /**
-     * @var string CONTENIDO category separator
-     */
-    private $catSeparator = '/';
+    /** CONTENIDO category separator */
+    private string $catSeparator = '/';
 
-    /**
-     * @var string AMR category separator
-     */
-    private $mrCatSep;
+    /** AMR category separator */
+    private string $mrCatSep;
 
-    /**
-     * @var string CONTENIDO article separator
-     */
-    private $artSeparator = '/';
+    /** CONTENIDO article separator */
+    private string $artSeparator = '/';
 
-    /**
-     * @var string AMR article separator
-     */
-    private $mrArtSep;
+    /** AMR article separator */
+    private string $mrArtSep;
 
-    /**
-     * @var string CONTENIDO article word separator
-     */
-    private $artWordSep = '-';
+    /** CONTENIDO article word separator */
+    private string $artWordSep = '-';
 
-    /**
-     * @var string AMR article word separator
-     */
-    private $mrArtWordSep;
+    /** AMR article word separator */
+    private string $mrArtWordSep;
 
-    /**
-     * @var string AMR extension used for article-names (e.g. '.html')
-     */
-    private $mrExt;
+    /** AMR extension used for article-names (e.g. '.html') */
+    private string $mrExt;
 
     /**
      * Constructor, sets some AMR configuration related properties
@@ -100,8 +80,8 @@ class PiModRewriteUrlUtil extends PiModRewriteBase
      */
     public static function getInstance(): self
     {
-        if (self::$instance == NULL) {
-            self::$instance = new PiModRewriteUrlUtil();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
         return self::$instance;
     }

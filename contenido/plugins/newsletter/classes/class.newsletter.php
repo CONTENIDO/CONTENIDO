@@ -27,16 +27,16 @@ class NewsletterCollection extends ItemCollection
     use cItemCollectionIdsByClientIdAndLanguageIdTrait;
 
     /**
-     * @var string Client id foreign key field name
+     * Client id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkClientIdName = 'idclient';
+    private string $fkClientIdName = 'idclient';
 
     /**
-     * @var string Language id foreign key field name
+     * Language id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkLanguageIdName = 'idlang';
+    private string $fkLanguageIdName = 'idlang';
 
     /**
      * Constructor Function
@@ -54,7 +54,7 @@ class NewsletterCollection extends ItemCollection
      *
      * @param $name string specifies the newsletter name
      * @return Newsletter
-     * @throws cDbException|cException|cInvalidArgumentException
+     * @throws cDbException|cException|cInvalidArgumentException|\Random\RandomException
      */
     public function create($name)
     {
@@ -70,7 +70,7 @@ class NewsletterCollection extends ItemCollection
         $this->query();
 
         if ($this->next()) {
-            return $this->create($name . "_" . cString::getPartOfString(md5(rand()), 0, 10));
+            return $this->create($name . '_' . cRandomizer::getBytes(10));
         }
 
         $oItem = $this->createNewItem();
@@ -90,7 +90,7 @@ class NewsletterCollection extends ItemCollection
      *
      * @param int $itemId specifies the newsletter id
      * @return Newsletter
-     * @throws cDbException|cException|cInvalidArgumentException
+     * @throws cDbException|cException|cInvalidArgumentException|\Random\RandomException
      */
     public function duplicate($itemId): Newsletter
     {
@@ -103,7 +103,7 @@ class NewsletterCollection extends ItemCollection
         $oBaseItem->loadByPrimaryKey($itemId);
 
         $oItem = $this->createNewItem();
-        $newName = $oBaseItem->get('name') . '_' . cString::getPartOfString(md5(rand()), 0, 10);
+        $newName = $oBaseItem->get('name') . '_' . cRandomizer::getBytes(10);
         $oItem->set('name', $newName);
 
         $articleId = 0;
@@ -171,10 +171,8 @@ class NewsletterCollection extends ItemCollection
  */
 class Newsletter extends Item
 {
-    /**
-     * @var string Error storage
-     */
-    public $_sError;
+    /** Error storage */
+    public string $_sError = '';
 
     /**
      * Constructor Function
@@ -185,7 +183,6 @@ class Newsletter extends Item
     public function __construct($id = false)
     {
         parent::__construct(cDb::getTableName('news'), 'idnews');
-        $this->_sError = '';
         if ($id !== false) {
             $this->loadByPrimaryKey($id);
         }
@@ -447,9 +444,12 @@ class Newsletter extends Item
                 $sValue = $aParameters[1];
             }
 
-            if ($sParameter == 'set-cookie') {
+            if ($sParameter === 'set-cookie') {
+                if (!isset($aHeader['cookies'])) {
+                    $aHeader['cookies'] = [];
+                }
                 $aHeader['cookies'][] = $sValue;
-            } elseif ($sParameter == 'content-type') {
+            } elseif ($sParameter === 'content-type') {
                 if (($iPos = cString::findFirstPos($sValue, ';')) !== false) {
                     $aHeader[$sParameter] = cString::getPartOfString($sValue, 0, $iPos);
                 } else {
@@ -473,8 +473,8 @@ class Newsletter extends Item
 
             do {
                 $sBody = ltrim($sBody);
-                $iPos = cString::findFirstPos($sBody, $sEOL);
-                $nextChunkLength = cString::getPartOfString($sBody, 0, (int)$iPos);
+                $iPos = (int) cString::findFirstPos($sBody, $sEOL);
+                $nextChunkLength = cString::getPartOfString($sBody, 0, $iPos);
 
                 // workaround begin
                 preg_match('/^[0-9A-F]$/', $nextChunkLength, $isHex);
@@ -484,15 +484,15 @@ class Newsletter extends Item
                 }
                 // workarround end
 
-                $iDataLen = hexdec($nextChunkLength);
+                $iDataLen = (int) hexdec($nextChunkLength);
 
                 if (isset($aHeader['content-encoding'])) {
-                    $sBuffer .= gzinflate(cString::getPartOfString($sBody, ((int)$iPos + (int)$iEOLLen + 10), (int)$iDataLen));
+                    $sBuffer .= gzinflate(cString::getPartOfString($sBody, ($iPos + $iEOLLen + 10), $iDataLen));
                 } else {
-                    $sBuffer .= cString::getPartOfString($sBody, ((int)$iPos + (int)$iEOLLen), (int)$iDataLen);
+                    $sBuffer .= cString::getPartOfString($sBody, ($iPos + $iEOLLen), $iDataLen);
                 }
 
-                $sBody = cString::getPartOfString($sBody, ((int)$iPos + (int)$iDataLen + (int)$iEOLLen));
+                $sBody = cString::getPartOfString($sBody, ($iPos + $iDataLen + $iEOLLen));
 
                 $sRemaining = trim($sBody);
             } while ($sRemaining != '');
@@ -864,6 +864,7 @@ class Newsletter extends Item
         $sSubject = $this->get('subject');
         $sMessageText = $this->get('message');
 
+        $sMessageHTML = '';
         $isHTML = false;
         if ($this->get('type') == "html") {
             $sMessageHTML = $this->getHTMLMessage();
@@ -900,10 +901,12 @@ class Newsletter extends Item
             $this->_replaceTag($sMessageHTML, true, "time", cDate::formatToDate($sFormatTime));
         }
 
+        $aPlugins = [];
+        $bPluginEnabled = false;
+
         // Enabling plugin interface
         if (getSystemProperty('newsletter', 'newsletter-recipients-plugin') == 'true') {
             $bPluginEnabled = true;
-            $aPlugins = [];
 
             if (cHasPlugins('recipients')) {
                 cIncludePlugins('recipients');
@@ -916,7 +919,6 @@ class Newsletter extends Item
             }
         } else {
             setSystemProperty('newsletter', 'newsletter-recipients-plugin', 'false');
-            $bPluginEnabled = false;
         }
 
         $aRecipients = [];

@@ -161,4 +161,4 @@ $tpl->set('d', 'CATFIELD', $sCheckboxes);
 $tpl->next();
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['grouprights_create']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['grouprights_create']);

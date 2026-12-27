@@ -113,14 +113,12 @@ class cGuiList
                     $tpl2->set('s', 'CONTENT', $value);
                     $tpl2->set('s', 'CLASS', $this->columnClasses[$key] ?? '');
                     if ($colcount == 1) {
-                        $content .= $tpl2->generate(
+                        $content .= $tpl2->fetch(
                             $templatesPath . $cfg['templates']['generic_list_head'],
-                            true
                         );
                     } else {
-                        $content .= $tpl2->generate(
+                        $content .= $tpl2->fetch(
                             $templatesPath . $cfg['templates']['generic_list_row'],
-                            true
                         );
                     }
                 }
@@ -130,14 +128,13 @@ class cGuiList
             }
         }
 
-        $rendered = $tpl->generate($templatesPath . $cfg['templates']['generic_list'], true);
+        $rendered = $tpl->fetch($templatesPath . $cfg['templates']['generic_list']);
 
         if ($print) {
             echo $rendered;
             return null;
-        } else {
-            return $rendered;
         }
-    }
 
+        return $rendered;
+    }
 }

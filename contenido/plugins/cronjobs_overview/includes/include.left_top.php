@@ -13,12 +13,13 @@
  */
 
 /**
- * @var cPermission $perm
- * @var string $area
- * @var array $cfg
  * @var cGuiNotification $notification
- * @var cSession $sess
  */
+
+$perm = cRegistry::getPerm();
+$sess = cRegistry::getSession();
+$area = cRegistry::getArea();
+$cfg = cRegistry::getConfig();
 
 //Has the user permission for crontab_edit
 if (!$perm->have_perm_area_action($area, 'crontab_edit')) {
@@ -31,4 +32,4 @@ $file = $file ?? '';
 $tpl = new cTemplate();
 $tpl->set('s', 'LABLE_CRONJOB_EDIT', i18n('Edit cronjob', 'cronjobs_overview'));
 $tpl->set('s', 'ROW', 'javascript:Con.multiLink(\'right_bottom\', \'' . $sess->url("main.php?area=cronjob&frame=4&action=crontab_edit&file=$file") . '\', \'left_bottom\',\'' . $sess->url("main.php?area=cronjob&frame=2") . '\');');
-$tpl->generate(cRegistry::getBackendPath() . $cfg['path']['plugins'] . "cronjobs_overview/templates/left_top.html");
+$tpl->display(cRegistry::getBackendPath() . $cfg['path']['plugins'] . "cronjobs_overview/templates/left_top.html");

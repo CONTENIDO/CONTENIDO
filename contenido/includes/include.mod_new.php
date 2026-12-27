@@ -139,7 +139,9 @@ $tplModFilter->set('s', 'SORT_ORDER', $oSelectSortOrder->render());
 $tplModFilter->set('s', 'TYPE_FILTER', $oSelectTypeFilter->render());
 $tplModFilter->set('s', 'SEARCH_FOR', $oTextboxFilter->render());
 $tplModFilter->set('s', 'SEARCH_IN', $oSelectSearchIn->render());
-$oListOptionRow->setContentData($tplModFilter->generate($cfg['path']['templates'] . $cfg['templates']['mod_left_top_filter'], true));
+$oListOptionRow->setContentData(
+    $tplModFilter->fetch($cfg['path']['templates'] . $cfg['templates']['mod_left_top_filter'])
+);
 
 // Pager
 $cApiModuleCollection = new cApiModuleCollection();
@@ -159,7 +161,7 @@ $oPagerLink->setCustom('sortorder', $sortorder);
 $oPagerLink->setCustom('frame', 2);
 $oPagerLink->setCustom('area', $area);
 $oPagerLink->enableAutomaticParameterAppend();
-$oPagerLink->setCustom('contenido', $sess->id);
+$oPagerLink->setCustom('contenido', $sess->getId());
 $oPager = new cGuiObjectPager("02420d6b-a77e-4a97-9395-7f6be480f497", $iItemCount, $elemPerPage, $page, $oPagerLink, "page", $pagerl);
 
 $strActions = $strAddLink . $strSyncLink . '<table class="generic" border="0" cellspacing="0" cellpadding="0" width="100%">' . $oListOptionRow->render() . $oPager->render() . '</table>';
@@ -169,4 +171,4 @@ $tpl->set('s', 'ACTION', $strActions);
 $tpl->set('s', 'LISTOPLINK', $listOpLink);
 
 // generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['mod_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['mod_left_top']);

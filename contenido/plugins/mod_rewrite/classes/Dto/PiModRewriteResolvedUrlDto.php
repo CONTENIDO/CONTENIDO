@@ -26,45 +26,21 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PiModRewriteResolvedUrlDto
 {
-    /**
-     * @var int|null
-     */
-    private $error;
+    private ?int $error;
 
-    /**
-     * @var int|null
-     */
-    private $clientId;
+    private ?int $clientId;
 
-    /**
-     * @var int|null
-     */
-    private $changeClientId;
+    private ?int $changeClientId;
 
-    /**
-     * @var int|null
-     */
-    private $languageId;
+    private ?int $languageId;
 
-    /**
-     * @var int|null
-     */
-    private $changeLanguageId;
+    private ?int $changeLanguageId;
 
-    /**
-     * @var int|null
-     */
-    private $articleId;
+    private ?int $articleId;
 
-    /**
-     * @var int|null
-     */
-    private $categoryId;
+    private ?int $categoryId;
 
-    /**
-     * @var string|null
-     */
-    private $path;
+    private ?string $path;
 
     public function __construct(
         ?int $error = null,

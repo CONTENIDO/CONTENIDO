@@ -783,9 +783,9 @@ $markSubItem = markSubMenuItem(4, true);
 
 // Replace vars in Script
 // Set urls to file browsers
-$page->set('s', 'IMAGE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=imagebrowser');
-$page->set('s', 'FILE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=filebrowser');
-$page->set('s', 'MEDIA', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=imagebrowser');
+$page->set('s', 'IMAGE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=imagebrowser');
+$page->set('s', 'FILE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=filebrowser');
+$page->set('s', 'MEDIA', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=imagebrowser');
 $page->set('s', 'FRONTEND', cRegistry::getFrontendUrl());
 
 // Add tiny options

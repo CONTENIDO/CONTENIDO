@@ -148,11 +148,11 @@ if ($art->getField('created')) {
     $col = new cApiInUseCollection();
 
     // Remove all own marks
-    $col->removeSessionMarks($sess->id);
+    $col->removeSessionMarks($sess->getId());
     $obj = $col->checkMark('article', $art->getField('idartlang'));
 
     if ($obj === false || $obj->get('userid') == $auth->getUserId()) {
-        $col->markInUse('article', $art->getField('idartlang'), $sess->id, $auth->getUserId());
+        $col->markInUse('article', $art->getField('idartlang'), $sess->getId(), $auth->getUserId());
         $disabled = '';
     } else {
         $vuser = new cApiUser($obj->get('userid'));
@@ -194,11 +194,11 @@ if ($art->getField('created')) {
 }
 
 // Assign head values to page
-$lang_short = cString::getPartOfString(cString::toLowerCase($belang), 0, 2);
+$languageCode = cRegistry::getBackendLanguageCode();
 $langscripts = '';
-if ($lang_short != 'en') {
-    $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $lang_short . '.js')) . "\n"
-        . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $lang_short . '.js'));
+if ($languageCode !== 'en') {
+    $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $languageCode . '.js')) . "\n"
+        . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $languageCode . '.js'));
 }
 $tpl->set('s', 'CAL_LANG', $langscripts);
 $tpl->set('s', 'DISPLAY_MENU', 1);
@@ -669,7 +669,7 @@ if (cPermission::checkSysadminPermission($auth->getPerms())) {
     } else {
         $tpl->set('s', 'ADDMETABTN', '<img src="images/but_art_new.gif" id="addMeta" title="' . i18n("New meta tag") . '">');
     }
-    $tpl->set('s', 'ADDNEWMETA', $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['con_meta_addnew'], true));
+    $tpl->set('s', 'ADDNEWMETA', $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['con_meta_addnew']));
 } else {
     $tpl->set('s', 'ADDMETABTN', '&nbsp;');
     $tpl->set('s', 'ADDNEWMETA', '&nbsp;');
@@ -695,7 +695,7 @@ foreach ($metaPreview as $metaRow) {
 }
 
 // render meta-tags preview
-$tpl->set('s', 'META_TAGS', $tpl2->generate($cfg['path']['templates'] . 'template.con_meta_edit_form_preview.html', true));
+$tpl->set('s', 'META_TAGS', $tpl2->fetch($cfg['path']['templates'] . 'template.con_meta_edit_form_preview.html'));
 
 // Assign bottom js values
 if (0 != $idart && 0 != $idcat) {
@@ -715,4 +715,4 @@ $tpl->set('s', 'DATAPUSH', $script);
 $tpl->set('s', 'PATH_TO_CALENDER_PIC', cRegistry::getBackendUrl() . $cfg['path']['images'] . 'calendar.gif');
 
 // Generate the template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['con_meta_edit_form']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['con_meta_edit_form']);

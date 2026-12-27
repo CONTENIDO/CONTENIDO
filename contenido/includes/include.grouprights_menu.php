@@ -166,4 +166,4 @@ $deleteMsg = i18n("Do you really want to delete the following group:<br><br>%s<b
 $tpl->set('s', 'DELETE_MESSAGE', $deleteMsg);
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['grouprights_menu']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['grouprights_menu']);

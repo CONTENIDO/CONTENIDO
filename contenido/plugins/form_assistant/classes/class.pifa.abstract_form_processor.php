@@ -27,17 +27,12 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 abstract class PifaAbstractFormProcessor
 {
-
-    /**
-     * @var ?PifaAbstractFormModule
-     */
-    private $_module = NULL;
+    private ?PifaAbstractFormModule $module;
 
     /**
      * @todo Should be private instead of protected as it can be accessed via getForm()
-     * @var ?PifaForm
      */
-    protected $_form = NULL;
+    protected ?PifaForm $_form = null;
 
     /**
      * Create an instance.
@@ -53,18 +48,18 @@ abstract class PifaAbstractFormProcessor
      * @throws PifaException If id of form could not be determined from module or param
      * @throws cDbException|cException
      */
-    public function __construct(?PifaAbstractFormModule $module = NULL, ?int $idform = NULL)
+    public function __construct(?PifaAbstractFormModule $module = null, ?int $idform = null)
     {
-        $this->_module = $module;
+        $this->module = $module;
 
         // for backward compatibility
-        if (NULL !== $this->_module) {
-            $idform = $this->_module->getSetting('pifaform_idform');
+        if ($this->module) {
+            $idform = $this->module->getSetting('pifaform_idform');
         }
 
         // assure $idform to be an integer
         $idform = cSecurity::toInteger($idform);
-        if (0 === $idform) {
+        if ($idform === 0) {
             $msg = Pifa::i18n('MISSING_IDFORM');
             throw new PifaException($msg);
         }
@@ -77,31 +72,22 @@ abstract class PifaAbstractFormProcessor
         }
     }
 
-    /**
-     * @return ?PifaAbstractFormModule
-     */
-    public function getModule()
+    public function getModule(): ?PifaAbstractFormModule
     {
-        return $this->_module;
+        return $this->module;
     }
 
-    /**
-     * @param PifaAbstractFormModule $_module
-     */
-    public function setModule($_module)
+    public function setModule(PifaAbstractFormModule $module = null): void
     {
-        $this->_module = $_module;
+        $this->module = $module;
     }
 
-    /**
-     * @return PifaForm
-     */
-    public function getForm()
+    public function getForm(): ?PifaForm
     {
         return $this->_form;
     }
 
-    public function setForm(PifaForm $form)
+    public function setForm(?PifaForm $form = null): void
     {
         $this->_form = $form;
     }
@@ -143,23 +129,25 @@ abstract class PifaAbstractFormProcessor
      * @throws PifaValidationException if data is invalid
      * @throws PifaDatabaseException|cDbException if data could not be stored
      */
-    public function process()
+    public function process(): void
     {
+        $form = $this->getForm();
+
         // assert there is a form to process
-        if (NULL === $this->_form) {
+        if (!$form) {
             $msg = Pifa::i18n('MISSING_IDFORM');
             throw new PifaException($msg);
         }
 
         // perform steps as described in documentation
 
-        $this->_form->fromForm();
+        $form->fromForm();
         $this->_processReadData();
 
-        $this->_form->validate();
+        $form->validate();
         $this->_processValidatedData();
 
-        $this->_form->storeData();
+        $form->storeData();
         $this->_processStoredData();
     }
 }

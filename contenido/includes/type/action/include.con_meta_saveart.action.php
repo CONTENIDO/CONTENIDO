@@ -134,7 +134,12 @@ if ($perm->have_perm_area_action($area, 'con_meta_edit') || $perm->have_perm_are
         $validMeta = false;
     }
 
-    cApiCecHook::execute('Contenido.Action.con_meta_saveart.AfterCall', $idart, $newData, $oldData);
+    cApiCecHook::execute(
+        'Contenido.Action.con_meta_saveart.AfterCall',
+        cSecurity::toInteger($idart),
+        $newData,
+        $oldData
+    );
 
     if ($validMeta) {
         $notification->displayNotification('ok', i18n('Changes saved'));

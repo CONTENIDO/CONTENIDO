@@ -362,7 +362,7 @@ class cPermission
             $area = $areaColl->getAreaId($area);
             $action = $this->getIdForAction($action);
 
-            if ($action == 0) {
+            if ($action === 0) {
                 $area = $areaColl->getParentAreaId($area);
             }
 

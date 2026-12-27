@@ -161,7 +161,7 @@ class cGuiTableForm
 
     /**
      * @param string $name
-     * @param string $value
+     * @param string|int $value
      */
     public function setVar($name, $value)
     {
@@ -311,7 +311,7 @@ class cGuiTableForm
      * @param string $id
      * @param string $image
      * @param string $description [optional]
-     * @param bool $accesskey [optional]
+     * @param string|bool $accesskey [optional]
      * @param bool $action [optional]
      * @param bool $disabled [optional]
      */
@@ -401,7 +401,7 @@ class cGuiTableForm
         $tpl->set('s', 'METHOD', $this->formmethod);
         $tpl->set('s', 'ACTION', $this->formaction);
 
-        $this->formvars[$sess->name] = $sess->id;
+        $this->formvars[$sess->name] = $sess->getId();
 
         $tpl->set('s', 'HIDDEN_VALUES', $this->renderHiddenValues());
 
@@ -437,8 +437,8 @@ class cGuiTableForm
 
         $tpl->set('s', 'ROWNAME', $this->id);
 
-        $rendered = $tpl->generate(
-            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['generic_table_form'], true
+        $rendered = $tpl->fetch(
+            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['generic_table_form']
         );
 
         if ($return) {

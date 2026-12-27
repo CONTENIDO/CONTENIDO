@@ -23,31 +23,30 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PimPluginArchiveExtractor
 {
+    /**
+     * The extractor instance.
+     */
+    protected ZipArchive $extractor;
 
     /**
-     * @var int The extractor initializer.
+     * The temp dir
      */
-    protected $extractor = 0;
+    protected string $tempDir = '';
 
     /**
-     * @var string The temp dir
+     * The archive file
      */
-    protected $tempDir = '';
+    protected string $source = '';
 
     /**
-     * @var string The archive file
+     * The destination path
      */
-    protected $source = '';
+    protected string $destination = '';
 
     /**
-     * @var string The destination path
+     * The absolute path
      */
-    protected $destination = '';
-
-    /**
-     * @var string The absolute path
-     */
-    protected $absolutePath = '';
+    protected string $absolutePath = '';
 
     /**
      * Constructor of ArchiveExtractor, load the file list
@@ -88,7 +87,7 @@ class PimPluginArchiveExtractor
         }
     }
 
-    public function closeArchive()
+    public function closeArchive(): void
     {
         $this->extractor->close();
     }
@@ -100,7 +99,7 @@ class PimPluginArchiveExtractor
      * @throws cException if the destination path cannot set (directory is not writable)
      * @throws cException if the defined destination already exists
      */
-    public function setDestinationPath(string $destination)
+    public function setDestinationPath(string $destination): void
     {
         if (!cDirHandler::exists($destination)) {
             $makeDirectory = mkdir($destination, cDirHandler::getDefaultPermissions());
@@ -118,7 +117,7 @@ class PimPluginArchiveExtractor
      *
      * @throws cException if the extraction failed
      */
-    public function extractArchive()
+    public function extractArchive(): void
     {
         if ($this->destination != '') {
             $this->extractor->extractTo($this->destination);
@@ -150,7 +149,7 @@ class PimPluginArchiveExtractor
      *
      * @throws cInvalidArgumentException
      */
-    public function destroyTempFiles()
+    public function destroyTempFiles(): void
     {
         // remove plugin.xml if exists
         if (cFileHandler::exists($this->tempDir . PimPluginHelper::PLUGIN_CONFIG_FILENAME)) {
@@ -176,7 +175,7 @@ class PimPluginArchiveExtractor
      *
      * @throws cException
      */
-    private function validateArchive($filename)
+    private function validateArchive(string $filename): void
     {
         $filenameWithoutExt = pathinfo($filename, PATHINFO_FILENAME);
 
@@ -201,34 +200,23 @@ class PimPluginArchiveExtractor
     /**
      * Returns the error message for a ZipArchive::open() result.
      *
-     * @param int|bool $result The result from a ZipArchive::open() call
+     * @param bool|int $result The result from a ZipArchive::open() call
      * @return string The error message or empty string.
      */
-    private function openErrorToMessage($result): string
+    private function openErrorToMessage(bool|int $result): string
     {
         // We may not need all the error codes, they are here for the sake of completeness.
-        switch ($result) {
-            case ZipArchive::ER_EXISTS:
-                return 'File already exists.';
-            case ZipArchive::ER_INCONS:
-                return 'Zip archive inconsistent.';
-            case ZipArchive::ER_INVAL:
-                return 'Invalid argument.';
-            case ZipArchive::ER_MEMORY:
-                return 'Malloc failure.';
-            case ZipArchive::ER_NOENT:
-                return 'No such file.';
-            case ZipArchive::ER_NOZIP:
-                return 'Not a zip archive.';
-            case ZipArchive::ER_OPEN:
-                return 'Can\'t open file.';
-            case ZipArchive::ER_READ:
-                return 'Read error.';
-            case ZipArchive::ER_SEEK:
-                return 'Seek error.';
-            default:
-                return '';
-        }
+        return match ($result) {
+            ZipArchive::ER_EXISTS => 'File already exists.',
+            ZipArchive::ER_INCONS => 'Zip archive inconsistent.',
+            ZipArchive::ER_INVAL => 'Invalid argument.',
+            ZipArchive::ER_MEMORY => 'Malloc failure.',
+            ZipArchive::ER_NOENT => 'No such file.',
+            ZipArchive::ER_NOZIP => 'Not a zip archive.',
+            ZipArchive::ER_OPEN => 'Can\'t open file.',
+            ZipArchive::ER_READ => 'Read error.',
+            ZipArchive::ER_SEEK => 'Seek error.',
+            default => '',
+        };
     }
-
 }

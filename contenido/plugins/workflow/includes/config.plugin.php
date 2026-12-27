@@ -61,6 +61,7 @@ cAutoload::addClassmapConfig([
     'WorkflowAllocation' => $pluginClassesPath . '/class.workflowallocation.php',
     'WorkflowArtAllocations' => $pluginClassesPath . '/class.workflowartallocation.php',
     'WorkflowArtAllocation' => $pluginClassesPath . '/class.workflowartallocation.php',
+    'WorkflowHelper' => $pluginClassesPath . '/class.workflow.helper.php',
     'WorkflowItems' => $pluginClassesPath . '/class.workflowitems.php',
     'WorkflowItem' => $pluginClassesPath . '/class.workflowitems.php',
     'WorkflowTasks' => $pluginClassesPath . '/class.workflowtasks.php',

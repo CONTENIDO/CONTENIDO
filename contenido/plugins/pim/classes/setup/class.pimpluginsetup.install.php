@@ -27,52 +27,48 @@ class PimPluginSetupInstall extends PimPluginSetup
     // Initializing variables
     // Plugin specific data
     // Foldername of the installed plugin
-    private $pluginFoldername = '';
+    private string $pluginFoldername = '';
 
     // All area entries from the database in an array
-    private $pluginInstalledAreas = [];
+    private array $pluginInstalledAreas = [];
+
+    protected cApiAreaCollection $apiAreaCollection;
+
+    protected cApiActionCollection $apiActionCollection;
+
+    protected cApiFileCollection $apiFileCollection;
+
+    protected cApiFrameFileCollection $apiFrameFileCollection;
+
+    protected cApiNavMainCollection $apiNavMainCollection;
+
+    protected cApiNavSubCollection $apiNavSubCollection;
+
+    protected cApiTypeCollection $apiTypeCollection;
 
     /**
-     * @var cApiAreaCollection
+     * Construct function
      */
-    protected $apiAreaCollection;
+    public function __construct()
+    {
+        parent::__construct();
 
-    /**
-     * @var cApiActionCollection
-     */
-    protected $apiActionCollection;
-
-    /**
-     * @var cApiFileCollection
-     */
-    protected $apiFileCollection;
-
-    /**
-     * @var cApiFrameFileCollection
-     */
-    protected $apiFrameFileCollection;
-
-    /**
-     * @var cApiNavMainCollection
-     */
-    protected $apiNavMainCollection;
-
-    /**
-     * @var cApiNavSubCollection
-     */
-    protected $apiNavSubCollection;
-
-    /**
-     * @var cApiTypeCollection
-     */
-    protected $apiTypeCollection;
+        // cApiClasses
+        $this->setApiAreaCollection(new cApiAreaCollection());
+        $this->setApiActionCollection(new cApiActionCollection());
+        $this->setApiFileCollection(new cApiFileCollection());
+        $this->setApiFrameFileCollection(new cApiFrameFileCollection());
+        $this->setApiNavMainCollection(new cApiNavMainCollection());
+        $this->setApiNavSubCollection(new cApiNavSubCollection());
+        $this->setApiTypeCollection(new cApiTypeCollection());
+    }
 
     // GET and SET methods for the installation routine
 
     /**
      * Set variable for plugin foldername
      */
-    private function setPluginFoldername(string $foldername)
+    private function setPluginFoldername(string $foldername): void
     {
         $this->pluginFoldername = cSecurity::escapeString($foldername);
     }
@@ -80,7 +76,7 @@ class PimPluginSetupInstall extends PimPluginSetup
     /**
      * Initializing and set variable for cApiAreaCollection
      */
-    private function setApiAreaCollection(cApiAreaCollection $apiAreaCollection)
+    private function setApiAreaCollection(cApiAreaCollection $apiAreaCollection): void
     {
         $this->apiAreaCollection = $apiAreaCollection;
     }
@@ -88,7 +84,7 @@ class PimPluginSetupInstall extends PimPluginSetup
     /**
      * Initializing and set variable for cApiActionCollection
      */
-    private function setApiActionCollection(cApiActionCollection $apiActionCollection)
+    private function setApiActionCollection(cApiActionCollection $apiActionCollection): void
     {
         $this->apiActionCollection = $apiActionCollection;
     }
@@ -96,7 +92,7 @@ class PimPluginSetupInstall extends PimPluginSetup
     /**
      * Initializing and set variable for cApiAFileCollection
      */
-    private function setApiFileCollection(cApiFileCollection $apiFileCollection)
+    private function setApiFileCollection(cApiFileCollection $apiFileCollection): void
     {
         $this->apiFileCollection = $apiFileCollection;
     }
@@ -104,7 +100,7 @@ class PimPluginSetupInstall extends PimPluginSetup
     /**
      * Initializing and set variable for cApiFrameFileCollection
      */
-    private function setApiFrameFileCollection(cApiFrameFileCollection $apiFrameFileCollection)
+    private function setApiFrameFileCollection(cApiFrameFileCollection $apiFrameFileCollection): void
     {
         $this->apiFrameFileCollection = $apiFrameFileCollection;
     }
@@ -112,7 +108,7 @@ class PimPluginSetupInstall extends PimPluginSetup
     /**
      * Initializing and set variable for cApiNavMainFileCollection
      */
-    private function setApiNavMainCollection(cApiNavMainCollection $apiNavMainCollection)
+    private function setApiNavMainCollection(cApiNavMainCollection $apiNavMainCollection): void
     {
         $this->apiNavMainCollection = $apiNavMainCollection;
     }
@@ -120,7 +116,7 @@ class PimPluginSetupInstall extends PimPluginSetup
     /**
      * Initializing and set variable for cApiNavSubCollection
      */
-    private function setApiNavSubCollection(cApiNavSubCollection $apiNavSubCollection)
+    private function setApiNavSubCollection(cApiNavSubCollection $apiNavSubCollection): void
     {
         $this->apiNavSubCollection = $apiNavSubCollection;
     }
@@ -128,7 +124,7 @@ class PimPluginSetupInstall extends PimPluginSetup
     /**
      * Initializing and set variable for cApiTypeCollection
      */
-    private function setApiTypeCollection(cApiTypeCollection $apiTypeCollection)
+    private function setApiTypeCollection(cApiTypeCollection $apiTypeCollection): void
     {
         $this->apiTypeCollection = $apiTypeCollection;
     }
@@ -152,10 +148,9 @@ class PimPluginSetupInstall extends PimPluginSetup
     /**
      * Get id of nav_main entry by its name.
      *
-     * @return bool|int
      * @throws cDbException|cException
      */
-    protected function getNavMainId(string $navMainName = '')
+    protected function getNavMainId(string $navMainName = ''): bool|int
     {
         if (!$navMainName) {
             return false;
@@ -174,28 +169,11 @@ class PimPluginSetupInstall extends PimPluginSetup
     // Begin of installation routine
 
     /**
-     * Construct function
-     */
-    public function __construct()
-    {
-        parent::__construct();
-
-        // cApiClasses
-        $this->setApiAreaCollection(new cApiAreaCollection());
-        $this->setApiActionCollection(new cApiActionCollection());
-        $this->setApiFileCollection(new cApiFileCollection());
-        $this->setApiFrameFileCollection(new cApiFrameFileCollection());
-        $this->setApiNavMainCollection(new cApiNavMainCollection());
-        $this->setApiNavSubCollection(new cApiNavSubCollection());
-        $this->setApiTypeCollection(new cApiTypeCollection());
-    }
-
-    /**
      * Installation method
      *
      * @throws cException
      */
-    public function install()
+    public function install(): void
     {
         // Does this plugin already exist?
         $this->installCheckUuid();
@@ -255,7 +233,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cException
      */
-    private function installCheckUuid()
+    private function installCheckUuid(): void
     {
         $this->pimPluginCollection->setWhere('uuid', parent::$xmlGeneral->uuid);
         $this->pimPluginCollection->query();
@@ -269,7 +247,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cException
      */
-    private function installCheckRequirements()
+    private function installCheckRequirements(): void
     {
         // Check min CONTENIDO version
         $minVersion = parent::$xmlRequirements->attributes()->minversion;
@@ -344,7 +322,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cException|cInvalidArgumentException
      */
-    private function installCheckDependencies()
+    private function installCheckDependencies(): void
     {
         $dependenciesCount = count(parent::$xmlDependencies);
 
@@ -410,7 +388,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    private function installAddPlugin()
+    private function installAddPlugin(): void
     {
         // Add entry at *_plugins
         $pimPlugin = $this->pimPluginCollection->create(
@@ -438,9 +416,9 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cDbException|cException
      */
-    private function installFillAreas()
+    private function installFillAreas(): void
     {
-        $this->apiAreaCollection->select(NULL, NULL, 'name');
+        $this->apiAreaCollection->select(null, null, 'name');
         while ($areas = $this->apiAreaCollection->next()) {
             $this->pluginInstalledAreas[] = $areas->get('name');
         }
@@ -451,7 +429,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    private function installAddAreas()
+    private function installAddAreas(): void
     {
         $elements = parent::$xmlArea->area;
         if (empty($elements)) {
@@ -490,7 +468,13 @@ class PimPluginSetupInstall extends PimPluginSetup
             }
 
             // Create a new entry
-            $item = $this->apiAreaCollection->create($area, $attributes['parent'], $attributes['relevant'], 1, $attributes['menuless']);
+            $item = $this->apiAreaCollection->create(
+                $area,
+                $attributes['parent'],
+                $attributes['relevant'],
+                1,
+                $attributes['menuless']
+            );
 
             // Set a relation
             $this->pimPluginRelationsCollection->create($item->get('idarea'), $pluginId, 'area');
@@ -505,7 +489,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    private function installAddActions()
+    private function installAddActions(): void
     {
         $elements = parent::$xmlActions->action;
         if (empty($elements)) {
@@ -540,11 +524,21 @@ class PimPluginSetupInstall extends PimPluginSetup
 
             // Check for valid area
             if (!in_array($attributes['area'], $this->getInstalledAreas())) {
-                parent::error(sprintf(i18n('Defined area <strong>%s</strong> are not found on your CONTENIDO installation. Please contact your plugin author.', 'pim'), $attributes['area']));
+                parent::error(sprintf(
+                    i18n('Defined area <strong>%s</strong> are not found on your CONTENIDO installation. Please contact your plugin author.', 'pim'),
+                    $attributes['area']
+                ));
             }
 
             // Create a new entry
-            $item = $this->apiActionCollection->create($attributes['area'], $action, '', '', '', $attributes['relevant']);
+            $item = $this->apiActionCollection->create(
+                $attributes['area'],
+                $action,
+                '',
+                '',
+                '',
+                $attributes['relevant']
+            );
 
             // Set a relation
             $this->pimPluginRelationsCollection->create($item->get('idaction'), $pluginId, 'action');
@@ -556,7 +550,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    private function installAddFrames()
+    private function installAddFrames(): void
     {
         $elements = parent::$xmlFrames->frame;
         if (empty($elements)) {
@@ -598,7 +592,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    private function installAddNavMain()
+    private function installAddNavMain(): void
     {
         $elements = parent::$xmlNavMain->nav;
         if (empty($elements)) {
@@ -662,7 +656,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    private function installAddNavSub()
+    private function installAddNavSub(): void
     {
         $elements = parent::$xmlNavSub->nav;
         if (empty($elements)) {
@@ -743,7 +737,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    private function installAddContentTypes()
+    private function installAddContentTypes(): void
     {
         $elements = parent::$xmlContentType->type;
         if (empty($elements)) {
@@ -799,7 +793,7 @@ class PimPluginSetupInstall extends PimPluginSetup
      *
      * @throws cInvalidArgumentException
      */
-    private function installAddDir()
+    private function installAddDir(): void
     {
         // Build the new plugin dir
         $tempPluginDir = PimPluginHelper::getPluginFolderPath(parent::$xmlGeneral->plugin_foldername);

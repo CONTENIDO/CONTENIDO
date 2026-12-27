@@ -23,39 +23,29 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 class cUriBuilderCustom extends cUriBuilder
 {
 
-    /**
-     * Self instance
-     *
-     * @var cUriBuilderCustom
-     */
-    private static $_instance;
+    /** Self instance */
+    private static ?cUriBuilderCustom $instance = null;
 
-    /**
-     * Configuration
-     *
-     * @var array
-     */
-    private $aConfig;
+    /** Configuration */
+    private array $config = [];
 
     /**
      * Constructor to create an instance of this class.
      */
     private function __construct()
     {
-        $this->sHttpBasePath = '';
+        $this->httpBasePath = '';
     }
 
     /**
      * Get instance of self.
-     *
-     * @return cUriBuilderCustom
      */
-    public static function getInstance()
+    public static function getInstance(): self
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**
@@ -63,35 +53,33 @@ class cUriBuilderCustom extends cUriBuilder
      *
      * Index keys of $aParams will be used as "a", corresponding values as "1" in this sample.
      *
-     * @param array $aParams
-     * @param bool $bUseAbsolutePath [optional]
-     * @param array $aConfig [optional] If not set, will use cUriBuilderConfig::getConfig()
+     * @inheritDoc
+     * @param array $config [optional] If not set, will use cUriBuilderConfig::getConfig()
      * @throws cException|cInvalidArgumentException
      */
-    public function buildUrl(array $aParams, $bUseAbsolutePath = false, array $aConfig = [])
+    public function buildUrl(array $params, bool $useAbsolutePath = false, array $config = []): void
     {
-        if (count($aParams) == 0) {
-            throw new cInvalidArgumentException('$aParams must have at least one entry!');
+        if (count($params) == 0) {
+            throw new cInvalidArgumentException('$params must have at least one entry!');
         }
-        // if no config passed or not all parameters available, use default
-        // config
-        if (count($aConfig) == 0 || !isset($aConfig['prefix']) || !isset($aConfig['suffix']) || !isset($aConfig['separator'])) {
+
+        // if no config passed or not all parameters available, use default config
+        if (count($config) == 0 || !isset($config['prefix']) || !isset($config['suffix']) || !isset($config['separator'])) {
             include_once('class.uribuilder.config.php');
-            $aConfig = cUriBuilderConfig::getConfig();
+            $config = cUriBuilderConfig::getConfig();
         }
-        $this->aConfig = $aConfig;
+        $this->config = $config;
 
-        $this->sUrl = $bUseAbsolutePath === true ? $this->sHttpBasePath : '';
-        $this->sUrl .= $this->aConfig['prefix'];
-        foreach ($aParams as $sKey => $mVal) {
-            $sVal = $mVal; // assuming mVal is a string and thus a single value
-            if (is_array($mVal)) { // mVal has more than one value, e.g.
+        $this->url = $useAbsolutePath ? $this->httpBasePath : '';
+        $this->url .= $this->config['prefix'];
+        foreach ($params as $key => $value) {
+            $sVal = $value; // assuming mVal is a string and thus a single value
+            if (is_array($value)) { // mVal has more than one value, e.g.
                 // index-b-1-2.html
-                $sVal = implode($this->aConfig['separator'], $mVal);
+                $sVal = implode($this->config['separator'], $value);
             }
-            $this->sUrl .= $this->aConfig['separator'] . strval($sKey) . $this->aConfig['separator'] . strval($sVal);
+            $this->url .= $this->config['separator'] . $key . $this->config['separator'] . $sVal;
         }
-        $this->sUrl .= $this->aConfig['suffix'];
+        $this->url .= $this->config['suffix'];
     }
-
 }

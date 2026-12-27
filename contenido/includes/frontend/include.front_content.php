@@ -243,7 +243,7 @@ if ($idcatart) {
             $tpl = new cTemplate();
             $tpl->set('s', 'ERROR_TITLE', "Fatal error");
             $tpl->set('s', 'ERROR_TEXT', "No start article for this category.");
-            $tpl->generate($errtpl);
+            $tpl->display($errtpl);
             exit();
         } else {
             header($errsite);
@@ -271,7 +271,7 @@ if ($idcatart) {
             $tpl = new cTemplate();
             $tpl->set('s', 'ERROR_TITLE', "Fatal error");
             $tpl->set('s', 'ERROR_TEXT', "No start article for this category.");
-            $tpl->generate($errtpl);
+            $tpl->display($errtpl);
             exit();
         } else {
             header($errsite);
@@ -313,7 +313,7 @@ if (!cRegistry::getBackendSessionId() && ($idartlang === false || $online != tru
             $tpl->set('s', 'CONTENIDO_PATH', $backendUrl);
             $tpl->set('s', 'ERROR_TITLE', i18n('Error page'));
             $tpl->set('s', 'ERROR_TEXT', i18n('Error article/category not found!'));
-            $tpl->generate($errtpl);
+            $tpl->display($errtpl);
         }
         exit();
     } else {
@@ -358,7 +358,7 @@ if ($contenido) {
         $col->removeItemMarks($overridetype, $overrideid);
     }
     // Remove all own marks
-    $col->removeSessionMarks($sess->id);
+    $col->removeSessionMarks($sess->getId());
     // If the override flag is set, override a specific cApiInUse
 
     $inUseUrl = $backendUrl . "external/backendedit/front_content.php?changeview=edit&action=con_editart"
@@ -470,7 +470,7 @@ if (isset($tplCfgColl[0]) && $tplCfgColl[0] === 0 && !isset($_REQUEST['idart']))
     $tpl = new cTemplate();
     $tpl->set('s', 'ERROR_TITLE', $errorTitle);
     $tpl->set('s', 'ERROR_TEXT', $errorText);
-    $tpl->generate($errtpl);
+    $tpl->display($errtpl);
     exit();
 }
 
@@ -480,7 +480,7 @@ if ($language->get('active') != 1 && (!$contenido || $view != 'edit')) {
     $tpl = new cTemplate();
     $tpl->set('s', 'ERROR_TITLE', "Current language is not online");
     $tpl->set('s', 'ERROR_TEXT', "You try to view a page of a language, which is not online.");
-    $tpl->generate($errtpl);
+    $tpl->display($errtpl);
     exit();
 }
 
@@ -517,7 +517,7 @@ if (
             'ERROR_TEXT',
             "The URL of the page you have tried to visit seems to be wrong."
         );
-        $tpl->generate($errtpl);
+        $tpl->display($errtpl);
         exit();
     }
 
@@ -791,7 +791,7 @@ if (
                     'ERROR_TEXT',
                     "No CONTENIDO session variable set. Probable error cause: Start article in this category is not set on-line."
                 );
-                $tpl->generate($errtpl);
+                $tpl->display($errtpl);
                 exit();
             } else {
                 header($errsite);

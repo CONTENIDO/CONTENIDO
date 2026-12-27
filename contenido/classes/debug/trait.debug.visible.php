@@ -93,7 +93,9 @@ trait cDebugVisibleTrait
 
         $cfg = cRegistry::getConfig();
         $tpl = new cTemplate();
-        return $tpl->generate(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_styles'], true);
+        return $tpl->fetch(
+            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_styles']
+        );
     }
 
     private function _dumpWithType($value): string

@@ -240,7 +240,7 @@ class cApiInUseCollection extends ItemCollection
         $notificationMsg = '';
 
         if ((($obj = $this->checkMark($type, $objectId)) === false) || ($auth->getUserId() == $obj->get('userid'))) {
-            $this->markInUse($type, $objectId, $sess->id, $auth->getUserId());
+            $this->markInUse($type, $objectId, $sess->getId(), $auth->getUserId());
         } elseif ($returnWarning) {
             $user = new cApiUser($obj->get('userid'));
             $inUseUser = $user->getField('username');

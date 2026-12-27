@@ -71,9 +71,9 @@ class cHTMLFormElement extends cHTML
         $disabled = cSecurity::toBoolean($disabled);
         if ($disabled) {
             return $this->updateAttribute('disabled', 'disabled');
-        } else {
-            return $this->removeAttribute('disabled');
         }
+
+        return $this->removeAttribute('disabled');
     }
 
     /**
@@ -104,11 +104,11 @@ class cHTMLFormElement extends cHTML
      */
     public function setAccessKey($accessKey): self
     {
-        if (cString::getStringLength($accessKey) == 1 && cString::isAlphanumeric($accessKey)) {
+        if (cString::getStringLength($accessKey) === 1 && cString::isAlphanumeric($accessKey)) {
             return $this->updateAttribute('accesskey', $accessKey);
-        } else {
-            return $this->removeAttribute('accesskey');
         }
+
+        return $this->removeAttribute('accesskey');
     }
 
 }

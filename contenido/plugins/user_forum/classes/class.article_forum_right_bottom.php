@@ -26,9 +26,6 @@ class ArticleForumRightBottom extends cGuiPage
 
     protected ArticleForumCollection $collection;
 
-    /**
-     *
-     */
     public function __construct()
     {
         $this->collection = new ArticleForumCollection();
@@ -40,16 +37,16 @@ class ArticleForumRightBottom extends cGuiPage
     protected function formatTimeString(string $timeStamp): array
     {
         $nullString = '0';
-        if ($timeStamp == '0000-00-00 00:00:00') {
+        if ($timeStamp === '0000-00-00 00:00:00') {
             return [];
         } else {
             $ar = (date_parse($timeStamp));
-            // if elements are smaller than 2 digits add a '0' at front. e.g
-            // 2:10 -> 02:10
-            (cString::getStringLength($ar['day']) < 2) ? $ar['day'] = $nullString . $ar['day'] : '';
-            (cString::getStringLength($ar['month']) < 2) ? $ar['month'] = $nullString . $ar['month'] : '';
-            (cString::getStringLength($ar['minute']) < 2) ? $ar['minute'] = $nullString . $ar['minute'] : '';
-            (cString::getStringLength($ar['hour']) < 2) ? $ar['hour'] = $nullString . $ar['hour'] : '';
+            // if elements are smaller than 2 digits add a '0' at front. e.g 2:10 -> 02:10
+            foreach (['day', 'month', 'minute', 'hour'] as $part) {
+                if (cString::getStringLength($ar[$part]) < 2) {
+                    $ar[$part] = $nullString . $ar[$part];
+                }
+            }
         }
 
         return $ar;
@@ -80,12 +77,9 @@ class ArticleForumRightBottom extends cGuiPage
     /**
      * this function builds buttons for user interactions
      *
-     * @param $key
-     * @param $cont
-     * @param $mod
      * @return array with buttons
      */
-    protected function buildOnlineButtonBackendListMode(&$key, &$cont, $mod = null): array
+    protected function buildOnlineButtonBackendListMode($userForumId, array $cont, bool $forModerator = false): array
     {
         $cfg = cRegistry::getConfig();
         $area = cRegistry::getArea();
@@ -128,14 +122,12 @@ class ArticleForumRightBottom extends cGuiPage
         $edit->setAlt(UserForum::i18n('EDIT'));
 
         // additional params to identify actions from moderator startpage
-        if (isset($mod)) {
+        if ($forModerator) {
             $online->setCustom('mod', true);
-            // $edit->setCustom('mod', true);
         }
 
         $message = UserForum::i18n('ALLDELETEFROMCATHIER');
         $level = $cont['level'] ?? 0;
-        $keyy = $key;
         $id = $cont['id_user_forum'];
         $idacat = $cont['idcat'];
         $idaart = $cont['idart'];
@@ -146,7 +138,7 @@ class ArticleForumRightBottom extends cGuiPage
             $message,
             $message,
             $level,
-            $keyy,
+            $userForumId,
             $id,
             $idacat,
             $idaart,
@@ -167,11 +159,9 @@ class ArticleForumRightBottom extends cGuiPage
      * generate main menu
      *
      * @param array $result array with comments
-     * @param null $mod
-     * @return ArticleForumRightBottom|cHTMLTable
      * @throws cException
      */
-    public function getMenu(&$result, $mod = null)
+    public function getMenu(array $result, bool $forModerator = false): cHTMLTable|static
     {
         $area = cRegistry::getArea();
         $table = new cHTMLTable();
@@ -204,15 +194,12 @@ class ArticleForumRightBottom extends cGuiPage
 
         $cfg = cRegistry::getConfig();
 
-        foreach ($result as $key => $cont) {
+        foreach ($result as $userForumId => $cont) {
             $like = $cont['like'];
             $dislike = $cont['dislike'];
             $cont['level'] = $cont['level'] ?? 0;
 
-            $arrDate = $this->formatTimeString($cont['timestamp']);
-            $date = empty($arrDate) ? '' : $arrDate['day'] . '.' . $arrDate['month'] . '.' . $arrDate['year'] . ' ' . UserForum::i18n("AT") . ' ' . $arrDate['hour'] . ':' . $arrDate['minute'] . ' ' . UserForum::i18n("CLOCK");
-
-            $buttons = $this->buildOnlineButtonBackendListMode($key, $cont, $mod);
+            $buttons = $this->buildOnlineButtonBackendListMode($userForumId, $cont, $forModerator);
 
             $online = $buttons['online'];
             $edit = $buttons['edit'];
@@ -230,14 +217,14 @@ class ArticleForumRightBottom extends cGuiPage
             $maili = $this->checkValidEmail($cont['email'] ?? '', $cont['realname'] ?? '');
             $text = $cont['forum'];
 
-            $arrEditedAtDate = $this->formatTimeString($cont['editedat']);
-            $editdate = empty($arrEditedAtDate) ? '' : $arrEditedAtDate['day'] . '.' . $arrEditedAtDate['month'] . '.' . $arrEditedAtDate['year'] . ' ' . UserForum::i18n("AT") . ' ' . $arrEditedAtDate['hour'] . ':' . $arrEditedAtDate['minute'] . ' ' . UserForum::i18n("CLOCK");
+            $dateLabel = $this->buildDateLabel($cont['timestamp']);
+            $editDateLabel = $this->buildDateLabel($cont['editedat']);
 
             $userColl = new cApiUserCollection();
             $user = $userColl->loadItem($cont['editedby'])->get('username');
 
             if (($cont['editedby'] != '') && ($cont['editedat'] != '') && $cont['editedat'] != '0000-00-00 00:00:00') {
-                $edit_information = (UserForum::i18n("EDITED") . $editdate . ' ' . UserForum::i18n("FROM") . $user);
+                $edit_information = (UserForum::i18n("EDITED") . $editDateLabel . ' ' . UserForum::i18n("FROM") . $user);
                 $edit_information = "<em>$edit_information</em>";
             } else {
                 $edit_information = "<br>";
@@ -276,7 +263,7 @@ class ArticleForumRightBottom extends cGuiPage
 
             // not allowed at moderator starpage overview
             $tdButtons->appendContent($edit);
-            if (!isset($mod)) {
+            if (!$forModerator) {
                 $tdButtons->appendContent($delete);
             }
 
@@ -292,14 +279,14 @@ class ArticleForumRightBottom extends cGuiPage
             $hiddenName = new cHTMLHiddenField('realname');
             $hiddenEmail = new cHTMLHiddenField('email');
             $hiddenLevel = new cHTMLHiddenField('level');
-            $hiddenEditdat = new cHTMLHiddenField('editedat');
-            $hiddenEditedby = new cHTMLHiddenField('editedby');
+            $hiddenEditedAt = new cHTMLHiddenField('editedat');
+            $hiddenEditedBy = new cHTMLHiddenField('editedby');
             $hiddenTimestamp = new cHTMLHiddenField('timestamp');
             $hiddenForum = new cHTMLHiddenField('forum');
             $hiddenOnline = new cHTMLHiddenField('online');
             $hiddenMode = new cHTMLHiddenField('mode');
             $hiddenKey = new cHTMLHiddenField('key');
-            $hiddenaction = new cHTMLHiddenField('action');
+            $hiddenAction = new cHTMLHiddenField('action');
 
             // set values
             $hiddenIdart->setValue($cont['idart']);
@@ -310,14 +297,14 @@ class ArticleForumRightBottom extends cGuiPage
             $hiddenName->setValue(str_replace('\\', '', conHtmlSpecialChars($cont['realname'])));
             $hiddenEmail->setValue(str_replace('\\', '', conHtmlSpecialChars($cont['email'])));
             $hiddenLevel->setValue($cont['level'] ?? 0);
-            $hiddenEditdat->setValue($cont['editedat']);
-            $hiddenEditedby->setValue($cont['editedby']);
-            $hiddenTimestamp->setValue($date);
+            $hiddenEditedAt->setValue($cont['editedat']);
+            $hiddenEditedBy->setValue($cont['editedby']);
+            $hiddenTimestamp->setValue($dateLabel);
             $hiddenForum->setValue(str_replace('\\', '', conHtmlSpecialChars($cont['forum'])));
             $hiddenOnline->setValue($cont['online']);
             $hiddenMode->setValue('edit');
-            $hiddenKey->setValue($key);
-            $hiddenaction->setValue('edit');
+            $hiddenKey->setValue($userForumId);
+            $hiddenAction->setValue('edit');
 
             // append to hidden-fields to form
             $form->appendContent($hiddenIdart);
@@ -329,20 +316,20 @@ class ArticleForumRightBottom extends cGuiPage
             $form->appendContent($hiddenEmail);
             $form->appendContent($hiddenLevel);
             $form->appendContent($hiddenForum);
-            $form->appendContent($hiddenEditdat);
-            $form->appendContent($hiddenEditedby);
+            $form->appendContent($hiddenEditedAt);
+            $form->appendContent($hiddenEditedBy);
             $form->appendContent($hiddenTimestamp);
             $form->appendContent($hiddenMode);
             $form->appendContent($hiddenOnline);
             $form->appendContent($hiddenKey);
-            $form->appendContent($hiddenaction);
+            $form->appendContent($hiddenAction);
 
-            if (isset($mod)) {
+            if ($forModerator) {
                 $form->appendContent(new cHTMLHiddenField('mod'));
             }
 
             // generate output text
-            $form->appendContent($date . " von " . str_replace('\\', '', $maili) . " <br><br>");
+            $form->appendContent($dateLabel . " von " . str_replace('\\', '', $maili) . " <br><br>");
             $form->appendContent((str_replace('\\', '', $text)) . "<br><br>");
 
             $tdForm->setContent($form);
@@ -359,14 +346,13 @@ class ArticleForumRightBottom extends cGuiPage
     }
 
     /**
-     * generate dialog for edit mode
+     * Generate dialog for edit mode.
      *
      * @throws cDbException|cException
      */
     protected function getEditModeMenu(array $post): ArticleForumRightBottom
     {
         $changes = 0;
-        $cfg = cRegistry::getConfig();
         $articleId = cRegistry::getArticleId();
         $categoryId = cRegistry::getCategoryId();
         $tr = new cHTMLTableRow();
@@ -376,7 +362,7 @@ class ArticleForumRightBottom extends cGuiPage
 
         $th2 = new cHTMLTableHead();
         $th2->setContent(UserForum::i18n("CONTENT"));
-        $th2->setStyle('widht:50px');
+        $th2->setStyle('width:50px');
         $th2->setAttribute('valign', 'top');
         $tr->appendContent($th);
         $tr->appendContent($th2);
@@ -400,27 +386,24 @@ class ArticleForumRightBottom extends cGuiPage
 
         $forum = new cHTMLTextArea('forum', $text);
 
-        $arrDate = $this->formatTimeString($post['timestamp']);
-        $date = empty($arrDate) ? '' : $arrDate['day'] . '.' . $arrDate['month'] . '.' . $arrDate['year'] . ' ' . UserForum::i18n("AT") . ' ' . $arrDate['hour'] . ':' . $arrDate['minute'] . ' ' . UserForum::i18n("CLOCK");
+        $dateLabel = $this->buildDateLabel($post['timestamp']);
+        $editDateLabel = $this->buildDateLabel($post['editedat']);
 
-        $arrEditedAtDate = $this->formatTimeString($post['editedat']);
-        $editedat = empty($arrEditedAtDate) ? '' : $arrEditedAtDate['day'] . '.' . $arrEditedAtDate['month'] . '.' . $arrEditedAtDate['year'] . ' ' . UserForum::i18n("AT") . ' ' . $arrEditedAtDate['hour'] . ':' . $arrEditedAtDate['minute'] . ' ' . UserForum::i18n("CLOCK");
+        $timestamp = new cHTMLTextbox('timestamp', $dateLabel, 30, 255);
+        $editedAt = new cHTMLTextbox('editedat', $editDateLabel, 30, 255);
+        $editedBy = new cHTMLTextbox('editedby', $username, 30, 255);
 
-        $timestamp = new cHTMLTextbox('timestamp', $date, 30, 255);
-        $editedat = new cHTMLTextbox('editedat', $editedat, 30, 255);
-        $editedby = new cHTMLTextbox('editedby', $username, 30, 255);
-
-        $editedat->setDisabled(true);
+        $editedAt->setDisabled(true);
         $timestamp->setDisabled(true);
-        $editedby->setDisabled(true);
+        $editedBy->setDisabled(true);
 
-        $form1->add(UserForum::i18n("USER"), $name, '');
-        $form1->add(UserForum::i18n("EMAIL"), $email, '');
-        $form1->add(UserForum::i18n("LIKE"), $like, '');
-        $form1->add(UserForum::i18n("DISLIKE"), $dislike, '');
-        $form1->add(UserForum::i18n("TIME"), $timestamp, '');
-        $form1->add(UserForum::i18n("EDITDAT"), $editedat, '');
-        $form1->add(UserForum::i18n("EDITEDBY"), $editedby, '');
+        $form1->add(UserForum::i18n("USER"), $name);
+        $form1->add(UserForum::i18n("EMAIL"), $email);
+        $form1->add(UserForum::i18n("LIKE"), $like);
+        $form1->add(UserForum::i18n("DISLIKE"), $dislike);
+        $form1->add(UserForum::i18n("TIME"), $timestamp);
+        $form1->add(UserForum::i18n("EDITDAT"), $editedAt);
+        $form1->add(UserForum::i18n("EDITEDBY"), $editedBy);
 
         // handle moderation mode actions
         if (isset($post['mod'])) {
@@ -432,9 +415,9 @@ class ArticleForumRightBottom extends cGuiPage
 
         $onlineBox = new cHTMLCheckbox('onlineState', '');
         $onlineBox->setChecked($post['online'] == 1);
-        $form1->add(UserForum::i18n("ONLINE"), $onlineBox, '');
+        $form1->add(UserForum::i18n("ONLINE"), $onlineBox);
 
-        $form1->add(UserForum::i18n("COMMENT"), $forum, '');
+        $form1->add(UserForum::i18n("COMMENT"), $forum);
 
         // $form1->setVar('online', $post['online']);
         $form1->setVar('id_user_forum', $post['id_user_forum']);
@@ -450,18 +433,14 @@ class ArticleForumRightBottom extends cGuiPage
     }
 
     /**
-     * @param int $categoryId
-     * @param int $artickleId
-     * @param int $languageId
-     * @return ArticleForumRightBottom|cHTMLTable
      * @throws cException
      */
-    public function getForum($categoryId, $artickleId, $languageId)
+    public function getForum(int $categoryId, int $articleId, int $languageId): cHTMLTable|static
     {
         $arrUsers = $this->collection->getExistingForum();
 
         $forumStruct = [];
-        $this->collection->getTreeLevel($categoryId, $artickleId, $languageId, $arrUsers, $forumStruct);
+        $this->collection->getTreeLevel($categoryId, $articleId, $languageId, $arrUsers, $forumStruct);
 
         $result = [];
         ArticleForumHelper::normalizeArray($forumStruct, $result);
@@ -473,13 +452,13 @@ class ArticleForumRightBottom extends cGuiPage
      * this function calls different actions depending on the received values
      * via $_POST oder $_GET.
      *
-     * @param $get
-     * @param $post
+     * @param array $get Get parameter array.
+     * @param array $post Post parameter array.
      * @throws Exception
      */
-    public function receiveData(&$get, &$post)
+    public function receiveData(array &$get, array &$post): void
     {
-        if (isset($_REQUEST['action']) && $_REQUEST['action'] != NULL) {
+        if (isset($_REQUEST['action']) && $_REQUEST['action'] != null) {
             $this->switchActions();
         }
     }
@@ -487,14 +466,14 @@ class ArticleForumRightBottom extends cGuiPage
     /**
      * @throws cException
      */
-    public function getStartpage()
+    public function getStartpage(): void
     {
         $cGuiNotification = new cGuiNotification();
         echo $cGuiNotification->returnNotification(cGuiNotification::LEVEL_INFO, UserForum::i18n('MODMODE'));
         echo '<br />';
 
         $comments = $this->collection->getUnmoderatedComments();
-        $this->getMenu($comments, 'mod');
+        $this->getMenu($comments, true);
     }
 
     /**
@@ -502,11 +481,11 @@ class ArticleForumRightBottom extends cGuiPage
      *
      * @throws Exception
      */
-    protected function switchActions()
+    protected function switchActions(): void
     {
         $languageId = cRegistry::getLanguageId();
-        $articleId = $_REQUEST['idart'];
-        $categoryId = $_REQUEST['idcat'];
+        $articleId = (int) $_REQUEST['idart'];
+        $categoryId = (int) $_REQUEST['idcat'];
         $action = $_REQUEST['action'];
         $online = isset($_REQUEST['onlineState']) ? 1 : 0;
 
@@ -514,7 +493,11 @@ class ArticleForumRightBottom extends cGuiPage
 
             // after click on online button in std dialog
             case 'online_toggle':
-                $this->collection->toggleOnlineState($_REQUEST['online'], $_REQUEST['id_user_forum'], $articleId);
+                $this->collection->toggleOnlineState(
+                    (int) $_REQUEST['online'],
+                    (int) $_REQUEST['id_user_forum'],
+                    $articleId > 0 ? $articleId : null
+                );
 
                 if (!isset($_REQUEST['mod'])) {
                     $this->getForum($categoryId, $articleId, $languageId);
@@ -525,18 +508,24 @@ class ArticleForumRightBottom extends cGuiPage
                 break;
             // after click on delete button in std dialog
             case 'deleteComment':
-                $this->collection->deleteHierarchy($_REQUEST['key'], $_REQUEST['level'], $articleId, $categoryId, $languageId);
+                $this->collection->deleteHierarchy(
+                    (int) $_REQUEST['key'],
+                    (int) $_REQUEST['level'],
+                    $articleId,
+                    $categoryId,
+                    $languageId
+                );
                 $this->getForum($categoryId, $articleId, $languageId);
                 $this->reloadLeftBottomFrame([]);
                 break;
             // after click on save button in edit dialog
             case 'update':
                 $this->collection->updateValues(
-                    $_POST['id_user_forum'],
+                    (int) $_POST['id_user_forum'],
                     $_POST['realname'],
                     $_POST['email'],
-                    $_POST['like'],
-                    $_POST['dislike'],
+                    (int) $_POST['like'],
+                    (int) $_POST['dislike'],
                     $_POST['forum'],
                     $online
                 );
@@ -576,5 +565,22 @@ class ArticleForumRightBottom extends cGuiPage
                 $this->getForum($categoryId, $articleId, $languageId);
                 throw new Exception('$_GET["action"] type ' . $_REQUEST['action'] . ' not implemented');
         }
+    }
+
+    protected function buildDateLabel(string $dateTime): string
+    {
+        $arrDate = $this->formatTimeString($dateTime);
+        return empty($arrDate)
+            ? ''
+            : sprintf(
+                '%s.%s.%s %s %s:%s %s',
+                $arrDate['day'],
+                $arrDate['month'],
+                $arrDate['year'],
+                UserForum::i18n("AT"),
+                $arrDate['hour'],
+                $arrDate['minute'],
+                UserForum::i18n("CLOCK")
+            );
     }
 }

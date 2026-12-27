@@ -182,7 +182,7 @@ $headCode = cHTMLLinkTag::stylesheet($backendUrl . cAsset::backend('styles/jquer
 
 $form = '
     <form id="con_tpl_visedit" name="tpl_visedit" action="' . $backendUrl . 'main.php">
-    <input type="hidden" name="' . $sess->name . '" value="' . $sess->id . '"' . $sElemClosing . '>
+    <input type="hidden" name="' . $sess->name . '" value="' . $sess->getId() . '"' . $sElemClosing . '>
     <input type="hidden" name="idtpl" value="' . $idtpl . '"' . $sElemClosing . '>
     <input type="hidden" name="frame" value="' . $frame . '"' . $sElemClosing . '>
     <input type="hidden" name="area" value="' . $area . '"' . $sElemClosing . '>

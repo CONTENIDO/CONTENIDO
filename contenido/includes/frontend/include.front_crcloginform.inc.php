@@ -110,4 +110,4 @@ $tpl->set('s', 'IDCAT', $idcat);
 $tpl->set('s', 'USERNAME', conHtmlentities(strip_tags($this->getUsername())));
 $tpl->set('s', 'LOGINBUTTON', $sLoginButton);
 
-$tpl->generate(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['front_loginform']);
+$tpl->display(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['front_loginform']);

@@ -77,6 +77,10 @@ class cSecurityTest extends cTestingTestCase
         $this->assertEquals(false, cSecurity::isInteger(null));
         $this->assertEquals(true, cSecurity::isInteger(123));
         $this->assertEquals(true, cSecurity::isInteger('123'));
+
+        $this->assertSame(0, cSecurity::toInteger(INF));
+        $this->assertSame(0, cSecurity::toInteger(-INF));
+        $this->assertSame(0, cSecurity::toInteger(NAN));
     }
 
     /**

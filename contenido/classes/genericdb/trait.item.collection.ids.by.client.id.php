@@ -36,9 +36,8 @@ trait cItemCollectionIdsByClientIdTrait
     /**
      * Returns ids of related table by the value of client id foreign key field.
      *
-     * @param int $clientId
      * @return array List of ids
-     * @throws cDbException|cInvalidArgumentException
+     * @throws cDbException
      */
     public function getIdsByClientId(int $clientId): array
     {

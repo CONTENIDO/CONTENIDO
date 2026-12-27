@@ -19,22 +19,15 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class Solr
 {
-
     /**
-     * name of this plugin
-     *
-     * @var string
+     * Name of this plugin
      */
-    private static $name = 'search_solr';
+    private static string $name = 'search_solr';
 
     /**
-     * @param mixed $whatever
-     * @param null $file
-     * @param null $line
-     *
      * @throws cInvalidArgumentException
      */
-    public static function log($whatever, $file = NULL, $line = NULL)
+    public static function log(mixed $whatever, ?string $file = null, ?int $line = null): void
     {
         static $start = 0;
         if (0 == $start) {
@@ -48,9 +41,9 @@ class Solr
 
         // extend message with optional prefix
         $prefix = number_format($delta * 1000) . 'ms: ';
-        if (NULL !== $file) {
+        if (null !== $file) {
             $prefix .= $file;
-            if (NULL !== $line) {
+            if (null !== $line) {
                 $prefix .= ':' . $line;
             }
             $prefix .= ' ';
@@ -64,11 +57,9 @@ class Solr
     }
 
     /**
-     * @param Exception $e
-     *
      * @throws cInvalidArgumentException
      */
-    public static function logException(Exception $e)
+    public static function logException(Exception $e): void
     {
         $cfg = cRegistry::getConfig();
 
@@ -132,11 +123,9 @@ class Solr
      * The option values are read from system or client settings.
      * Required settings are solr/hostname, solr/port, solr/path.
      *
-     * @param int $clientId
-     * @param int $languageId
      * @throws cDbException|cException
      */
-    public static function getClientOptions($clientId, $languageId): array
+    public static function getClientOptions(int $clientId, int $languageId): array
     {
         $options = [];
 
@@ -179,7 +168,7 @@ class Solr
 
         // File name to a PEM-formatted file containing the private key +
         // private certificate (concatenated in that order).
-        // Please note the if the ssl_cert file only contains the private
+        // Please note that if the ssl_cert file only contains the private
         // certificate, you have to specify a separate ssl_key file.
         $options['ssl_cert'] = cEffectiveSetting::get('solr', 'ssl_cert');
 
@@ -213,12 +202,11 @@ class Solr
      *
      * @throws SolrWarning when required options don't exist
      */
-    public static function validateClientOptions(array $options)
+    public static function validateClientOptions(array $options): void
     {
-        $valid = true;
-        $valid &= array_key_exists('hostname', $options);
-        $valid &= array_key_exists('port', $options);
-        $valid &= array_key_exists('path', $options);
+        $valid = array_key_exists('hostname', $options)
+            && array_key_exists('port', $options)
+            && array_key_exists('path', $options);
 
         // login & password are optional!
         // $valid &= array_key_exists('login', $options);
@@ -230,45 +218,31 @@ class Solr
     }
 
     /**
-     * TODO build method to display error & info box and just call it from here
-     *
-     * @param Exception $e
      * @param bool $showTrace if trace should be displayed too
      */
-    public static function displayException(Exception $e, $showTrace = false)
+    public static function displayException(Exception $e, bool $showTrace = false): void
     {
         header($_SERVER['SERVER_PROTOCOL'] . ' 500 Internal Server Error', true, 500);
 
-        if (true) {
-            // error box
-            $class = "ui-state-error";
-            $icon = "ui-icon-alert";
-        } else {
-            // info box
-            $class = "ui-state-highlight";
-            $icon = "ui-icon-info";
+        $html = '<div class="ui-widget">';
+        $html .= '<div class="ui-state-error ui-corner-all">';
+        $html .= '<p><span class="ui-icon ui-icon-alert"></span> ';
+        $html .= htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $html .= '</p>';
+
+        if ($showTrace) {
+            $html .= '<pre style="overflow: auto">';
+            $html .= htmlspecialchars($e->getTraceAsString(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $html .= '</pre>';
         }
 
-        echo '<div class="ui-widget">';
-        echo '<div class="' . $class . ' ui-corner-all">';
-        echo '<p>';
-        echo '<span class="ui-icon ' . $icon . '"></span>';
-        // echo '<strong>Exception</strong>';
-        echo $e->getMessage();
-        if (true === $showTrace) {
-            echo '<pre style="overflow: auto">';
-            echo htmlentities($e->getTraceAsString(), ENT_COMPAT | ENT_HTML401, 'UTF-8');
-            echo '</pre>';
-        }
-        echo '</p>';
-        echo '</div>';
-        echo '</div>';
+        $html .= '</div></div>';
+
+        echo $html;
     }
 
     /**
      * Creates a notification widget in order to display an exception message in backend.
-     *
-     * @param Exception $e
      */
     public static function notifyException(Exception $e): string
     {
@@ -277,5 +251,49 @@ class Solr
         $message = $e->getMessage();
 
         return $cGuiNotification->returnNotification($level, $message);
+    }
+
+    /**
+     * See {@see Solr::createArticleDataEntry()}
+     */
+    public static function createArticleDataEntryFromDb(cDb $db): array
+    {
+        return self::createArticleDataEntry(
+            cSecurity::toInteger($db->f('idclient')),
+            cSecurity::toInteger($db->f('idlang')),
+            cSecurity::toInteger($db->f('idcat')),
+            cSecurity::toInteger($db->f('idcatlang')),
+            cSecurity::toInteger($db->f('idart')),
+            cSecurity::toInteger($db->f('idartlang')),
+        );
+    }
+
+    /**
+     * @return array{
+     *     idclient: int,
+     *     idlang: int,
+     *     idcat: int,
+     *     idcatlang: int,
+     *     idart: int,
+     *     idartlang: int,
+     * }
+     */
+    public static function createArticleDataEntry(
+        int $clientId,
+        int $languageId,
+        int $categoryId,
+        int $categoryLanguageId,
+        int $articleId,
+        int $articleLanguageId,
+    ): array
+    {
+        return [
+            'idclient' => $clientId,
+            'idlang' => $languageId,
+            'idcat' => $categoryId,
+            'idcatlang' => $categoryLanguageId,
+            'idart' => $articleId,
+            'idartlang' => $articleLanguageId,
+        ];
     }
 }

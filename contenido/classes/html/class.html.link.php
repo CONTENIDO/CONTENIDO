@@ -259,7 +259,7 @@ class cHTMLLink extends cHTMLContentElement
                     $this->_targetarea,
                     $this->_targetframe,
                     $this->_targetaction . $custom,
-                    $sess->id . $anchor
+                    $sess->getId() . $anchor
                 );
             case 'multilink':
                 $this->disableAutomaticParameterAppend();

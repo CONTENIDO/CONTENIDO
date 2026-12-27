@@ -27,24 +27,18 @@ class cDebugVisible implements cDebugInterface
 
     use cDebugVisibleTrait;
 
-    /**
-     * Singleton instance
-     *
-     * @var cDebugVisible
-     */
-    private static $_instance;
+    /** Singleton instance */
+    private static ?cDebugVisible $_instance = null;
 
     /**
      * Return singleton instance.
-     *
-     * @return cDebugVisible
      */
-    static public function getInstance(): cDebugInterface
+    static public function getInstance(): static
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**
@@ -83,7 +77,7 @@ class cDebugVisible implements cDebugInterface
         $tpl->set('s', 'VAR_TEXT', $varText);
 
         $cfg = cRegistry::getConfig();
-        $tpl->generate(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visible']);
+        $tpl->display(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visible']);
         if ($bExit === true) {
             die('<p class="cms_debug_footer"><b>debugg\'ed</b></p>');
         }

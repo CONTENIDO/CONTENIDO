@@ -80,7 +80,7 @@ class cString extends cStringMultiByteWrapper
      * @param int $start Offset
      * @return int|false String position or false
      */
-    public static function posReverse(string $haystack, string $needle, int $start = 0)
+    public static function posReverse(string $haystack, string $needle, int $start = 0): bool|int
     {
         $tempPos = parent::findFirstPos($haystack, $needle, $start);
 
@@ -101,11 +101,10 @@ class cString extends cStringMultiByteWrapper
     /**
      * Adds slashes to passed variable or array.
      *
-     * @param string|array $value
+     * @param array|string $value
      *         Either a string or a multidimensional array of values
-     * @return string|array
      */
-    public static function addSlashes($value)
+    public static function addSlashes(array|string $value): array|string
     {
         return is_array($value)
             ? array_map(function($item) { return cString::addSlashes($item); }, $value)
@@ -115,11 +114,11 @@ class cString extends cStringMultiByteWrapper
     /**
      * Removes slashes from passed variable or array.
      *
-     * @param string|array $value
+     * @param array|string $value
      *         Either a string or a multidimensional array of values
-     * @return string|array
+     * @return array|string
      */
-    public static function stripSlashes($value)
+    public static function stripSlashes(array|string $value): array|string
     {
         return is_array($value)
             ? array_map(function($item) { return cString::stripSlashes($item); }, $value)
@@ -163,7 +162,7 @@ class cString extends cStringMultiByteWrapper
      * @link https://www.php.net/manual/en/function.mb-strstr.php
      * @link https://www.php.net/manual/en/function.strstr.php
      */
-    public static function strstr(string $haystack, string $needle, bool $beforeNeedle = false)
+    public static function strstr(string $haystack, string $needle, bool $beforeNeedle = false): bool|string
     {
         if (!$beforeNeedle) {
             if (self::_functionExists('mb_strstr')) {
@@ -296,8 +295,7 @@ class cString extends cStringMultiByteWrapper
     /**
      * Trims a string to a specific length.
      *
-     * If the string is longer than $maxLength, dots are inserted ("...") right
-     * before $maxLength.
+     * If the string is longer than $maxLength, dots are inserted ("...") right before $maxLength.
      *
      * Example:
      * $string = "This is a simple test";
@@ -428,7 +426,7 @@ class cString extends cStringMultiByteWrapper
     }
 
     /**
-     * Converts diacritics to english characters whenever possible.
+     * Converts diacritics to English characters whenever possible.
      *
      * For german umlauts, this function converts the umlauts to their ASCII equivalents (e.g. ä => ae).
      *
@@ -493,21 +491,16 @@ class cString extends cStringMultiByteWrapper
     }
 
     /**
-     * Converts a string to another encoding.
-     *
-     * This function tries to detect which function to use (either recode or iconv).
+     * Converts a string to another encoding by using iconv.
      *
      * If $sourceEncoding and $targetEncoding are the same, this function returns immediately.
      *
      * For more information about encodings, refer to
      * https://en.wikipedia.org/wiki/Character_encoding
      *
-     * For more information about the supported encodings in recode, refer to
-     * https://www.delorie.com/gnu/docs/recode/recode_toc.html
-     *
-     * Note: depending on whether recode or iconv is used, the supported
-     * charsets differ. The following ones are commonly used and are most likely
-     * supported by both converters:
+     * Note: iconv may not support all charsets. It depends on the underlying iconv implementation
+     * installed on your server's operating system. The following ones are commonly used and are
+     * most likely supported by iconv:
      *
      * - ISO-8859-1 to ISO-8859-15
      * - ASCII
@@ -524,11 +517,6 @@ class cString extends cStringMultiByteWrapper
         // If sourceEncoding and targetEncoding are the same, return
         if (parent::toLowerCase($sourceEncoding) == parent::toLowerCase($targetEncoding)) {
             return $string;
-        }
-
-        // Check for the "recode" support
-        if (function_exists('recode_string')) {
-            return recode_string("$sourceEncoding..$targetEncoding", $string);
         }
 
         // NOTE: No need to check for iconv, this is done in cSystemtest

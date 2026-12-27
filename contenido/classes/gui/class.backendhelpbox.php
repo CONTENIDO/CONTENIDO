@@ -86,21 +86,29 @@ class cGuiBackendHelpbox
      */
     public function render(bool $return = true)
     {
-        $id = md5(rand());
+        $id = cRandomizer::getBytes();
 
-        $style = '';
+        $link = new cHTMLLink(
+            'javascript:void(0)',
+            sprintf('<span class="sr_only">%s</span>', i18n("More information")),
+            'i-link con_img_button con_info_button'
+        );
+        $link->setAttribute('data-tooltip-id', $id)
+            ->setAlt(i18n("More information"));
         if ($this->imageURL != '') {
-            $style = 'style="background: transparent url(' . $this->imageURL . ') no-repeat;"';
+            $link->setStyle(sprintf('background: transparent url(%s) no-repeat;', $this->imageURL));
         }
 
-        $html = "<a " . $style . " href='javascript:void(0)' data-tooltip-id='" . $id . "' title='" . i18n("More information") . "' class='i-link con_img_button con_info_button'><span class='sr_only'>" . i18n("More information") . "</span></a>";
-        $html .= "<div id='" . $id . "' style='display: none;'>" . $this->helpText . "</div>";
+        $div = new cHTMLDiv($this->helpText , '', $id);
+        $div->setStyle('display: none;');
+
+        $html = $link->render() . $div->render();
 
         if ($return) {
             return $html;
         } else {
             echo $html;
-            return NULL;
+            return null;
         }
     }
 

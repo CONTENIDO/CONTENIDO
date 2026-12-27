@@ -361,7 +361,7 @@ class cContentTypeTeaser extends cContentTypeAbstractTabbed
             $templateName = cRegistry::getFrontendPath()
                 . 'templates/' . $this->getSetting('teaser_style');
             if (file_exists($templateName) && count($template->Dyn_replacements) > 0) {
-                $out = $template->generate($templateName, true);
+                $out = $template->fetch($templateName);
             } else {
                 $out = '';
             }
@@ -672,9 +672,8 @@ class cContentTypeTeaser extends cContentTypeAbstractTabbed
         $templateTabs->set('d', 'TAB_CONTENT', $this->_generateTabManual());
         $templateTabs->next();
 
-        $codeTabs = $templateTabs->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_tabs.html',
-            true
+        $codeTabs = $templateTabs->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_tabs.html'
         );
 
         // construct the top code of the template
@@ -684,9 +683,8 @@ class cContentTypeTeaser extends cContentTypeAbstractTabbed
         $templateTop->set('s', 'ID', $this->_id);
         $templateTop->set('s', 'PREFIX', $this->_prefix);
         $templateTop->set('s', 'HEADLINE', i18n('Teaser settings'));
-        $codeTop = $templateTop->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_top.html',
-            true
+        $codeTop = $templateTop->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_top.html'
         );
 
         // define the available tabs
@@ -709,9 +707,8 @@ class cContentTypeTeaser extends cContentTypeAbstractTabbed
             cRegistry::getBackendUrl() . cAsset::backend('scripts/content_types/cmsTeaser.js')
         );
         $templateBottom->set('s', 'JS_CLASS_NAME', 'Con.cContentTypeTeaser');
-        $codeBottom = $templateBottom->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_bottom.html',
-            true
+        $codeBottom = $templateBottom->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_bottom.html'
         );
 
         // construct the whole template code

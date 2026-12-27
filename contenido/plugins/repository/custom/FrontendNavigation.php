@@ -26,37 +26,19 @@ class FrontendNavigation
     /**
      * @var cApiCategoryLanguage[] Used to cache loaded category language objects.
      */
-    private static $categoryLanguageCache = [];
+    private static array $categoryLanguageCache = [];
 
-    /**
-     * @var cDb
-     */
-    protected $_db = null;
+    protected cDb $_db;
 
-    /**
-     * @var bool
-     */
-    protected $_debug = false;
+    protected bool $_debug = false;
 
-    /**
-     * @var int
-     */
-    protected $_client = 0;
+    protected int $_client;
 
-    /**
-     * @var array
-     */
-    protected $_cfgClient = [];
+    protected array $_cfgClient;
 
-    /**
-     * @var array
-     */
-    protected $_cfg = [];
+    protected array $_cfg;
 
-    /**
-     * @var int
-     */
-    protected $_lang = 0;
+    protected int $_lang;
 
     /**
      * FrontendNavigation constructor
@@ -631,10 +613,9 @@ class FrontendNavigation
      * Get the root category of a given category
      *
      * @param int $categoryId
-     * @return int|false
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    function getRoot($categoryId)
+    public function getRoot($categoryId): bool|int
     {
         $categoryId = cSecurity::toInteger($categoryId);
         if ($categoryId <= 0) {

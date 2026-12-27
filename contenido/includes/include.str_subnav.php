@@ -58,4 +58,4 @@ foreach ($areasNavSubs as $areasNavSub) {
 $tpl->set('s', 'CLASS', 'menuless'); // With menu (left frame)
 
 // Generate the third navigation layer
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['subnav']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['subnav']);

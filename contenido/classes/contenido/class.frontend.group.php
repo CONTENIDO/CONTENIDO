@@ -63,7 +63,7 @@ class cApiFrontendGroupCollection extends ItemCollection
         $this->select(sprintf("`idclient` = %d AND `groupname` = '%s'", $clientId, $mangledGroupName));
         if ($this->next()) {
             // Groupname exists, append random hash
-            $groupName .= md5(rand());
+            $groupName .= '_' . cRandomizer::getBytes(10);
         }
 
         $item = $this->createNewItem();

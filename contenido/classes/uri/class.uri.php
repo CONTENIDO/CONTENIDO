@@ -22,35 +22,21 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cUri
 {
+    /** Self instance. */
+    private static ?cUri $instance = null;
 
-    /**
-     * Self instance.
-     *
-     * @var cUri
-     */
-    static private $_instance;
+    /** UriBuilder instance. */
+    private cUriBuilder $_oUriBuilder;
 
-    /**
-     * UriBuilder instance.
-     *
-     * @var cUriBuilder
-     */
-    private $_oUriBuilder;
-
-    /**
-     * UriBuilder name.
-     *
-     * @var string
-     */
-    private $_sUriBuilderName;
+    /** UriBuilder name. */
+    private string $_sUriBuilderName;
 
     /**
      * Constructor to create an instance of this class.
      *
      * Is not callable from outside.
      *
-     * Gets the UriBuilder configuration and creates an UriBuilder
-     * instance.
+     * Gets the UriBuilder configuration and creates an UriBuilder instance.
      *
      * @throws cException
      */
@@ -62,15 +48,13 @@ class cUri
 
     /**
      * Returns self instance.
-     *
-     * @return cUri
      */
-    public static function getInstance()
+    public static function getInstance(): self
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**
@@ -80,12 +64,12 @@ class cUri
      *      - url: front_content.php?idcat=12&lang=1
      *      - params: ['idcat' => 12, 'lang' => 1]
      *      Required values depend on used UriBuilder, but a must-have is 'lang'.
-     * @param bool $bUseAbsolutePath [optional] Flag to create absolute Urls
-     * @param array $aConfig [optional] If not set, cUriBuilderConfig::getConfig() will be used by the UriBuilder
+     * @param bool $useAbsolutePath [optional] Flag to create absolute Urls
+     * @param array $config [optional] If not set, cUriBuilderConfig::getConfig() will be used by the UriBuilder
      * @return string The Url build by cUriBuilder
-     * @throws cDbException|cException|cInvalidArgumentException
+     * @throws cException|cInvalidArgumentException
      */
-    public function build($param, $bUseAbsolutePath = false, array $aConfig = [])
+    public function build(mixed $param, bool $useAbsolutePath = false, array $config = [])
     {
         if (!is_array($param)) {
             $arr = $this->parse($param);
@@ -100,16 +84,16 @@ class cUri
 
         // execute preprocess hook
         $aHookParams = [
-            'param' => $param, 'bUseAbsolutePath' => $bUseAbsolutePath, 'aConfig' => $aConfig
+            'param' => $param, 'bUseAbsolutePath' => $useAbsolutePath, 'aConfig' => $config
         ];
         $aResult = cApiCecHook::executeAndReturn('Contenido.Frontend.PreprocessUrlBuilding', $aHookParams);
         if ($aResult) {
             $param = (isset($aResult['param'])) ? $aResult['param'] : '';
             if (isset($aResult['bUseAbsolutePath'])) {
-                $bUseAbsolutePath = (bool)$aResult['bUseAbsolutePath'];
+                $useAbsolutePath = (bool)$aResult['bUseAbsolutePath'];
             }
             if (isset($aResult['aConfig']) && is_array($aResult['aConfig'])) {
-                $aConfig = $aResult['aConfig'];
+                $config = $aResult['aConfig'];
             }
         }
 
@@ -129,11 +113,11 @@ class cUri
         }
 
         // CON-2712
-        if ($bUseAbsolutePath === true) {
+        if ($useAbsolutePath === true) {
             $this->_oUriBuilder->setHttpBasePath(cRegistry::getFrontendUrl());
         }
 
-        $this->_oUriBuilder->buildUrl($param, $bUseAbsolutePath, $aConfig);
+        $this->_oUriBuilder->buildUrl($param, $useAbsolutePath, $config);
 
         $url = $this->_oUriBuilder->getUrl();
 
@@ -153,26 +137,26 @@ class cUri
      *      - url: front_content.php?idcat=12&lang=1
      *      - params: ['idcat' => 12, 'lang' => 1]
      *      Required values depend on used UriBuilder, but a must-have is 'lang'.
-     * @param array $aConfig [optional] If not set, cUriBuilderConfig::getConfig() will be used by the UriBuilder.
+     * @param array $config [optional] If not set, cUriBuilderConfig::getConfig() will be used by the UriBuilder.
      * @return string The redirect Url build by cUriBuilder.
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function buildRedirect($param, array $aConfig = [])
+    public function buildRedirect(mixed $param, array $config = [])
     {
-        $url = $this->build($param, true, $aConfig);
+        $url = $this->build($param, true, $config);
         return str_replace('&amp;', '&', $url);
     }
 
     /**
      * Splits passed url into its components.
      *
-     * @param string $sUrl The Url to strip down.
+     * @param string $url The Url to strip down.
      * @return array Associative array created by using parse_url() having the key 'params'
      *      which includes the parameter value pairs.
      */
-    public function parse($sUrl)
+    public function parse(string $url)
     {
-        $aUrl = @parse_url($sUrl);
+        $aUrl = @parse_url($url);
 
         if (isset($aUrl['query'])) {
             $aUrl['query'] = str_replace('&amp;', '&', $aUrl['query']);
@@ -194,7 +178,7 @@ class cUri
      */
     public function composeByComponents(array $aComponents)
     {
-        $sUrl = (isset($aComponents['scheme']) ? $aComponents['scheme'] . '://' : '') .
+        $url = (isset($aComponents['scheme']) ? $aComponents['scheme'] . '://' : '') .
             (isset($aComponents['user']) ? $aComponents['user'] . ':' : '') .
             (isset($aComponents['pass']) ? $aComponents['pass'] . '@' : '') .
             (isset($aComponents['host']) ? $aComponents['host'] : '') .
@@ -202,18 +186,18 @@ class cUri
             (isset($aComponents['path']) ? $aComponents['path'] : '') .
             (isset($aComponents['query']) ? '?' . $aComponents['query'] : '') .
             (isset($aComponents['fragment']) ? '#' . $aComponents['fragment'] : '');
-        return $sUrl;
+        return $url;
     }
 
     /**
      * Checks if passed url is an external url while performing hostname check.
      *
-     * @param string $sUrl Url to check.
+     * @param string $url Url to check.
      * @return bool True if url is an external url, otherwise false.
      */
-    public function isExternalUrl($sUrl): bool
+    public function isExternalUrl(string $url): bool
     {
-        $aComponents = $this->parse($sUrl);
+        $aComponents = $this->parse($url);
         if (!isset($aComponents['host'])) {
             return false;
         }
@@ -245,17 +229,17 @@ class cUri
      * Other Urls, even internal Urls like /unknown/path/to/some/page.html will not be identified as
      * internal url event if they are real working clean URLs.
      *
-     * @param string $sUrl Url to check.
+     * @param string $url Url to check.
      * @return bool True if url is identifiable internal url, otherwise false.
      */
-    public function isIdentifiableFrontContentUrl($sUrl): bool
+    public function isIdentifiableFrontContentUrl(string $url): bool
     {
-        if ($this->isExternalUrl($sUrl)) {
+        if ($this->isExternalUrl($url)) {
             // detect a external url, return false
             return false;
         }
 
-        $aComponents = $this->parse($sUrl);
+        $aComponents = $this->parse($url);
         if (!isset($aComponents['path']) || $aComponents['path'] == '') {
             return false;
         }
@@ -355,10 +339,8 @@ class cUri
 
     /**
      * Returns UriBuilder instance.
-     *
-     * @return cUriBuilder
      */
-    public function getUriBuilder()
+    public function getUriBuilder(): cUriBuilder
     {
         return $this->_oUriBuilder;
     }

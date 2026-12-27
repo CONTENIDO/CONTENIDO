@@ -23,123 +23,78 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 class cHTML
 {
 
-    /**
-     * Id attribute counter, used to generate unique values for id-attributes
-     *
-     * @var int
-     */
-    protected static $_idCounter = 0;
+    /** Id attribute counter, used to generate unique values for id-attributes */
+    protected static int $_idCounter = 0;
 
-    /**
-     * Flag to generate XHTML valid elements
-     *
-     * @var bool
-     */
-    protected static $_generateXHTML;
+    /** Flag to generate XHTML valid elements */
+    protected static ?bool $_generateXHTML = null;
 
-    /**
-     * Storage of the open SGML tag template
-     *
-     * @var string
-     */
-    protected $_skeletonOpen = '<%s%s>';
+    /** Storage of the open SGML tag template */
+    protected string $_skeletonOpen = '<%s%s>';
 
-    /**
-     * Storage of a single SGML tag template
-     *
-     * @var string
-     */
-    protected $_skeletonSingle;
+    /** Storage of a single SGML tag template */
+    protected string $_skeletonSingle;
 
-    /**
-     * Storage of the close SGML tag
-     *
-     * @var string
-     */
-    protected $_skeletonClose = '</%s>';
+    /** Storage of the close SGML tag */
+    protected string $_skeletonClose = '</%s>';
 
     /**
      * Defines which tag to use
      *
      * @var string
+     * @todo Check all possible types, it could be more than `string`!
      */
     protected $_tag;
 
-    /**
-     * Defines all scripts which are required by the current element
-     *
-     * @var array
-     */
-    protected $_requiredScripts = [];
+    /** Defines all scripts which are required by the current element */
+    protected array $_requiredScripts = [];
 
-    /**
-     * Defines if the current tag is a contentless tag
-     *
-     * @var bool
-     */
-    protected $_contentlessTag = true;
+    /** Defines if the current tag is a contentless tag */
+    protected bool $_contentlessTag = true;
 
-    /**
-     * Defines which JS events contain which scripts
-     *
-     * @var array
-     */
-    protected $_eventDefinitions = [];
+    /** Defines which JS events contain which scripts */
+    protected array $_eventDefinitions = [];
 
-    /**
-     * Style definitions
-     *
-     * @var array
-     */
-    protected $_styleDefinitions = [];
+    /** Style definitions */
+    protected array $_styleDefinitions = [];
 
-    /**
-     * Attributes
-     *
-     * @var array
-     */
-    protected $_attributes = [];
+    /** Attributes */
+    protected array $_attributes = [];
 
     /**
      * List of attributes which can't or shouldn't be empty.
      * See CON-980 for adding 'class' to the list.
-     *
-     * @var array
      */
-    protected $_notEmptyAttributes = ['id', 'name', 'class', 'border', 'style'];
+    protected array $_notEmptyAttributes = ['id', 'name', 'class', 'border', 'style'];
 
-    /**
-     * The content itself
-     *
-     * @var string
-     */
-    protected $_content;
+    /** The content itself */
+    protected string $_content = '';
 
     /**
      * Constructor to create an instance of this class.
      *
      * @param ?array $attributes Associative array of table tag attributes
      */
-    public function __construct(?array $attributes = NULL)
+    public function __construct(?array $attributes = null)
     {
         if (!is_null($attributes)) {
             $this->setAttributes($attributes);
         }
 
-        if (self::$_generateXHTML === NULL) {
+        if (self::$_generateXHTML === null) {
             try {
                 $renderXhtml = getEffectiveSetting('generator', 'xhtml', 'false');
             } catch (cDbException|cException $e) {
                 $renderXhtml = false;
             }
-            if ($renderXhtml == 'true') {
+            if ($renderXhtml === 'true') {
                 self::$_generateXHTML = true;
             } else {
                 self::$_generateXHTML = false;
             }
         }
 
-        if (self::$_generateXHTML === true) {
+        if (self::$_generateXHTML) {
             $this->_skeletonSingle = '<%s%s />';
         } else {
             $this->_skeletonSingle = '<%s%s>';
@@ -151,7 +106,7 @@ class cHTML
      *
      * @param bool $value
      */
-    public static function setGenerateXHTML($value)
+    public static function setGenerateXHTML($value): void
     {
         self::$_generateXHTML = cSecurity::toBoolean($value);
     }
@@ -270,11 +225,11 @@ class cHTML
      */
     public function setEvent($event, $action): self
     {
-        if (cString::getPartOfString($event, 0, 2) !== 'on' && $event != 'disabled') {
+        if (cString::getPartOfString($event, 0, 2) !== 'on' && $event !== 'disabled') {
             return $this->updateAttribute('on' . $event, conHtmlSpecialChars($action));
-        } else {
-            return $this->updateAttribute($event, conHtmlSpecialChars($action));
         }
+
+        return $this->updateAttribute($event, conHtmlSpecialChars($action));
     }
 
     /**
@@ -289,16 +244,16 @@ class cHTML
     {
         if (cString::getPartOfString($event, 0, 2) !== 'on') {
             return $this->removeAttribute('on' . $event);
-        } else {
-            return $this->removeAttribute($event);
         }
+
+        return $this->removeAttribute($event);
     }
 
     /**
      * Returns the value of the given attribute.
      *
      * @param string $attributeName Attribute name
-     * @return ?string Value or NULL if the attribute does not exist
+     * @return ?string Value or null if the attribute does not exist
      */
     public function getAttribute($attributeName)
     {
@@ -308,26 +263,26 @@ class cHTML
             return $this->_attributes[$attributeName];
         }
 
-        return NULL;
+        return null;
     }
 
     /**
      * Sets a specific attribute
      *
-     * @param string $attributeName Name of the attribute
-     * @param ?string $value [optional] Value of the attribute
+     * @param string $name Name of the attribute
+     * @param ?string|mixed $value [optional] Value of the attribute
      */
-    public function setAttribute($attributeName, $value = NULL): self
+    public function setAttribute(string $name, $value = null): self
     {
-        $attributeName = cString::toLowerCase($attributeName);
+        $name = cString::toLowerCase($name);
 
-        if ($this->_isAttributeToRemove($attributeName, $value)) {
-            $this->removeAttribute($attributeName);
+        if ($this->_isAttributeToRemove($name, $value)) {
+            $this->removeAttribute($name);
         } else {
             if (is_null($value)) {
-                $value = $attributeName;
+                $value = $name;
             }
-            $this->_attributes[$attributeName] = $value;
+            $this->_attributes[$name] = $value;
         }
 
         return $this;
@@ -336,16 +291,16 @@ class cHTML
     /**
      * Returns the assoc array(default) or string of attributes
      *
-     * @param ?bool $returnAsString [optional] Whether to return the attributes as string
+     * @param bool $returnAsString [optional] Whether to return the attributes as string
      * @return array|string
      */
-    public function getAttributes($returnAsString = false)
+    public function getAttributes(bool $returnAsString = false): array|string
     {
         if ($returnAsString) {
             return $this->_getAttrString($this->_attributes);
-        } else {
-            return $this->_attributes;
         }
+
+        return $this->_attributes;
     }
 
     /**
@@ -365,9 +320,9 @@ class cHTML
      * Updates the provided attribute without changing the other existing attributes
      *
      * @param string $name The name of the attribute
-     * @param string $value The value of the attribute with the given name
+     * @param string|mixed $value The value of the attribute with the given name
      */
-    public function updateAttribute($name, $value): self
+    public function updateAttribute(string $name, $value): self
     {
         return $this->updateAttributes([$name => $value]);
     }
@@ -393,12 +348,14 @@ class cHTML
     /**
      * Removes an attribute
      *
-     * @param string $attributeName Attribute name
+     * @param string $name Attribute name
      */
-    public function removeAttribute($attributeName): self
+    public function removeAttribute(string $name): self
     {
-        if (isset($this->_attributes[$attributeName])) {
-            unset($this->_attributes[$attributeName]);
+        $name = cString::toLowerCase($name);
+
+        if (isset($this->_attributes[$name])) {
+            unset($this->_attributes[$name]);
         }
 
         return $this;
@@ -434,18 +391,18 @@ class cHTML
      * Fills the open SGML tag skeleton
      *
      * fillSkeleton fills the SGML opener tag with the specified attributes. Attributes need to be passed
-     * in the stringyfied variant.
+     * in the stringified variant.
      *
-     * @param string $attributes Attributes string to set
+     * @param string $attributes Composed attributes string to set, e. g. `foo="bar" baz="asdf"`
      * @return string Filled SGML opener skeleton
      */
-    public function fillSkeleton($attributes): string
+    public function fillSkeleton(string $attributes): string
     {
         if ($this->_contentlessTag) {
             return sprintf($this->_skeletonSingle, $this->_tag, $attributes);
-        } else {
-            return sprintf($this->_skeletonOpen, $this->_tag, $attributes);
         }
+
+        return sprintf($this->_skeletonOpen, $this->_tag, $attributes);
     }
 
     /**
@@ -554,7 +511,7 @@ class cHTML
         } elseif (is_int($content) || is_float($content) || is_bool($content)) {
             $this->_content = $content;
         } else {
-            // Content is tring or NULL
+            // Content is tring or null
             $this->_content = is_string($content) ? $content : '';
         }
 
@@ -695,10 +652,10 @@ class cHTML
         $attributes = $this->getAttributes(true);
         if (!empty($this->_content) || !$this->_contentlessTag) {
             return $this->fillSkeleton($attributes) . $this->_content . $this->fillCloseSkeleton();
-        } else {
-            // This is a single style tag
-            return $this->fillSkeleton($attributes);
         }
+
+        // This is a single style tag
+        return $this->fillSkeleton($attributes);
     }
 
     /**

@@ -21,21 +21,21 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  *
  * @package    Core
  * @subpackage Core
+ * @template THttpRequest as cHttpRequest
  */
 abstract class cHttpRequest
 {
-
     /**
      * Creates a new cHttpRequest object. The function determines the
      * best extension to use and returns an object accordingly.
      *
      * @param string $url URL of the HTTP request
-     * @return cHttpRequestCurl|cHttpRequestSocket
+     * @return THttpRequest
      */
     public static function getHttpRequest(string $url = '')
     {
         $className = 'cHttpRequestCurl';
-        if (!function_exists('curl_exec') || CURLOPT_RETURNTRANSFER != 19913) {
+        if (!function_exists('curl_exec') || CURLOPT_RETURNTRANSFER !== 19913) {
             $className = 'cHttpRequestSocket';
         }
 
@@ -56,7 +56,7 @@ abstract class cHttpRequest
      * @param bool $returnHeaders If true, headers will be included in the response
      * @return string|bool False on error, response otherwise
      */
-    abstract public function postRequest(bool $return = true, bool $returnHeaders = false);
+    abstract public function postRequest(bool $return = true, bool $returnHeaders = false): bool|string;
 
     /**
      * Perform the request using GET.
@@ -65,7 +65,7 @@ abstract class cHttpRequest
      * @param bool $returnHeaders If true, headers will be included in the response
      * @return string|bool False on error, response otherwise
      */
-    abstract public function getRequest(bool $return = true, bool $returnHeaders = false);
+    abstract public function getRequest(bool $return = true, bool $returnHeaders = false): bool|string;
 
     /**
      * Perform the request using POST AND append all GET parameters.
@@ -74,13 +74,13 @@ abstract class cHttpRequest
      * @param bool $returnHeaders If true, headers will be included in the response
      * @return string|bool False on error, response otherwise
      */
-    abstract public function request(bool $return = true, bool $returnHeaders = false);
+    abstract public function request(bool $return = true, bool $returnHeaders = false): bool|string;
 
     /**
      * Set the GET parameters.
      *
      * @param array $getParams Associative array containing keys and values of the GET parameters
-     * @return cHttpRequest
+     * @return THttpRequest
      */
     abstract public function setGetParams(array $getParams);
 
@@ -88,7 +88,7 @@ abstract class cHttpRequest
      * Set the POST parameters.
      *
      * @param array $postParams Associative array containing keys and values of the POST parameters
-     * @return cHttpRequest
+     * @return THttpRequest
      */
     abstract public function setPostParams(array $postParams);
 
@@ -96,7 +96,7 @@ abstract class cHttpRequest
      * Set the HTTP headers.
      *
      * @param array $headers Associative array containing the HTTP headers
-     * @return cHttpRequest
+     * @return THttpRequest
      */
     abstract public function setHeaders(array $headers);
 
@@ -104,7 +104,7 @@ abstract class cHttpRequest
      * Set the request URL.
      *
      * @param string $url The URL
-     * @return cHttpRequest
+     * @return THttpRequest
      */
     abstract public function setURL(string $url);
 }

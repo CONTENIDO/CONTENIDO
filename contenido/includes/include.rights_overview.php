@@ -286,9 +286,9 @@ $tpl->next();
 
 $tpl->set('s', 'PATH_TO_CALENDER_PIC', cRegistry::getBackendUrl() . $cfg['path']['images'] . 'calendar.gif');
 
-if (($lang_short = cString::getPartOfString(cString::toLowerCase($belang), 0, 2)) !== 'en') {
-    $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $lang_short . '.js')) . "\n"
-        . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $lang_short . '.js'));
+if (($languageCode = cRegistry::getBackendLanguageCode()) !== 'en') {
+    $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $languageCode . '.js')) . "\n"
+        . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $languageCode . '.js'));
     $tpl->set('s', 'CAL_LANG', $langscripts);
 } else {
     $tpl->set('s', 'CAL_LANG', '');
@@ -443,4 +443,4 @@ $tpl->set('d', 'CATFIELD', $sGroups);
 $tpl->next();
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['rights_overview']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['rights_overview']);

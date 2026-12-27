@@ -16,14 +16,9 @@ class CurlService
     public $error;
 
     /**
-     * @param string $url
-     * @param array $data
-     * @param array $header
-     *
-     * @return \stdClass
      * @throws CurlException
      */
-    public function post(string $url, array $data, array $header = [])
+    public function post(string $url, array $data, array $header = []): stdClass
     {
         // define base options
         $options = [
@@ -36,20 +31,16 @@ class CurlService
             $options[CURLOPT_POSTFIELDS] = json_encode($data);
         }
 
-        $options = $this->_getCurlOptions($options, $header);
+        $options = $this->getCurlOptions($options, $header);
 
         $result = $this->_call($options);
         return is_bool($result) ? new stdClass() : json_decode($result);
     }
 
     /**
-     * @param string $url
-     * @param array $header
-     *
-     * @return \stdClass
      * @throws CurlException
      */
-    public function get(string $url, array $header = [])
+    public function get(string $url, array $header = []): stdClass
     {
         // define base options
         $options = [
@@ -57,13 +48,13 @@ class CurlService
             CURLOPT_URL => $url,
         ];
 
-        $options = $this->_getCurlOptions($options, $header);
+        $options = $this->getCurlOptions($options, $header);
 
         $result = $this->_call($options);
         return is_bool($result) ? new stdClass() : json_decode($result);
     }
 
-    private function _getCurlOptions(array $options, array $header = [])
+    private function getCurlOptions(array $options, array $header = []): array
     {
         $curlOptions = [
             //CURLOPT_HEADER         => true,
@@ -102,12 +93,9 @@ class CurlService
 
 
     /**
-     * @param array $options
-     *
-     * @return string|bool
      * @throws CurlException
      */
-    private function _call(array $options)
+    private function _call(array $options): bool|string
     {
         // init curl
         $curl = curl_init();

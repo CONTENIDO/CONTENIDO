@@ -116,4 +116,4 @@ $tpl->set('s', 'AJAX_URL', cRegistry::getBackendUrl() . 'ajaxmain.php');
 $tpl->set('s', 'BOX_TITLE', i18n("The layout '%s' is used for following templates") . ":");
 $tpl->set('s', 'DELETE_MESSAGE', i18n("Do you really want to delete the following layout:<br><br>%s<br>"));
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['lay_overview']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['lay_overview']);

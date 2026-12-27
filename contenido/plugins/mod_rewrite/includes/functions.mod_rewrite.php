@@ -233,7 +233,7 @@ function mr_queryAndNextRecord(string $query)
 /**
  * @deprecated Since Advanced Mod Rewrite 2.1.0, use {@see PiModRewriteUtil::arrayValue()} instead
  */
-function mr_arrayValue($array, $key, $default = NULL)
+function mr_arrayValue($array, $key, $default = null)
 {
     cDeprecated(__FUNCTION__ . ' is deprecated since Advanced Mod Rewrite 2.1.0, use PiModRewriteUtil::arrayValue() instead');
     return PiModRewriteUtil::arrayValue($array, $key, $default);
@@ -242,7 +242,7 @@ function mr_arrayValue($array, $key, $default = NULL)
 /**
  * @deprecated Since Advanced Mod Rewrite 2.1.0, use {@see PiModRewriteRequestUtil::cleanup()} instead
  */
-function mr_requestCleanup(&$data, ?array $options = NULL)
+function mr_requestCleanup(&$data, ?array $options = null)
 {
     cDeprecated(__FUNCTION__ . ' is deprecated since Advanced Mod Rewrite 2.1.0, use PiModRewriteRequestUtil::cleanup() instead');
     return PiModRewriteRequestUtil::cleanup($data, $options);
@@ -251,7 +251,7 @@ function mr_requestCleanup(&$data, ?array $options = NULL)
 /**
  * @deprecated Since Advanced Mod Rewrite 2.1.0, use {@see PiModRewriteRequestUtil::getRequest()} instead
  */
-function mr_getRequest(string $key, $default = NULL)
+function mr_getRequest(string $key, $default = null)
 {
     cDeprecated(__FUNCTION__ . ' is deprecated since Advanced Mod Rewrite 2.1.0, use PiModRewriteRequestUtil::getRequest() instead');
     return PiModRewriteRequestUtil::getRequest($key, $default);

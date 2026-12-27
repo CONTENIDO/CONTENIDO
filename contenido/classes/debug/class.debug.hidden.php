@@ -24,25 +24,19 @@ class cDebugHidden implements cDebugInterface
 {
 
     use cDebugVisibleTrait;
-    
-    /**
-     * Singleton instance
-     *
-     * @var cDebugHidden
-     */
-    private static $_instance;
+
+    /** Singleton instance */
+    private static ?cDebugHidden $instance = null;
 
     /**
      * Return singleton instance.
-     *
-     * @return cDebugHidden
      */
-    static public function getInstance(): cDebugInterface
+    static public function getInstance(): self
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**

@@ -75,7 +75,7 @@ class cApiDbfsCollection extends ItemCollection
             header('Cache-Control: '); // leave blank to avoid IE errors
             header('Pragma: '); // leave blank to avoid IE errors
             header("Content-Type: $mimeType");
-            header('Etag: ' . md5(mt_rand()));
+            header(sprintf('Etag: %s', cRandomizer::getBytes()));
 
             // Check, if output of Content-Disposition header should be skipped
             // for the mimetype

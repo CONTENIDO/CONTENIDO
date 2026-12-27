@@ -26,7 +26,7 @@ if (cRegistry::isBackendEditMode()) {
 
 // Generate instance
 $userForumArticle = new ContentUserForumModule([
-    'tpl' => cSmartyFrontend::getInstance(),
+    'template' => cSmartyFrontend::getInstance(),
     'idart' => cRegistry::getArticleId(),
     'idcat' => cRegistry::getCategoryId(),
     'idlang' => cRegistry::getLanguageId(),
@@ -43,6 +43,7 @@ $userForumArticle = new ContentUserForumModule([
         'COMMENT' => mi18n("COMMENT"),
         'USER' => mi18n("USER"),
         'EMAIL' => mi18n("EMAIL"),
+        'EMAILADR' => mi18n("EMAILADR"),
         'ARTICLE' => mi18n("ARTICLE"),
         'yourName' => mi18n("yourName"),
         'yourMailAddress' => mi18n("yourMailAddress"),

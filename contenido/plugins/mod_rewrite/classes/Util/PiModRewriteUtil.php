@@ -351,7 +351,7 @@ class PiModRewriteUtil
      * @return array|mixed Loop through of arguments
      * @throws cDbException|cInvalidArgumentException
      */
-    public static function conMoveArticles($data)
+    public static function conMoveArticles(mixed $data): mixed
     {
         PiModRewriteDebugger::log($data, __METHOD__ . ' $data');
 
@@ -384,7 +384,7 @@ class PiModRewriteUtil
      * @return array|mixed Loop through of arguments
      * @throws cDbException|cInvalidArgumentException
      */
-    public static function conCopyArtLang($data)
+    public static function conCopyArtLang(mixed $data): mixed
     {
         PiModRewriteDebugger::log($data, __METHOD__ . ' $data');
 
@@ -422,7 +422,7 @@ class PiModRewriteUtil
      * @return array|mixed Loop through of argument
      * @throws cDbException|cInvalidArgumentException|cException
      */
-    public static function conSyncArticle($data)
+    public static function conSyncArticle(mixed $data): mixed
     {
         PiModRewriteDebugger::log($data, __METHOD__ . ' $data');
 
@@ -554,7 +554,7 @@ class PiModRewriteUtil
             $oMRUrlStack = PiModRewriteUrlStackService::getInstance();
             $oMRUrlStack->add('front_content.php');
 
-            $matches = NULL;
+            $matches = null;
             preg_match_all("/([\"|\'|=])front_content\.php(.?|.+?)([\"|\'|>])/i", $code, $matches, PREG_SET_ORDER);
             foreach ($matches as $val) {
                 $oMRUrlStack->add('front_content.php' . $val[2]);
@@ -593,7 +593,7 @@ class PiModRewriteUtil
      * @param int $clientId Client id
      * @throws cDbException
      */
-    public static function setClientLanguageId(int $clientId)
+    public static function setClientLanguageId(int $clientId): void
     {
         // NOTE: Use globals here!
         global $lang;
@@ -685,7 +685,7 @@ class PiModRewriteUtil
      * @param mixed $default Default value to return
      * @return mixed Either the found value or the default value
      */
-    public static function arrayValue($array, $key, $default = NULL)
+    public static function arrayValue(mixed $array, mixed $key, mixed $default = null): mixed
     {
         if (!is_array($array)) {
             return $default;
@@ -702,7 +702,7 @@ class PiModRewriteUtil
      *
      * @param string $header Header value for redirect
      */
-    public static function responseHeader(string $header)
+    public static function responseHeader(string $header): void
     {
         header($header);
 

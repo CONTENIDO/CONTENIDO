@@ -32,9 +32,9 @@ $oClientLang = new cApiClientLanguage(false, $client, $lang);
 $oNewsletters = new NewsletterCollection();
 
 // Ensure to have numeric newsletter id
-if (isset($idnewsletter)) {
-    $idnewsletter = (int)$idnewsletter;
-}
+$idnewsletter = isset($idnewsletter)
+    ? cSecurity::toInteger($idnewsletter)
+    : null;
 
 // Include plugins
 if (cHasPlugins('newsletters')) {

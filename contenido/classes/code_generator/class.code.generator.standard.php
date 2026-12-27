@@ -232,7 +232,7 @@ class cCodeGeneratorStandard extends cCodeGeneratorAbstract
 
             // add or replace title
             if ($this->pageTitle != '') {
-                $replaceTag = '{__TITLE__' . md5(rand() . time()) . '}';
+                $replaceTag = sprintf('{__TITLE__%s}', cRandomizer::getBytes());
                 $headCode = preg_replace($reTitle, $replaceTag, $headTag, 1);
                 $pageTitle = conHtmlentities($this->pageTitle);
                 if (false !== cString::findFirstPos($headCode, $replaceTag)) {

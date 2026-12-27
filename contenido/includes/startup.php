@@ -171,6 +171,8 @@ require_once($backendPath . $cfg['path']['includes'] . 'api/functions.api.genera
 require_once($backendPath . $cfg['path']['classes'] . 'class.autoload.php');
 cAutoload::initialize($cfg);
 
+cBootstrapErrorHandler::register($cfg);
+
 // Generate arrays for available login languages
 // Author: Martin Horwath
 $localePath = $cfg['path']['contenido_locale'];

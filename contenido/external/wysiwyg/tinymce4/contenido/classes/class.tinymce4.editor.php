@@ -559,9 +559,9 @@ class cTinyMCE4Editor extends cWYSIWYGEditor
         $template->set('s', 'CONFIG', json_encode($this->_aSettings));
 
         $template->set('s', 'PATH_CONTENIDO_FULLHTML', $this->_sBackendUrl);
-        $template->set('s', 'IMAGEBROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=imagebrowser');
-        $template->set('s', 'FILEBROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=filebrowser');
-        $template->set('s', 'MEDIABROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=imagebrowser');
+        $template->set('s', 'IMAGEBROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=imagebrowser');
+        $template->set('s', 'FILEBROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=filebrowser');
+        $template->set('s', 'MEDIABROWSER', $this->_sBackendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=imagebrowser');
         $template->set('s', 'FRONTEND_PATH', $this->_sFrontendUrl);
         $template->set('s', 'CLOSE', html_entity_decode(i18n('Close editor'), ENT_COMPAT | ENT_HTML401, cRegistry::getEncoding()));
         $template->set('s', 'SAVE', html_entity_decode(i18n('Close editor and save changes'), ENT_COMPAT | ENT_HTML401, cRegistry::getEncoding()));
@@ -576,7 +576,7 @@ class cTinyMCE4Editor extends cWYSIWYGEditor
             $txtEditor->setStyle('width: ' . $this->_aSettings['width'] . '; height: ' . $this->_aSettings['height'] . ';');
         }
 
-        $return = $template->generate($this->_getEditorPath() . 'contenido/templates/template.tinymce_tpl.html', true);
+        $return = $template->fetch($this->_getEditorPath() . 'contenido/templates/template.tinymce_tpl.html');
         $return .= $txtEditor->render();
 
         return $return;

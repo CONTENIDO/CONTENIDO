@@ -33,37 +33,23 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
 
     use cDebugVisibleTrait;
 
-    /**
-     * Singleton instance
-     *
-     * @var cDebugVisibleAdv
-     */
-    private static $_instance;
+    /** Singleton instance */
+    private static ?cDebugVisibleAdv $instance = null;
 
-    /**
-     *
-     * @var array
-     */
-    protected $_aItems;
+    protected array $_aItems;
 
-    /**
-     *
-     * @var string
-     */
-    protected $_buffer;
+    protected string $_buffer;
 
     /**
      * Return singleton instance.
-     *
-     * @return cDebugVisibleAdv
      */
-    public static function getInstance(): cDebugInterface
+    public static function getInstance(): self
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
 
-        return self::$_instance;
+        return self::$instance;
     }
 
     /**
@@ -168,7 +154,9 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
 
                 ++$i;
             }
-            $sHtml .= $tpl->generate(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visibleadv'], true);
+            $sHtml .= $tpl->fetch(
+                cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visibleadv']
+            );
         }
 
         $buffer = str_replace("\'", "\\'", $this->_buffer);
@@ -182,7 +170,9 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
 
         $tpl = new cTemplate();
         $tpl->set('s', 'DBG_MESSAGE_CONTENT', $buffer);
-        $sHtml .= $tpl->generate(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_header'], true);
+        $sHtml .= $tpl->fetch(
+            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_header']
+        );
 
         // switching back to the old directory if needed
         chdir($dir);

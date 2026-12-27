@@ -411,7 +411,7 @@ if ($oRGroup->isLoaded() && $oRGroup->get('idclient') == $client && $oRGroup->ge
     $oPagerLink->setCustom('frame', $frame);
     $oPagerLink->setCustom('area', $area);
     // oPagerLink->enableAutomaticParameterAppend();
-    $oPagerLink->setCustom('contenido', $sess->id);
+    $oPagerLink->setCustom('contenido', $sess->getId());
 
     $oMemberPager = new cGuiObjectPager(
         "d82a3ff0-52d9-11db-b0de-0800200c9a66", $iMembers, $requestMemberElemPerPage,
@@ -552,12 +552,13 @@ if ($oRGroup->isLoaded() && $oRGroup->get('idclient') == $client && $oRGroup->ge
     // If elemperpage is something else than "all", get item count based on
     // filters
     if ($requestOutsiderElemPerPage > 0) {
-        $oOutsiders->flexSelect("", "", $sSQL, "");
+        $oOutsiders->flexSelect("", "", $sSQL);
         // Getting item count without limit (for page function) - better idea anyone (performance)?
         $iOutsiders = $oOutsiders->count();
 
         $sSQLLimit = " LIMIT " . $requestOutsiderElemPerPage * ($requestOutsiderPage - 1) . ", " . $requestOutsiderElemPerPage;
     } else {
+        $iOutsiders = 0;
         $iMembers = 0;
         $sSQLLimit = "";
     }
@@ -570,7 +571,7 @@ if ($oRGroup->isLoaded() && $oRGroup->get('idclient') == $client && $oRGroup->ge
     }
 
     $sSQL .= $sSQLSort . $sSQLLimit;
-    $oOutsiders->flexSelect("", "", $sSQL, "");
+    $oOutsiders->flexSelect("", "", $sSQL);
 
     $aItems = [];
     while ($oRecipient = $oOutsiders->next()) {
@@ -609,7 +610,7 @@ if ($oRGroup->isLoaded() && $oRGroup->get('idclient') == $client && $oRGroup->ge
     $oPagerLink->setCustom('frame', $frame);
     $oPagerLink->setCustom('area', $area);
     // oPagerLink->enableAutomaticParameterAppend();
-    $oPagerLink->setCustom('contenido', $sess->id);
+    $oPagerLink->setCustom('contenido', $sess->getId());
 
     $oOutsiderPager = new cGuiObjectPager(
         "4d3a7330-52eb-11db-b0de-0800200c9a66", $iOutsiders, $requestOutsiderElemPerPage,

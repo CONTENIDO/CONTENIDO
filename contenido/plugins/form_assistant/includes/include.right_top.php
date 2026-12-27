@@ -29,7 +29,7 @@ switch ($area) {
 
         // show blank menu when form was just deleted
         if (PifaRightBottomFormPage::DELETE_FORM === $action) {
-            $tpl->generate($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
+            $tpl->display($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
             break;
         }
 
@@ -96,4 +96,4 @@ switch ($area) {
 $tpl->set('s', 'COLSPAN', ($tpl->dyn_cnt * 2) + 2);
 
 // Generate the third navigation layer
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['subnav']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['subnav']);

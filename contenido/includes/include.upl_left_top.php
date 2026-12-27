@@ -66,7 +66,7 @@ $form = new cHTMLForm('search');
 $form->appendContent($sSearch . ' ' . $submitImg);
 $form->setVar('area', $area);
 $form->setVar('frame', $frame);
-$form->setVar('contenido', $sess->id);
+$form->setVar('contenido', $sess->getId());
 $form->setVar('appendparameters', $appendparameters);
 $tpl->set('s', 'SEARCHFORM', $form->render());
 $tpl->set('s', 'SEARCHTITLE', i18n('Search for'));
@@ -120,4 +120,4 @@ if ($searchfor != '') {
 $tpl->set('d', 'PATH', $pathstring);
 $tpl->next();
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['upl_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['upl_left_top']);

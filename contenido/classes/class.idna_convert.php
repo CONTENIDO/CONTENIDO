@@ -57,55 +57,46 @@ class idna_convert
     // Internal settings, do not mess with them
     protected static $safe_mode;
     protected static $safe_char;
-    protected $_punycode_prefix = 'xn--';
-    protected $_invalid_ucs = 0x80000000;
-    protected $_max_ucs = 0x10FFFF;
-    protected $_base = 36;
-    protected $_tmin = 1;
-    protected $_tmax = 26;
-    protected $_skew = 38;
-    protected $_damp = 700;
-    protected $_initial_bias = 72;
-    protected $_initial_n = 0x80;
-    protected $_sbase = 0xAC00;
-    protected $_lbase = 0x1100;
-    protected $_vbase = 0x1161;
-    protected $_tbase = 0x11A7;
-    protected $_lcount = 19;
-    protected $_vcount = 21;
-    protected $_tcount = 28;
-    protected $_ncount = 588;   // _vcount * _tcount
-    protected $_scount = 11172; // _lcount * _tcount * _vcount
-    protected $_error = false;
-
-    protected static $_mb_string_overload = NULL;
+    protected string $_punycode_prefix = 'xn--';
+    protected int $_invalid_ucs = 0x80000000;
+    protected int $_max_ucs = 0x10FFFF;
+    protected int $_base = 36;
+    protected int $_tmin = 1;
+    protected int $_tmax = 26;
+    protected int $_skew = 38;
+    protected int $_damp = 700;
+    protected int $_initial_bias = 72;
+    protected int $_initial_n = 0x80;
+    protected int $_sbase = 0xAC00;
+    protected int $_lbase = 0x1100;
+    protected int $_vbase = 0x1161;
+    protected int $_tbase = 0x11A7;
+    protected int $_lcount = 19;
+    protected int $_vcount = 21;
+    protected int $_tcount = 28;
+    protected int $_ncount = 588;   // _vcount * _tcount
+    protected int $_scount = 11172; // _lcount * _tcount * _vcount
+    protected ?string $_error = null;
 
     // See {@link set_paramter()} for details of how to change the following
     // settings from within your script / application
-    protected $_api_encoding = 'utf8';   // Default input charset is UTF-8
-    protected $_allow_overlong = false;  // Overlong UTF-8 encodings are forbidden
-    protected $_strict_mode = false;     // Behave strict or not
-    protected $_idn_version = 2003;      // Can be either 2003 (old, default) or 2008
-    public $last = 0;
+    protected string $_api_encoding = 'utf8';   // Default input charset is UTF-8
+    protected bool $_allow_overlong = false;  // Overlong UTF-8 encodings are forbidden
+    protected bool $_strict_mode = false;     // Behave strict or not
+    protected int $_idn_version = 2003;      // Can be either 2003 (old, default) or 2008
+    public int|float $last = 0;
 
     /**
      * the constructor
      *
-     * @param array|bool $options
      * @since 0.5.2
      */
-    public function __construct($options = false)
+    public function __construct(bool|array $options = false)
     {
         $this->last = $this->_sbase + $this->_lcount * $this->_vcount * $this->_tcount;
         // If parameters are given, pass these to the respective method
         if (is_array($options)) {
             $this->set_parameter($options);
-        }
-
-        // populate mbstring overloading cache if not set
-        if (self::$_mb_string_overload === NULL) {
-            self::$_mb_string_overload = (extension_loaded('mbstring')
-                && (ini_get('mbstring.func_overload') & 0x02) === 0x02);
         }
     }
 
@@ -120,10 +111,10 @@ class idna_convert
      *      by silently ignoring errors and returning the original input instead
      *
      * @param mixed $option Parameter to set (string: single parameter; array of Parameter => Value pairs)
-     * @param string|bool $value Value to use (if parameter 1 is a string)
+     * @param bool|string $value Value to use (if parameter 1 is a string)
      * @return   bool true on success, false otherwise
      */
-    public function set_parameter($option, $value = false)
+    public function set_parameter(mixed $option, bool|string $value = false): bool
     {
         if (!is_array($option)) {
             $option = [$option => $value];
@@ -143,10 +134,10 @@ class idna_convert
                     }
                     break;
                 case 'overlong':
-                    $this->_allow_overlong = ($v) ? true : false;
+                    $this->_allow_overlong = (bool) $v;
                     break;
                 case 'strict':
-                    $this->_strict_mode = ($v) ? true : false;
+                    $this->_strict_mode = (bool) $v;
                     break;
                 case 'idn_version':
                     if (in_array($v, ['2003', '2008'])) {
@@ -173,10 +164,10 @@ class idna_convert
     /**
      * Decode a given ACE domain name
      * @param string $input Domain name (ACE string)
-     * @param string|bool $one_time_encoding
-     * @return string|false Decoded Domain name (UTF-8 or UCS-4)
+     * @param bool|string $one_time_encoding
+     * @return array|string|false Decoded Domain name (UTF-8 or UCS-4)
      */
-    public function decode($input, $one_time_encoding = false)
+    public function decode(string $input, bool|string $one_time_encoding = false): array|bool|string
     {
         // Optionally set
         if ($one_time_encoding) {
@@ -223,7 +214,7 @@ class idna_convert
             }
             $email_pref = join('.', $arr);
             $return = $email_pref . '@' . $input;
-        } elseif (preg_match('![:\./]!', $input)) { // Or a complete domain name (with or without paths / parameters)
+        } elseif (preg_match('![:./]!', $input)) { // Or a complete domain name (with or without paths / parameters)
             // No no in strict mode
             if ($this->_strict_mode) {
                 $this->_error('Only simple domain name parts can be handled in strict mode');
@@ -239,19 +230,12 @@ class idna_convert
                     }
                 }
                 $parsed['host'] = join('.', $arr);
-                $return =
-                    (empty($parsed['scheme']) ? '' : $parsed['scheme'] . (cString::toLowerCase($parsed['scheme']) == 'mailto' ? ':' : '://'))
-                    . (empty($parsed['user']) ? '' : $parsed['user'] . (empty($parsed['pass']) ? '' : ':' . $parsed['pass']) . '@')
-                    . $parsed['host']
-                    . (empty($parsed['port']) ? '' : ':' . $parsed['port'])
-                    . (empty($parsed['path']) ? '' : $parsed['path'])
-                    . (empty($parsed['query']) ? '' : '?' . $parsed['query'])
-                    . (empty($parsed['fragment']) ? '' : '#' . $parsed['fragment']);
+                $return = $this->buildUrl($parsed);
             } else { // parse_url seems to have failed, try without it
                 $arr = explode('.', $input);
                 foreach ($arr as $k => $v) {
                     $conv = $this->_decode($v);
-                    $arr[$k] = ($conv) ? $conv : $v;
+                    $arr[$k] = ($conv) ?: $v;
                 }
                 $return = join('.', $arr);
             }
@@ -263,7 +247,7 @@ class idna_convert
         }
         // The output is UTF-8 by default, other output formats need conversion here
         // If one time encoding is given, use this, else the objects property
-        switch (($one_time_encoding) ? $one_time_encoding : $this->_api_encoding) {
+        switch (($one_time_encoding) ?: $this->_api_encoding) {
             case 'utf8':
                 return $return;
             case 'ucs4_string':
@@ -282,20 +266,21 @@ class idna_convert
      * @param bool $one_time_encoding
      * @return string|false Encoded Domain name (ACE string)
      */
-    public function encode($decoded, $one_time_encoding = false)
+    public function encode(string $decoded, bool $one_time_encoding = false): bool|string
     {
         // Forcing conversion of input to UCS4 array
         // If one time encoding is given, use this, else the objects property
-        switch ($one_time_encoding ? $one_time_encoding : $this->_api_encoding) {
+        switch ($one_time_encoding ?: $this->_api_encoding) {
             case 'utf8':
                 $decoded = $this->_utf8_to_ucs4($decoded);
                 break;
             case 'ucs4_string':
                 $decoded = $this->_ucs4_string_to_ucs4($decoded);
+                break;
             case 'ucs4_array':
                 break;
             default:
-                $this->_error('Unsupported input format: ' . ($one_time_encoding ? $one_time_encoding : $this->_api_encoding));
+                $this->_error('Unsupported input format: ' . ($one_time_encoding ?: $this->_api_encoding));
                 return false;
         }
 
@@ -329,7 +314,6 @@ class idna_convert
                     } else {
                         // Skip first char
                         if ($k) {
-                            $encoded = '';
                             $encoded = $this->_encode(array_slice($decoded, $last_begin, (($k) - $last_begin)));
                             if ($encoded) {
                                 $output .= $encoded;
@@ -345,7 +329,6 @@ class idna_convert
         // Catch the rest of the string
         if ($last_begin) {
             $inp_len = count($decoded);
-            $encoded = '';
             $encoded = $this->_encode(array_slice($decoded, $last_begin, (($inp_len) - $last_begin)));
             if ($encoded) {
                 $output .= $encoded;
@@ -369,7 +352,7 @@ class idna_convert
      * @return  string|false The URI encoded to Punycode, everything but the host component is left alone
      * @since 0.6.4
      */
-    public function encode_uri($uri)
+    public function encode_uri(string $uri): bool|string
     {
         $parsed = parse_url($uri);
         if (!isset($parsed['host'])) {
@@ -384,32 +367,21 @@ class idna_convert
             }
         }
         $parsed['host'] = join('.', $arr);
-        $return =
-            (empty($parsed['scheme']) ? '' : $parsed['scheme'] . (cString::toLowerCase($parsed['scheme']) == 'mailto' ? ':' : '://'))
-            . (empty($parsed['user']) ? '' : $parsed['user'] . (empty($parsed['pass']) ? '' : ':' . $parsed['pass']) . '@')
-            . $parsed['host']
-            . (empty($parsed['port']) ? '' : ':' . $parsed['port'])
-            . (empty($parsed['path']) ? '' : $parsed['path'])
-            . (empty($parsed['query']) ? '' : '?' . $parsed['query'])
-            . (empty($parsed['fragment']) ? '' : '#' . $parsed['fragment']);
-        return $return;
+        return $this->buildUrl($parsed);
     }
 
     /**
-     * Use this method to get the last error occurred
-     * @return string The last error, that occurred
+     * Use this method to get the last error occurred.
      */
-    public function get_last_error()
+    public function get_last_error(): ?string
     {
         return $this->_error;
     }
 
     /**
      * The actual decoding algorithm
-     * @param string $encoded
-     * @return string|false
      */
-    protected function _decode($encoded)
+    protected function _decode(string $encoded): bool|string
     {
         $decoded = [];
         // find the Punycode prefix
@@ -465,10 +437,8 @@ class idna_convert
 
     /**
      * The actual encoding algorithm
-     * @param array $decoded
-     * @return mixed
      */
-    protected function _encode($decoded)
+    protected function _encode(array $decoded): string|bool
     {
         // We cannot encode a domain name containing the Punycode prefix
         $extract = self::byteLength($this->_punycode_prefix);
@@ -481,7 +451,7 @@ class idna_convert
         }
         // We will not try to encode strings consisting of basic code points only
         $encodable = false;
-        foreach ($decoded as $k => $v) {
+        foreach ($decoded as $v) {
             if ($v > 0x7a) {
                 $encodable = true;
                 break;
@@ -548,7 +518,7 @@ class idna_convert
                         if ($q < $t) {
                             break;
                         }
-                        $encoded .= $this->_encode_digit(intval($t + (($q - $t) % ($this->_base - $t)))); //v0.4.5 Changed from ceil() to intval()
+                        $encoded .= $this->_encode_digit($t + (($q - $t) % ($this->_base - $t))); //v0.4.5 Changed from ceil() to intval()
                         $q = (int)(($q - $t) / ($this->_base - $t));
                     }
                     $encoded .= $this->_encode_digit($q);
@@ -566,12 +536,8 @@ class idna_convert
 
     /**
      * Adapt the bias according to the current code point and position
-     * @param int $delta
-     * @param int $npoints
-     * @param int $is_first
-     * @return int
      */
-    protected function _adapt($delta, $npoints, $is_first)
+    protected function _adapt(int $delta, int $npoints, bool $is_first): int
     {
         $delta = intval($is_first ? ($delta / $this->_damp) : ($delta / 2));
         $delta += intval($delta / $npoints);
@@ -583,20 +549,16 @@ class idna_convert
 
     /**
      * Encoding a certain digit
-     * @param int|string $d
-     * @return string
      */
-    protected function _encode_digit($d)
+    protected function _encode_digit(int|string $d): string
     {
         return chr($d + 22 + 75 * ($d < 26));
     }
 
     /**
      * Decode a certain digit
-     * @param int|string $cp
-     * @return int
      */
-    protected function _decode_digit($cp)
+    protected function _decode_digit(int|string $cp): int
     {
         $cp = ord($cp);
         return ($cp - 48 < 10) ? $cp - 22 : (($cp - 65 < 26) ? $cp - 65 : (($cp - 97 < 26) ? $cp - 97 : $this->_base));
@@ -606,7 +568,7 @@ class idna_convert
      * Internal error handling method
      * @param string $error
      */
-    protected function _error($error = '')
+    protected function _error(string $error = ''): void
     {
         $this->_error = $error;
     }
@@ -617,10 +579,9 @@ class idna_convert
      * @param array $input Unicode Characters
      * @return array|bool Unicode Characters, Nameprep'd
      */
-    protected function _nameprep($input)
+    protected function _nameprep(array $input): bool|array
     {
         $output = [];
-        $error = false;
 
         // Mapping
         // Walking through the input array, performing the required steps on each of
@@ -697,19 +658,19 @@ class idna_convert
     /**
      * Decomposes a Hangul syllable
      * (see https://www.unicode.org/unicode/reports/tr15/#Hangul
-     * @param int $char 32bit UCS4 code point
+     * @param mixed $char 32bit UCS4 code point
      * @return array Either Hangul Syllable decomposed or original 32bit value as one value array
      */
-    protected function _hangul_decompose($char)
+    protected function _hangul_decompose(mixed $char): array
     {
         $sindex = (int)$char - $this->_sbase;
         if ($sindex < 0 || $sindex >= $this->_scount) {
             return [$char];
         }
         $result = [];
-        $result[] = (int)$this->_lbase + $sindex / $this->_ncount;
-        $result[] = (int)$this->_vbase + ($sindex % $this->_ncount) / $this->_tcount;
-        $T = intval($this->_tbase + $sindex % $this->_tcount);
+        $result[] = $this->_lbase + $sindex / $this->_ncount;
+        $result[] = $this->_vbase + ($sindex % $this->_ncount) / $this->_tcount;
+        $T = $this->_tbase + $sindex % $this->_tcount;
         if ($T != $this->_tbase) {
             $result[] = $T;
         }
@@ -722,7 +683,7 @@ class idna_convert
      * @param array $input Decomposed UCS4 sequence
      * @return array UCS4 sequence with syllables composed
      */
-    protected function _hangul_compose($input)
+    protected function _hangul_compose(array $input): array
     {
         $inp_len = count($input);
         if (!$inp_len) {
@@ -749,7 +710,7 @@ class idna_convert
             // Find out, whether two current characters form L and V
             if (0 <= $lindex && $lindex < $this->_lcount && 0 <= $vindex && $vindex < $this->_vcount) {
                 // create syllable of form LV
-                $last = (int)$this->_sbase + ($lindex * $this->_vcount + $vindex) * $this->_tcount;
+                $last = $this->_sbase + ($lindex * $this->_vcount + $vindex) * $this->_tcount;
                 $result[(count($result) - 1)] = $last; // reset last
                 continue; // discard char
             }
@@ -765,17 +726,17 @@ class idna_convert
      * @param int $char Wide char to check (32bit integer)
      * @return int Combining class if found, else 0
      */
-    protected function _get_combining_class($char)
+    protected function _get_combining_class(int $char): int
     {
-        return isset(self::$NP['norm_combcls'][$char]) ? self::$NP['norm_combcls'][$char] : 0;
+        return self::$NP['norm_combcls'][$char] ?? 0;
     }
 
     /**
      * Applies the canonical ordering of a decomposed UCS4 sequence
-     * @param array $nput Decomposed UCS4 sequence
+     * @param array $input Decomposed UCS4 sequence
      * @return array Ordered USC4 sequence
      */
-    protected function _apply_cannonical_ordering($input)
+    protected function _apply_cannonical_ordering(array $input): array
     {
         $swap = true;
         $size = count($input);
@@ -809,7 +770,7 @@ class idna_convert
      * @param array $input UCS4 Decomposed sequence
      * @return array|false Ordered USC4 sequence
      */
-    protected function _combine($input)
+    protected function _combine(array $input): bool|array
     {
         $inp_len = count($input);
         foreach (self::$NP['replacemaps'] as $np_src => $np_target) {
@@ -850,10 +811,8 @@ class idna_convert
      * 6       31  1111110x 10xxxxxx 10xxxxxx 10xxxxxx 10xxxxxx 10xxxxxx
      * Each x represents a bit that can be used to store character data.
      * The five and six byte sequences are part of Annex D of ISO/IEC 10646-1:2000
-     * @param string $input
-     * @return int[]|false
      */
-    protected function _utf8_to_ucs4($input)
+    protected function _utf8_to_ucs4(string $input): array|bool
     {
         $output = [];
         $out_len = 0;
@@ -861,17 +820,18 @@ class idna_convert
         $mode = 'next';
         $test = 'none';
         for ($k = 0; $k < $inp_len; ++$k) {
+            $start_byte = null;
             $v = ord($input[$k]); // Extract byte from input string
             if ($v < 128) { // We found an ASCII char - put into stirng as is
                 $output[$out_len] = $v;
                 ++$out_len;
-                if ('add' == $mode) {
+                if ($mode === 'add') {
                     $this->_error('Conversion from UTF-8 to UCS-4 failed: malformed input at byte ' . $k);
                     return false;
                 }
                 continue;
             }
-            if ('next' == $mode) { // Try to find the next start byte; determine the width of the Unicode char
+            if ($mode === 'next') { // Try to find the next start byte; determine the width of the Unicode char
                 $start_byte = $v;
                 $mode = 'add';
                 $test = 'range';
@@ -894,13 +854,13 @@ class idna_convert
                     $this->_error('This might be UTF-8, but I don\'t understand it at byte ' . $k);
                     return false;
                 }
-                if ('add' == $mode) {
-                    $output[$out_len] = (int)$v;
+                if ($mode === 'add') {
+                    $output[$out_len] = $v;
                     ++$out_len;
                     continue;
                 }
             }
-            if ('add' == $mode) {
+            if ($mode === 'add') {
                 if (!$this->_allow_overlong && $test == 'range') {
                     $test = 'none';
                     if (($v < 0xA0 && $start_byte == 0xE0) || ($v < 0x90 && $start_byte == 0xF0) || ($v > 0x8F && $start_byte == 0xF4)) {
@@ -921,16 +881,15 @@ class idna_convert
                 }
             }
         } // for
+
         return $output;
     }
 
     /**
      * Convert UCS-4 string into UTF-8 string
      * See _utf8_to_ucs4() for details
-     * @param string[] $input
-     * @return string
      */
-    protected function _ucs4_to_utf8($input)
+    protected function _ucs4_to_utf8(array $input): bool|string
     {
         $output = '';
         foreach ($input as $k => $v) {
@@ -954,11 +913,8 @@ class idna_convert
 
     /**
      * Convert UCS-4 array into UCS-4 string
-     *
-     * @param array $input
-     * @return string
      */
-    protected function _ucs4_to_ucs4_string($input)
+    protected function _ucs4_to_ucs4_string(array $input): string
     {
         $output = '';
         // Take array values and split output to 4 bytes per value
@@ -970,12 +926,9 @@ class idna_convert
     }
 
     /**
-     * Convert UCS-4 strin into UCS-4 garray
-     *
-     * @param string $input
-     * @return array|bool
+     * Convert UCS-4 strin into UCS-4 array
      */
-    protected function _ucs4_string_to_ucs4($input)
+    protected function _ucs4_string_to_ucs4(string $input): bool|array
     {
         $output = [];
         $inp_len = self::byteLength($input);
@@ -1004,12 +957,9 @@ class idna_convert
      * @param string $string the string for which to get the length.
      * @return int the length of the string in bytes.
      */
-    protected static function byteLength($string)
+    protected static function byteLength(string $string): int
     {
-        if (self::$_mb_string_overload) {
-            return cString::getStringLength($string, '8bit');
-        }
-        return cString::getStringLength((binary)$string);
+        return cString::getStringLength($string);
     }
 
     /**
@@ -1042,6 +992,18 @@ class idna_convert
         return $instances[$signature];
     }
 
+    private function buildUrl(array $parsed): string
+    {
+        return
+            (empty($parsed['scheme']) ? '' : $parsed['scheme'] . (cString::toLowerCase($parsed['scheme']) == 'mailto' ? ':' : '://'))
+            . (empty($parsed['user']) ? '' : $parsed['user'] . (empty($parsed['pass']) ? '' : ':' . $parsed['pass']) . '@')
+            . $parsed['host']
+            . (empty($parsed['port']) ? '' : ':' . $parsed['port'])
+            . (empty($parsed['path']) ? '' : $parsed['path'])
+            . (empty($parsed['query']) ? '' : '?' . $parsed['query'])
+            . (empty($parsed['fragment']) ? '' : '#' . $parsed['fragment']);
+    }
+
     /**
      * Holds all relevant mapping tables
      * See RFC3454 for details
@@ -1049,7 +1011,7 @@ class idna_convert
      * @var array
      * @since 0.5.2
      */
-    protected static $NP = array
+    protected static array $NP = array
     ('map_nothing' => array(0xAD, 0x34F, 0x1806, 0x180B, 0x180C, 0x180D, 0x200B, 0x200C
         , 0x200D, 0x2060, 0xFE00, 0xFE01, 0xFE02, 0xFE03, 0xFE04, 0xFE05, 0xFE06, 0xFE07
         , 0xFE08, 0xFE09, 0xFE0A, 0xFE0B, 0xFE0C, 0xFE0D, 0xFE0E, 0xFE0F, 0xFEFF

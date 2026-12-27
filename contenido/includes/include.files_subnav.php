@@ -27,7 +27,7 @@ $sess = cRegistry::getSession();
 $file = $_GET['file'] ?? null;
 if (!$file) {
     $tpl->reset();
-    $tpl->generate($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
+    $tpl->display($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
     return;
 }
 
@@ -70,4 +70,4 @@ if (isset($_GET['history']) && $_GET['history'] == 'true') {
 }
 
 // Generate the third navigation layer
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['file_subnav']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['file_subnav']);

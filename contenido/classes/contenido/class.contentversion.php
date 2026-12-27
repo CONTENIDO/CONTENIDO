@@ -156,7 +156,7 @@ class cApiContentVersion extends Item
      *
      * @throws cException
      */
-    public function markAsCurrent()
+    public function markAsCurrent(): void
     {
         // try to get item from database
         $content = new cApiContent();
@@ -192,7 +192,7 @@ class cApiContentVersion extends Item
      * @param mixed $deleted
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function markAsEditable($version, $deleted)
+    public function markAsEditable($version, $deleted): void
     {
         // get parameters for editable version
         $parameters = $this->toArray();
@@ -235,15 +235,14 @@ class cApiContentVersion extends Item
             // entry in cache found, load entry from cache
             $this->loadByRecordSet($recordSet);
             return true;
-        } else {
-            return $this->_loadByWhereClause($this->db->prepare(
-                '`idartlang` = %d AND `idtype` = %d AND `typeid` = %d AND `version` <= %d GROUP BY `pk` desc LIMIT 1',
-                $contentParameters['idartlang'],
-                $contentParameters['idtype'],
-                $contentParameters['typeid'],
-                $contentParameters['version']
-            ));
         }
-    }
 
+        return $this->_loadByWhereClause($this->db->prepare(
+            '`idartlang` = %d AND `idtype` = %d AND `typeid` = %d AND `version` <= %d GROUP BY `pk` desc LIMIT 1',
+            $contentParameters['idartlang'],
+            $contentParameters['idtype'],
+            $contentParameters['typeid'],
+            $contentParameters['version']
+        ));
+    }
 }

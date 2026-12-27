@@ -93,7 +93,7 @@ class cHTMLInputSelectElement extends cHTMLSelectElement
         $db->query($sql);
 
         $iCount = $db->numRows();
-        if ($iCount == 0) {
+        if ($iCount === 0) {
             return 0;
         }
 
@@ -177,7 +177,7 @@ class cHTMLInputSelectElement extends cHTMLSelectElement
         $db->query($sql);
 
         $iCount = $db->numRows();
-        if ($iCount == 0) {
+        if ($iCount === 0) {
             return 0;
         }
 
@@ -268,7 +268,7 @@ class cHTMLInputSelectElement extends cHTMLSelectElement
         $db->query($sql);
 
         $iCount = $db->numRows();
-        if ($iCount == 0) {
+        if ($iCount === 0) {
             return 0;
         }
 
@@ -465,7 +465,7 @@ class UI_Config_Table
     }
 
     /**
-     * Add inline javascript
+     * Add inline JavaScript.
      *
      * @internal Trick: To save multiple selections in <select>-Element, add some JS which saves
      *      the selection, comma separated in a hidden input field on change.
@@ -474,7 +474,7 @@ class UI_Config_Table
      */
     protected function _getMultiSelJS(): string
     {
-        $script = '
+        return '
 <script type="text/javascript">
 try {
     function fncUpdateSel(selectBox, storage) {
@@ -496,8 +496,6 @@ try {
 } catch (e) { }
 </script>
 ';
-
-        return $script;
     }
 
     /**
@@ -535,7 +533,7 @@ try {
                     }
 
                     $tplCell->set('s', 'CONTENT', $data);
-                    $line .= $tplCell->generate($this->_tplCellCode, true, false);
+                    $line .= $tplCell->fetch($this->_tplCellCode);
                 }
 
                 // Row
@@ -543,14 +541,13 @@ try {
                 $template->next();
             }
         }
-        $rendered = $template->generate($this->_tplTableFile, true, false);
+        $rendered = $template->fetch($this->_tplTableFile);
 
         if ($print) {
             echo $rendered;
             return null;
-        } else {
-            return $rendered;
         }
-    }
 
+        return $rendered;
+    }
 }

@@ -79,7 +79,7 @@ class cApiFrontendUserCollection extends ItemCollection
         $this->select(sprintf("`idclient` = %d AND `username` = '%s'", $client, $this->escape($username)));
         if ($this->next()) {
             return $this->create(
-                $username . '_' . cString::getPartOfString(md5(rand()), 0, 10),
+                $username . '_' . cRandomizer::getBytes(10),
                 $password
             );
         }

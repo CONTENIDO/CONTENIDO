@@ -12,7 +12,7 @@
 // assert CONTENIDO framework
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
-$action = $_REQUEST['action'];
+$action = $_REQUEST['action'] ?? '';
 
 try {
     $ajaxHandler = new PifaAjaxHandler();

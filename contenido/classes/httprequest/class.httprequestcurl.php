@@ -19,6 +19,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  *
  * @package    Core
  * @subpackage Core
+ * @extends cHttpRequest<cHttpRequestCurl>
  */
 class cHttpRequestCurl extends cHttpRequest
 {
@@ -28,25 +29,19 @@ class cHttpRequestCurl extends cHttpRequest
      */
     protected $curl;
 
-    /**
-     * @var array Array for the post parameters.
-     */
-    protected $postParams;
+    /** Array for the post parameters. */
+    protected array $postParams = [];
 
-    /**
-     * @var array Array for the get parameters.
-     */
-    protected $getParams;
+    /** Array for the get parameters. */
+    protected array $getParams = [];
 
     /**
      * @var array Array for the HTTP-headers.
      */
-    protected $headers;
+    protected array $headers = [];
 
-    /**
-     * @var string Request URL.
-     */
-    protected $url;
+    /** Request URL. */
+    protected string $url;
 
     /**
      * @inheritDoc
@@ -59,9 +54,8 @@ class cHttpRequestCurl extends cHttpRequest
 
     /**
      * @inheritDoc
-     * @return cHttpRequestCurl
      */
-    public function setGetParams(array $getParams)
+    public function setGetParams(array $getParams): static
     {
         $this->getParams = $getParams;
 
@@ -70,9 +64,8 @@ class cHttpRequestCurl extends cHttpRequest
 
     /**
      * @inheritDoc
-     * @return cHttpRequestCurl
      */
-    public function setPostParams(array $postParams)
+    public function setPostParams(array $postParams): static
     {
         $this->postParams = $postParams;
 
@@ -81,9 +74,8 @@ class cHttpRequestCurl extends cHttpRequest
 
     /**
      * @inheritDoc
-     * @return cHttpRequestCurl
      */
-    public function setHeaders(array $headers)
+    public function setHeaders(array $headers): static
     {
         $this->headers = $headers;
 
@@ -92,9 +84,8 @@ class cHttpRequestCurl extends cHttpRequest
 
     /**
      * @inheritDoc
-     * @return cHttpRequestCurl
      */
-    public function setURL(string $url)
+    public function setURL(string $url): static
     {
         $this->url = $url;
 
@@ -104,9 +95,9 @@ class cHttpRequestCurl extends cHttpRequest
     /**
      * Inserts the POST array into the headers and encodes it.
      */
-    protected function preparePostRequest()
+    protected function preparePostRequest(): void
     {
-        if (is_array($this->postParams)) {
+        if (!empty($this->postParams)) {
             $this->setOpt(CURLOPT_POST, 1);
             $this->setOpt(CURLOPT_POSTFIELDS, $this->postParams);
         }
@@ -115,9 +106,9 @@ class cHttpRequestCurl extends cHttpRequest
     /**
      * Appends the GET array to the URL.
      */
-    protected function prepareGetRequest()
+    protected function prepareGetRequest(): void
     {
-        if (is_array($this->getParams)) {
+        if (!empty($this->getParams)) {
             if (!cString::contains($this->url, '?')) {
                 $this->url .= "?";
             } else {
@@ -134,12 +125,13 @@ class cHttpRequestCurl extends cHttpRequest
     /**
      * Reads all the custom headers and add them to the header string.
      */
-    protected function prepareHeaders()
+    protected function prepareHeaders(): void
     {
-        $curlHeaders = [];
-        if (!is_array($this->headers)) {
+        if (empty($this->headers)) {
             return;
         }
+
+        $curlHeaders = [];
         foreach ($this->headers as $key => $value) {
             $headerString = '';
             if (is_array($value)) {
@@ -161,7 +153,7 @@ class cHttpRequestCurl extends cHttpRequest
      * @param bool $returnHeaders Weather the headers should be included in the response
      * @return string|bool
      */
-    protected function sendRequest(bool $return, string $method, bool $returnHeaders)
+    protected function sendRequest(bool $return, string $method, bool $returnHeaders): bool|string
     {
         $this->setOpt(CURLOPT_RETURNTRANSFER, true);
         $this->setOpt(CURLOPT_HEADER, true);
@@ -169,7 +161,7 @@ class cHttpRequestCurl extends cHttpRequest
 
         $this->prepareHeaders();
         $this->prepareGetRequest();
-        if ($method == 'POST') {
+        if ($method === 'POST') {
             $this->preparePostRequest();
         }
 
@@ -183,16 +175,16 @@ class cHttpRequestCurl extends cHttpRequest
                 );
             }
             return $string;
-        } else {
-            return cString::findFirstPos(cString::strstr($string, "\r\n", true), '200') !== false
-                || cString::findFirstPos(cString::strstr($string, "\r\n", true), '100') !== false;
         }
+
+        return cString::findFirstPos(cString::strstr($string, "\r\n", true), '200') !== false
+            || cString::findFirstPos(cString::strstr($string, "\r\n", true), '100') !== false;
     }
 
     /**
      * @inheritDoc
      */
-    public function postRequest(bool $return = true, bool $returnHeaders = false)
+    public function postRequest(bool $return = true, bool $returnHeaders = false): bool|string
     {
         return $this->sendRequest($return, 'POST', $returnHeaders);
     }
@@ -200,7 +192,7 @@ class cHttpRequestCurl extends cHttpRequest
     /**
      * @inheritDoc
      */
-    public function getRequest(bool $return = true, bool $returnHeaders = false)
+    public function getRequest(bool $return = true, bool $returnHeaders = false): bool|string
     {
         return $this->sendRequest($return, 'GET', $returnHeaders);
     }
@@ -208,7 +200,7 @@ class cHttpRequestCurl extends cHttpRequest
     /**
      * @inheritDoc
      */
-    public function request(bool $return = true, bool $returnHeaders = false)
+    public function request(bool $return = true, bool $returnHeaders = false): bool|string
     {
         return $this->sendRequest($return, 'POST', $returnHeaders);
     }
@@ -216,14 +208,11 @@ class cHttpRequestCurl extends cHttpRequest
     /**
      * Sets CURL options.
      *
-     * @param int $curlOpt
-     *         One of the CURLOPT_* constants
-     * @param mixed $value
-     *         Value for the option
-     * @return cHttpRequest
+     * @param int $curlOpt One of the CURLOPT_* constants
+     * @param mixed $value Value for the option
      * @see curl_setopt()
      */
-    public function setOpt($curlOpt, $value)
+    public function setOpt(int $curlOpt, mixed $value): static
     {
         curl_setopt($this->curl, $curlOpt, $value);
 

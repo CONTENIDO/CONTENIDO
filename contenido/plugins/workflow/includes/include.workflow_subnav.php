@@ -28,7 +28,7 @@ $requestIdWorkflow = cSecurity::toInteger($_GET['idworkflow'] ?? '0');
 
 if ($requestIdWorkflow <= 0) {
     $tpl->reset();
-    $tpl->generate($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
+    $tpl->display($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
     return;
 }
 
@@ -61,4 +61,4 @@ $tpl->set('s', 'LANG', $lang);
 $tpl->set('s', 'CLASS', ''); // With menu (left frame)
 
 // Generate the third navigation layer
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['subnav']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['subnav']);

@@ -117,7 +117,7 @@ if (count($allLanguageIds) != 1) {
     }
 
     $tpl->set('s', 'url', conHtmlSpecialChars($url));
-    $tpl->generate('get.html');
+    $tpl->display('get.html');
 }
 
 ?>

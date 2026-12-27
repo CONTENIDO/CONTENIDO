@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.0
+
+* task: #610 - PHP 8.5 support
+
 ## 2.1.0
 
 * feat: #529 - PHP 8.4 support. Revise of plugin source code and refactoring. Rename class-files and mark old classes as deprecated. Move functions to classes and mark them as deprecated.

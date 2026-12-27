@@ -22,31 +22,15 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cLayoutSynchronizer
 {
+    protected array $cfg;
 
-    /**
-     * @var array
-     */
-    protected $_cfg;
+    protected array $cfgClient;
 
-    /**
-     * @var array
-     */
-    protected $_cfgClient;
+    protected int $languageId;
 
-    /**
-     * @var int
-     */
-    protected $_lang;
+    protected int $clientId;
 
-    /**
-     * @var int
-     */
-    protected $_client;
-
-    /**
-     * @var array
-     */
-    private $_outputMessage = [];
+    private array $_outputMessage = [];
 
     /**
      * Constructor to create an instance of this class.
@@ -55,10 +39,10 @@ class cLayoutSynchronizer
      */
     public function __construct(array $cfg, array $cfgClient, int $languageId, int $clientId)
     {
-        $this->_cfg = $cfg;
-        $this->_cfgClient = $cfgClient;
-        $this->_lang = $languageId;
-        $this->_client = $clientId;
+        $this->cfg = $cfg;
+        $this->cfgClient = $cfgClient;
+        $this->languageId = $languageId;
+        $this->clientId = $clientId;
     }
 
     /**
@@ -66,13 +50,13 @@ class cLayoutSynchronizer
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    private function _addOrUpdateLayout(string $dir, string $oldLayoutName, string $newLayoutName)
+    private function addOrUpdateLayout(string $dir, string $oldLayoutName, string $newLayoutName): void
     {
         // if layout don't exist in the $cfg['tab']['lay'] table.
-        if (!$this->_isExistInTable($oldLayoutName)) {
+        if (!$this->existsInTable($oldLayoutName)) {
             // add new Layout in db-table
             $layoutCollection = new cApiLayoutCollection();
-            $layoutCollection->create($newLayoutName, $this->_client, $newLayoutName);
+            $layoutCollection->create($newLayoutName, $this->clientId, $newLayoutName);
 
             // make a layout file if not exist
             if (!cFileHandler::exists($dir . $newLayoutName . '/' . $newLayoutName . '.html')) {
@@ -83,7 +67,7 @@ class cLayoutSynchronizer
             $this->_outputMessage['info'][] = sprintf(i18n("Layout synchronization successful: %s"), $newLayoutName);
         } elseif ($oldLayoutName != $newLayoutName) {
             // update the name of the layout
-            $this->_updateModulnameInDb($oldLayoutName, $newLayoutName);
+            $this->updateModulnameInDb($oldLayoutName, $newLayoutName);
         }
     }
 
@@ -94,10 +78,10 @@ class cLayoutSynchronizer
      * @param string $newName New module name
      * @throws cDbException|cException
      */
-    private function _updateModulnameInDb(string $oldName, string $newName)
+    private function updateModulnameInDb(string $oldName, string $newName): void
     {
         $oLayColl = new cApiLayoutCollection();
-        $oLayColl->select("`alias` = '" . $oLayColl->escape($oldName) . "' AND `idclient` = " . cSecurity::toInteger($this->_client));
+        $oLayColl->select("`alias` = '" . $oLayColl->escape($oldName) . "' AND `idclient` = " . $this->clientId);
         if (($oLay = $oLayColl->next()) !== false) {
             $oLay->set('alias', $newName);
             $oLay->store();
@@ -107,13 +91,13 @@ class cLayoutSynchronizer
     /**
      * Rename the directory and files
      */
-    private function _renameFileAndDir(string $dir, string $dirNameOld, string $dirNameNew): bool
+    private function renameFileAndDir(string $dir, string $dirNameOld, string $dirNameNew): bool
     {
         if (!rename($dir . $dirNameOld, $dir . $dirNameNew)) {
             return false;
         }
 
-        $this->_renameFiles($dir, $dirNameOld, $dirNameNew);
+        $this->renameFiles($dir, $dirNameOld, $dirNameNew);
 
         return true;
     }
@@ -124,11 +108,11 @@ class cLayoutSynchronizer
      * @param string $alias layout name
      * @throws cDbException
      */
-    private function _isExistInTable(string $alias): bool
+    private function existsInTable(string $alias): bool
     {
-        // Select depending from idclient all moduls with the name $name
+        // Select all modules with the same name by client id
         $oLayColl = new cApiLayoutCollection();
-        $ids = $oLayColl->getIdsByWhereClause("alias='" . $oLayColl->escape($alias) . "' AND idclient=" . (int)$this->_client);
+        $ids = $oLayColl->getIdsByWhereClause("`alias` = '" . $oLayColl->escape($alias) . "' AND `idclient` = " . $this->clientId);
         return count($ids) > 0;
     }
 
@@ -139,7 +123,7 @@ class cLayoutSynchronizer
      * @param string $oldLayoutName Layout name in file directory
      * @param string $newLayoutName Clear layout name
      */
-    private function _renameFiles(string $dir, string $oldLayoutName, string $newLayoutName)
+    private function renameFiles(string $dir, string $oldLayoutName, string $newLayoutName): void
     {
         if (cFileHandler::exists($dir . $newLayoutName . '/' . $oldLayoutName . '.html')) {
             rename($dir . $newLayoutName . '/' . $oldLayoutName . '.html', $dir . $newLayoutName . '/' . $newLayoutName . '.html');
@@ -149,15 +133,15 @@ class cLayoutSynchronizer
     /**
      * Update the con_mod, the field lastmodified
      *
-     * @param int|false $timestamp Timestamp of last modification
+     * @param int $timestamp Timestamp of last modification
      * @param int $layoutId Id of layout
      * @throws cDbException|cInvalidArgumentException|cException
      */
-    public function setLastModified($timestamp, $layoutId)
+    public function setLastModified(int $timestamp, int $layoutId): void
     {
-        $oLay = new cApiLayout(cSecurity::toInteger($layoutId));
+        $oLay = new cApiLayout($layoutId);
         if ($oLay->isLoaded()) {
-            $oLay->set('lastmodified', date('Y-m-d H:i:s', cSecurity::toInteger($timestamp)));
+            $oLay->set('lastmodified', date('Y-m-d H:i:s', $timestamp > 0 ? $timestamp : null));
             $oLay->store();
         }
     }
@@ -168,15 +152,15 @@ class cLayoutSynchronizer
      *
      * @throws cDbException|cInvalidArgumentException|cException
      */
-    private function _compareFileAndLayoutTimestamp()
+    private function compareFileAndLayoutTimestamp(): void
     {
         // get all layouts from client
         $sql = sprintf(
             "SELECT UNIX_TIMESTAMP(lastmodified) AS lastmodified, alias, name, description, idlay FROM `%s` WHERE idclient = %d",
             cDb::getTableName('lay'),
-            $this->_client
+            $this->clientId
         );
-        $dir = $this->_cfgClient[$this->_client]['layout']['path'];
+        $dir = $this->cfgClient[$this->clientId]['layout']['path'];
 
         $db = cRegistry::getDb();
         $db->query($sql);
@@ -191,8 +175,8 @@ class cLayoutSynchronizer
                     // update layout data
                     if ($lastmodified < $lastmodifiedLayout) {
                         // update field lastmodified in table lay
-                        $this->setLastModified($lastmodifiedLayout, $db->f('idlay'));
-                        $layoutHandler = new cLayoutHandler($db->f('idlay'), ' ', $this->_cfg, $this->_lang);
+                        $this->setLastModified((int) $lastmodifiedLayout, (int) $db->f('idlay'));
+                        $layoutHandler = new cLayoutHandler($db->f('idlay'), ' ', $this->cfg, $this->languageId);
                         // Update CODE table
                         conGenerateCodeForAllartsUsingLayout($db->f('idlay'));
                         $this->_outputMessage['info'][] = i18n("Layout synchronization successful: ") . $db->f('name');
@@ -202,7 +186,7 @@ class cLayoutSynchronizer
                 $oLayout = new cApiLayout($db->f('idlay'));
 
                 // is layout in use
-                $layoutHandler = new cLayoutHandler($db->f('idlay'), '', $this->_cfg, $this->_lang);
+                $layoutHandler = new cLayoutHandler($db->f('idlay'), '', $this->cfg, $this->languageId);
                 if ($oLayout->isInUse()) {
                     // make layout file
                     $layoutHandler->saveLayout('');
@@ -220,7 +204,7 @@ class cLayoutSynchronizer
 
     /**
      */
-    private function _showOutputMessage()
+    private function showOutputMessage(): void
     {
         $emptyMessage = true;
         $notification = new cGuiNotification();
@@ -244,10 +228,10 @@ class cLayoutSynchronizer
     public function synchronize(): bool
     {
         // update file and layout
-        $this->_compareFileAndLayoutTimestamp();
+        $this->compareFileAndLayoutTimestamp();
 
         // get the path to clients layouts
-        $dir = $this->_cfgClient[$this->_client]['layout']['path'];
+        $dir = $this->cfgClient[$this->clientId]['layout']['path'];
 
         // is/exist directory
         if (!cDirHandler::exists($dir)) {
@@ -275,7 +259,7 @@ class cLayoutSynchronizer
 
             if ($newFile == $file) {
                 // dir is ok
-                $this->_addOrUpdateLayout($dir, $file, $newFile);
+                $this->addOrUpdateLayout($dir, $file, $newFile);
                 continue;
             }
 
@@ -285,8 +269,8 @@ class cLayoutSynchronizer
                 // make new dirname
                 $newDirName = $newFile . cString::getPartOfString(md5(time() . rand(0, time())), 0, 4);
                 // rename
-                if ($this->_renameFileAndDir($dir, $file, $newDirName)) {
-                    $this->_addOrUpdateLayout($dir, $file, $newDirName);
+                if ($this->renameFileAndDir($dir, $file, $newDirName)) {
+                    $this->addOrUpdateLayout($dir, $file, $newDirName);
                 }
 
                 continue;
@@ -294,12 +278,12 @@ class cLayoutSynchronizer
 
             // $newFile (dir) not exist
             // rename dir old
-            if ($this->_renameFileAndDir($dir, $file, $newFile)) {
-                $this->_addOrUpdateLayout($dir, $file, $newFile);
+            if ($this->renameFileAndDir($dir, $file, $newFile)) {
+                $this->addOrUpdateLayout($dir, $file, $newFile);
             }
         }
 
-        $this->_showOutputMessage();
+        $this->showOutputMessage();
 
         return true;
     }
