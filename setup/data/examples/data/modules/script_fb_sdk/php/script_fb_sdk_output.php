@@ -125,14 +125,14 @@ $template = getEffectiveSetting($settingType, 'template', 'async');
 $xfbml = getEffectiveSetting($settingType, 'xfbml');
 
 // display template
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('appId', $appId);
-$tpl->assign('channelUrl', $channelUrl);
-$tpl->assign('cookie', $cookie);
-$tpl->assign('kidDirectedSite', $kidDirectedSite);
-$tpl->assign('locale', $locale);
-$tpl->assign('status', $status);
-$tpl->assign('xfbml', $xfbml);
-$tpl->display($template . '.tpl');
+$template = cSmartyFrontend::getInstance();
+$template->assign('appId', $appId);
+$template->assign('channelUrl', $channelUrl);
+$template->assign('cookie', $cookie);
+$template->assign('kidDirectedSite', $kidDirectedSite);
+$template->assign('locale', $locale);
+$template->assign('status', $status);
+$template->assign('xfbml', $xfbml);
+$template->display($template . '.tpl');
 
 ?>

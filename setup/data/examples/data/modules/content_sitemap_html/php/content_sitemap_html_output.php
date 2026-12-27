@@ -30,11 +30,11 @@ $level = $artLang->getContent('CMS_TEXT', 2);
 $article = $artLang->getContent('CMS_TEXT', 3);
 
 // get smarty template instance
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('isBackendEditMode', cRegistry::isBackendEditMode());
+$template = cSmartyFrontend::getInstance();
+$template->assign('isBackendEditMode', cRegistry::isBackendEditMode());
 
 // assign module translations
-$tpl->assign('trans', [
+$template->assign('trans', [
     'headline' => mi18n("HEADLINE"),
     'categoryLabel' => mi18n("CATEGORY_LABEL"),
     'levelLabel' => mi18n("LEVEL_LABEL"),
@@ -45,16 +45,16 @@ $tpl->assign('trans', [
 ]);
 
 // assign CMS input fields
-$tpl->assign('category', "CMS_TEXT[1]");
-$tpl->assign('level', "CMS_TEXT[2]");
-$tpl->assign('article', "CMS_TEXT[3]");
-$tpl->assign('first', false);
+$template->assign('category', "CMS_TEXT[1]");
+$template->assign('level', "CMS_TEXT[2]");
+$template->assign('article', "CMS_TEXT[3]");
+$template->assign('first', false);
 
 // check if content is numeric
 if (!is_numeric($content) || !is_numeric($level)) {
-    $tpl->assign('error', mi18n("NOT_NUMERIC_VALUE"));
+    $template->assign('error', mi18n("NOT_NUMERIC_VALUE"));
 } else if ($article != 0 && $article != 1) {
-    $tpl->assign('error', mi18n("NOT_ZERO_OR_ONE"));
+    $template->assign('error', mi18n("NOT_ZERO_OR_ONE"));
 } else {
     // get category tree
     $categoryHelper = cCategoryHelper::getInstance();
@@ -67,9 +67,9 @@ if (!is_numeric($content) || !is_numeric($level)) {
         ]);
         $tree = $contentSitemapHtmlModule->addArticlesToTree($tree);
     }
-    $tpl->assign('tree', $tree);
+    $template->assign('tree', $tree);
 }
 
-$tpl->display('get.tpl');
+$template->display('get.tpl');
 
 ?>

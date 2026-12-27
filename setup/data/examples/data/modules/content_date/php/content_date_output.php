@@ -27,9 +27,9 @@ if (cRegistry::isBackendEditMode()) {
 }
 
 // use smarty template to output header text
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('label', $label);
-$tpl->assign('date', $date);
-$tpl->display('get.tpl');
+$template = cSmartyFrontend::getInstance();
+$template->assign('label', $label);
+$template->assign('date', $date);
+$template->display('get.tpl');
 
 ?>

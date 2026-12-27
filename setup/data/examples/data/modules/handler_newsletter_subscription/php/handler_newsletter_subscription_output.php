@@ -366,9 +366,9 @@ if (!class_exists('NewsletterJobCollection')) {
         }
     }
 
-    $tpl = cSmartyFrontend::getInstance();
-    $tpl->assign('CONTENT', $sMessage);
-    $tpl->display($sTemplate);
+    $template = cSmartyFrontend::getInstance();
+    $template->assign('CONTENT', $sMessage);
+    $template->display($sTemplate);
 }
 
 ?>

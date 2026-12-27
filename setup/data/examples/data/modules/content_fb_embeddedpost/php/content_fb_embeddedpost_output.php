@@ -34,9 +34,9 @@ if (cRegistry::isBackendEditMode()) {
 }
 
 // render smarty template
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('label', $label);
-$tpl->assign('content', $content);
-$tpl->display('get.tpl');
+$template = cSmartyFrontend::getInstance();
+$template->assign('label', $label);
+$template->assign('content', $content);
+$template->display('get.tpl');
 
 ?>

@@ -34,10 +34,10 @@ if ($curAuth->getUserId() != '' && $curAuth->getUserId() != cAuth::AUTH_UID_NOBO
 }
 
 // use template to display navigation
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('link', $link);
-$tpl->assign('active', $active);
-$tpl->assign('label', $label);
-$tpl->display('get.tpl');
+$template = cSmartyFrontend::getInstance();
+$template->assign('link', $link);
+$template->assign('active', $active);
+$template->assign('label', $label);
+$template->display('get.tpl');
 
 ?>

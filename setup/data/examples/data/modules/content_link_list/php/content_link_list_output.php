@@ -60,18 +60,18 @@ for ($i = 0; $i < $linkCount; $i++) {
 }
 
 // use smarty template to output header text
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('label', $label);
-$tpl->assign('createLabel', $createLabel);
-$tpl->assign('usableLinks', mi18n("usable_links"));
-$tpl->assign('breakForBackend', $backend);
+$template = cSmartyFrontend::getInstance();
+$template->assign('label', $label);
+$template->assign('createLabel', $createLabel);
+$template->assign('usableLinks', mi18n("usable_links"));
+$template->assign('breakForBackend', $backend);
 // if article was successfully loaded assign the content
 if ($art->isLoaded()) {
-    $tpl->assign('contents', $val);
-    $tpl->assign('descriptions', $valDescription);
+    $template->assign('contents', $val);
+    $template->assign('descriptions', $valDescription);
 }
-$tpl->assign('inputField', $input);
-$tpl->assign('button', $button);
-$tpl->display('get.tpl');
+$template->assign('inputField', $input);
+$template->assign('button', $button);
+$template->display('get.tpl');
 
 ?>

@@ -12,7 +12,7 @@
  */
 
 //get smarty instance
-$tpl = cSmartyFrontend::getInstance();
+$template = cSmartyFrontend::getInstance();
 
 //init vars and objects
 $urlLabel = mi18n("URL");
@@ -65,42 +65,42 @@ if ($useAutomaticURL == '1') {
 
 //if backend mode set some values and display config tpl
 if (cRegistry::isBackendEditMode()) {
-    $tpl->assign('url', $url);
-    $tpl->assign('pluginvalue', $pluginvalue);
-    $tpl->assign('layoutvalue', $layoutvalue);
-    $tpl->assign('facesvalue', $facesvalue);
-    $tpl->assign('postsvalue', $postsvalue);
-    $tpl->assign('width', $width);
-    $tpl->assign('height', $height);
-    $tpl->assign('urlLabel', $urlLabel);
-    $tpl->assign('pluginLabel', $pluginLabel);
-    $tpl->assign('likeButtonLabel', $likeButtonLabel);
-    $tpl->assign('likeBoxLabel', $likeBoxLabel);
-    $tpl->assign('layoutLabel', $layoutLabel);
-    $tpl->assign('standardLabel', $standardLabel);
-    $tpl->assign('buttonCountLabel', $buttonCountLabel);
-    $tpl->assign('boxCountLabel', $boxCountLabel);
-    $tpl->assign('buttonLabel', $buttonLabel);
-    $tpl->assign('showFacesLabel', $showFacesLabel);
-    $tpl->assign('showPostsLabel', $showPostsLabel);
-    $tpl->assign('widthLabel', $widthLabel);
-    $tpl->assign('heightLabel', $heightLabel);
-    $tpl->assign('save', $saveLabel);
-    $tpl->assign('label_overview', $label_overview);
-    $tpl->assign('automaticURLLabel', $automaticURLLabel);
-    $tpl->assign('useAutomaticURL', $useAutomaticURL);
+    $template->assign('url', $url);
+    $template->assign('pluginvalue', $pluginvalue);
+    $template->assign('layoutvalue', $layoutvalue);
+    $template->assign('facesvalue', $facesvalue);
+    $template->assign('postsvalue', $postsvalue);
+    $template->assign('width', $width);
+    $template->assign('height', $height);
+    $template->assign('urlLabel', $urlLabel);
+    $template->assign('pluginLabel', $pluginLabel);
+    $template->assign('likeButtonLabel', $likeButtonLabel);
+    $template->assign('likeBoxLabel', $likeBoxLabel);
+    $template->assign('layoutLabel', $layoutLabel);
+    $template->assign('standardLabel', $standardLabel);
+    $template->assign('buttonCountLabel', $buttonCountLabel);
+    $template->assign('boxCountLabel', $boxCountLabel);
+    $template->assign('buttonLabel', $buttonLabel);
+    $template->assign('showFacesLabel', $showFacesLabel);
+    $template->assign('showPostsLabel', $showPostsLabel);
+    $template->assign('widthLabel', $widthLabel);
+    $template->assign('heightLabel', $heightLabel);
+    $template->assign('save', $saveLabel);
+    $template->assign('label_overview', $label_overview);
+    $template->assign('automaticURLLabel', $automaticURLLabel);
+    $template->assign('useAutomaticURL', $useAutomaticURL);
 
-    $tpl->assign('autoUrlHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("AUTO_URL_HELP"))));
-    $tpl->assign('likeButtonHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("LIKE_BUTTON_HELP"))));
-    $tpl->assign('likeBoxHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("LIKE_BOX_HELP"))));
-    $tpl->assign('standardHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("STANDARD_HELP"))));
-    $tpl->assign('buttonCountHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("BUTTON_COUNT_HELP"))));
-    $tpl->assign('boxCountHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("BOX_COUNT_HELP"))));
-    $tpl->assign('buttonHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("BUTTON_HELP"))));
-    $tpl->assign('showFacesHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("SHOW_FACES_HELP"))));
-    $tpl->assign('showPostsHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("SHOW_POSTS_HELP"))));
+    $template->assign('autoUrlHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("AUTO_URL_HELP"))));
+    $template->assign('likeButtonHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("LIKE_BUTTON_HELP"))));
+    $template->assign('likeBoxHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("LIKE_BOX_HELP"))));
+    $template->assign('standardHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("STANDARD_HELP"))));
+    $template->assign('buttonCountHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("BUTTON_COUNT_HELP"))));
+    $template->assign('boxCountHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("BOX_COUNT_HELP"))));
+    $template->assign('buttonHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("BUTTON_HELP"))));
+    $template->assign('showFacesHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("SHOW_FACES_HELP"))));
+    $template->assign('showPostsHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("SHOW_POSTS_HELP"))));
 
-    $tpl->display('facebook_config_view.tpl');
+    $template->display('facebook_config_view.tpl');
 } else {
     //if no url set, set default contenido url
     if ($url == '') {
@@ -128,21 +128,21 @@ if (cRegistry::isBackendEditMode()) {
         $postsvalue = 'false';
     }
 
-    $tpl->assign('SHOW_FACES', $facesvalue);
-    $tpl->assign('SHOW_POSTS', $postsvalue);
-    $tpl->assign('LOCALE', $locale);
-    $tpl->assign('WIDTH', $width);
-    $tpl->assign('HEIGHT', $height);
-    $tpl->assign('LAYOUT', $layoutvalue);
+    $template->assign('SHOW_FACES', $facesvalue);
+    $template->assign('SHOW_POSTS', $postsvalue);
+    $template->assign('LOCALE', $locale);
+    $template->assign('WIDTH', $width);
+    $template->assign('HEIGHT', $height);
+    $template->assign('LAYOUT', $layoutvalue);
 
     switch ($pluginvalue) {
         case 'like_button':
-            $tpl->assign('URL', urlencode($url));
-            $tpl->display('facebook_like_button.tpl');
+            $template->assign('URL', urlencode($url));
+            $template->display('facebook_like_button.tpl');
             break;
         case 'like_box':
-            $tpl->assign('URL', $url);
-            $tpl->display('facebook_like_box.tpl');
+            $template->assign('URL', $url);
+            $template->display('facebook_like_box.tpl');
             break;
         default:
             $display = new cGuiNotification();

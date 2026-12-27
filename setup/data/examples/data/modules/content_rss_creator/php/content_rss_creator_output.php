@@ -34,22 +34,22 @@ $rssLogo = "CMS_IMGEDITOR[1]";
 $rssLogoDisplay = "CMS_IMG[1]";
 $rssSource = $filename;
 
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('label_rss_title', $labelRssTitle);
-$tpl->assign('label_rss_link', $labelRssLink);
-$tpl->assign('label_rss_description', $labelRssDescription);
-$tpl->assign('label_rss_configuration', $labelRssConfiguration);
-$tpl->assign('label_rss_h1', $labelRssH1);
-$tpl->assign('label_rss_logo', $labelRssLogo);
-$tpl->assign('label_rss_source', $labelRssSource);
-$tpl->assign('rss_title', $rssTitle);
-$tpl->assign('rss_source', $rssSource);
-$tpl->assign('rss_link', $rssLink);
-$tpl->assign('rss_logo', $rssLogo);
-$tpl->assign('rss_logo_display', $rssLogoDisplay);
-$tpl->assign('rss_description', $rssDescription);
-$tpl->assign('rss_configuration', $rssConfiguration);
-$tpl->display('rss_edit.tpl');
+$template = cSmartyFrontend::getInstance();
+$template->assign('label_rss_title', $labelRssTitle);
+$template->assign('label_rss_link', $labelRssLink);
+$template->assign('label_rss_description', $labelRssDescription);
+$template->assign('label_rss_configuration', $labelRssConfiguration);
+$template->assign('label_rss_h1', $labelRssH1);
+$template->assign('label_rss_logo', $labelRssLogo);
+$template->assign('label_rss_source', $labelRssSource);
+$template->assign('rss_title', $rssTitle);
+$template->assign('rss_source', $rssSource);
+$template->assign('rss_link', $rssLink);
+$template->assign('rss_logo', $rssLogo);
+$template->assign('rss_logo_display', $rssLogoDisplay);
+$template->assign('rss_description', $rssDescription);
+$template->assign('rss_configuration', $rssConfiguration);
+$template->display('rss_edit.tpl');
 
 echo "CMS_TEASER[5]";
 
@@ -112,8 +112,8 @@ if (cRegistry::getBackendSessionId() === NULL) {
     $result = mi18n("MESSAGE_CREATE_RSS_IN_FRONTEND");
 }
 
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('RESULT_MSG', $result);
-$tpl->display('result.tpl');
+$template = cSmartyFrontend::getInstance();
+$template->assign('RESULT_MSG', $result);
+$template->display('result.tpl');
 
 ?>

@@ -56,10 +56,10 @@ if (cRegistry::isBackendEditMode()) {
 }
 
 // use smarty template to output header text
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('label', $label);
-$tpl->assign('editor', $imageEditor);
-$tpl->assign('image', $image);
-$tpl->display('get.tpl');
+$template = cSmartyFrontend::getInstance();
+$template->assign('label', $label);
+$template->assign('editor', $imageEditor);
+$template->assign('image', $image);
+$template->display('get.tpl');
 
 ?>

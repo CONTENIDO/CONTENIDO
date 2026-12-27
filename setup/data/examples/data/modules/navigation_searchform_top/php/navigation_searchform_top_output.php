@@ -57,15 +57,15 @@ if (0 < $searchResultIdart) {
 }
 
 // use template to display search form
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('action', $action);
-$tpl->assign('method', $method);
-$tpl->assign('label', $label);
-$tpl->assign('submit', $submit);
+$template = cSmartyFrontend::getInstance();
+$template->assign('action', $action);
+$template->assign('method', $method);
+$template->assign('label', $label);
+$template->assign('submit', $submit);
 if (!$isModRewriteEnabled) {
-    $tpl->assign('idart', $searchResultIdart);
-    $tpl->assign('idlang', cRegistry::getLanguageId());
+    $template->assign('idart', $searchResultIdart);
+    $template->assign('idlang', cRegistry::getLanguageId());
 }
-$tpl->display('get.tpl');
+$template->display('get.tpl');
 
 ?>

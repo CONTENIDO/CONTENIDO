@@ -22,7 +22,7 @@ $languageId = cRegistry::getLanguageId();
 $clientId = cRegistry::getClientId();
 $cfg = cRegistry::getConfig();
 $db = cRegistry::getDb();
-$tpl = cSmartyFrontend::getInstance();
+$template = cSmartyFrontend::getInstance();
 $saved = false;
 // Template config id
 $CiCMS_Var = 'C' . $curContainerId . 'CMS_VAR';
@@ -152,19 +152,19 @@ if ($cms_idcat != '0' && cString::getStringLength($cms_idcat) > 0) {
 }
 
 // Set template data for backend configuration
-$tpl->assign('id', $curContainerId);
-$tpl->assign('backendUrl', cRegistry::getBackendUrl());
-$tpl->assign('categorySelect', buildCategorySelect('categoryselect_' . $curContainerId, $cms_idcat));
-$tpl->assign('articleSelect', $selectElement->toHtml());
-$tpl->assign('ajaxUrl', cRegistry::getBackendUrl() . 'ajaxmain.php');
-$tpl->assign('articleIncludeSettingsLabel', mi18n("ARTICLE_INCLUDE_SETTINGS_LABEL"));
-$tpl->assign('articleIncludeChooseCategoryLabel', mi18n("ARTICLE_INCLUDE_CHOOSE_CATEGORY_LABEL"));
-$tpl->assign('articleIncludeChooseArticleLabel', mi18n("ARTICLE_INCLUDE_CHOOSE_ARTICLE_LABEL"));
-$tpl->assign('label', mi18n("ARTICLE_INCLUDE_LABEL"));
+$template->assign('id', $curContainerId);
+$template->assign('backendUrl', cRegistry::getBackendUrl());
+$template->assign('categorySelect', buildCategorySelect('categoryselect_' . $curContainerId, $cms_idcat));
+$template->assign('articleSelect', $selectElement->toHtml());
+$template->assign('ajaxUrl', cRegistry::getBackendUrl() . 'ajaxmain.php');
+$template->assign('articleIncludeSettingsLabel', mi18n("ARTICLE_INCLUDE_SETTINGS_LABEL"));
+$template->assign('articleIncludeChooseCategoryLabel', mi18n("ARTICLE_INCLUDE_CHOOSE_CATEGORY_LABEL"));
+$template->assign('articleIncludeChooseArticleLabel', mi18n("ARTICLE_INCLUDE_CHOOSE_ARTICLE_LABEL"));
+$template->assign('label', mi18n("ARTICLE_INCLUDE_LABEL"));
 
 // Display config only in backend mode
 if (cRegistry::isBackendEditMode()) {
-    $tpl->display('edit.tpl');
+    $template->display('edit.tpl');
 }
 
 // Generate article include code

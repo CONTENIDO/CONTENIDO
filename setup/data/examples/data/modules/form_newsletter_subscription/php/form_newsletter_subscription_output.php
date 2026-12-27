@@ -39,18 +39,18 @@ if (class_exists('NewsletterJobCollection')) {
         $aSettings['JoinSel'] = "Default";
     }
 
-    $tpl = cSmartyFrontend::getInstance();
+    $template = cSmartyFrontend::getInstance();
 
-    $tpl->assign('FORM_ACTION', 'front_content.php?changelang=' . cRegistry::getLanguageId() . '&idcatart=' . $oClientLang->getProperty('newsletter', 'idcatart'));
+    $template->assign('FORM_ACTION', 'front_content.php?changelang=' . cRegistry::getLanguageId() . '&idcatart=' . $oClientLang->getProperty('newsletter', 'idcatart'));
     unset($oClientLang);
 
     if ($aSettings['OptNewWindow']) {
-        $tpl->assign('FORM_TARGET', ' target="_blank"');
+        $template->assign('FORM_TARGET', ' target="_blank"');
     } else {
-        $tpl->assign('FORM_TARGET', '');
+        $template->assign('FORM_TARGET', '');
     }
-    $tpl->assign('EMAILNAME', mi18n("NAME"));
-    $tpl->assign('EMAIL', mi18n("E_MAIL"));
+    $template->assign('EMAILNAME', mi18n("NAME"));
+    $template->assign('EMAIL', mi18n("E_MAIL"));
 
     $aAdditionalRows = [];
 
@@ -115,21 +115,21 @@ if (class_exists('NewsletterJobCollection')) {
         ];
     }
 
-    $tpl->assign('ADDITIONAL_ROWS', $aAdditionalRows);
+    $template->assign('ADDITIONAL_ROWS', $aAdditionalRows);
 
-    $tpl->assign('NEWSLETTER', mi18n("NEWSLETTER_SRC"));
-    $tpl->assign('SUBSCRIBE', mi18n("SUBSCRIBE_SRC"));
-    $tpl->assign('DELETE', mi18n("UNSUBSCRIBE"));
+    $template->assign('NEWSLETTER', mi18n("NEWSLETTER_SRC"));
+    $template->assign('SUBSCRIBE', mi18n("SUBSCRIBE_SRC"));
+    $template->assign('DELETE', mi18n("UNSUBSCRIBE"));
 
-    $tpl->assign("ABSCHICKEN", mi18n("SUBMIT"));
-    $tpl->assign("LOESCHEN", mi18n("DELETE"));
-    $tpl->assign('JOIN', mi18n("JOIN"));
-    $tpl->assign('LINKEDITOR', $cmsLinkeditor);
-    $tpl->assign('PRIVACY_TEXT_PART1', mi18n("READ_AND_ACCEPT_1"));
+    $template->assign("ABSCHICKEN", mi18n("SUBMIT"));
+    $template->assign("LOESCHEN", mi18n("DELETE"));
+    $template->assign('JOIN', mi18n("JOIN"));
+    $template->assign('LINKEDITOR', $cmsLinkeditor);
+    $template->assign('PRIVACY_TEXT_PART1', mi18n("READ_AND_ACCEPT_1"));
 
-    $tpl->assign('PRIVACY_TEXT_PART2', mi18n("READ_AND_ACCEPT_2"));
+    $template->assign('PRIVACY_TEXT_PART2', mi18n("READ_AND_ACCEPT_2"));
 
-    $tpl->display($sTemplate);
+    $template->display($sTemplate);
 }
 
 ?>

@@ -15,7 +15,7 @@
  */
 
 //get smarty instance
-$tpl = cSmartyFrontend::getInstance();
+$template = cSmartyFrontend::getInstance();
 
 //get translations
 $label_overview = mi18n("OVERVIEW");
@@ -67,36 +67,36 @@ $twitterBorderColor = strip_tags($art->getContent('CMS_HTML', 4006));
 $twitterRelated = strip_tags($art->getContent('CMS_HTML', 4007));
 
 
-$tpl->assign('twitterName', $twitterName);
-$tpl->assign('twitterWidth', $twitterWidth);
-$tpl->assign('twitterHeight', $twitterHeight);
-$tpl->assign('twitterTheme', $twitterTheme);
-$tpl->assign('twitterShowReplies', $twitterShowReplies);
-$tpl->assign('twitterLinkColor', $twitterLinkColor);
-$tpl->assign('twitterBorderColor', $twitterBorderColor);
-$tpl->assign('twitterRelated', $twitterRelated);
+$template->assign('twitterName', $twitterName);
+$template->assign('twitterWidth', $twitterWidth);
+$template->assign('twitterHeight', $twitterHeight);
+$template->assign('twitterTheme', $twitterTheme);
+$template->assign('twitterShowReplies', $twitterShowReplies);
+$template->assign('twitterLinkColor', $twitterLinkColor);
+$template->assign('twitterBorderColor', $twitterBorderColor);
+$template->assign('twitterRelated', $twitterRelated);
 //if backend mode set some values and display config tpl
 if (cRegistry::isBackendEditMode()) {
-    $tpl->assign('label_overview', $label_overview);
-    $tpl->assign('nameLabel', $nameLabel);
-    $tpl->assign('labelWidth', $labelWidth);
-    $tpl->assign('labelHeight', $labelHeight);
-    $tpl->assign('themeLabel', $themeLabel);
-    $tpl->assign('lightThemeLabel', $lightThemeLabel);
-    $tpl->assign('darkThemeLabel', $darkThemeLabel);
-    $tpl->assign('showRepliesLabel', $showRepliesLabel);
-    $tpl->assign('labelLinkColor', $labelLinkColor);
-    $tpl->assign('labelBorderColor', $labelBorderColor);
-    $tpl->assign('labelRelated', $labelRelated);
-    $tpl->assign('labelRelatedExplanation', $labelRelatedExplanation);
-    $tpl->assign('save', $save);
+    $template->assign('label_overview', $label_overview);
+    $template->assign('nameLabel', $nameLabel);
+    $template->assign('labelWidth', $labelWidth);
+    $template->assign('labelHeight', $labelHeight);
+    $template->assign('themeLabel', $themeLabel);
+    $template->assign('lightThemeLabel', $lightThemeLabel);
+    $template->assign('darkThemeLabel', $darkThemeLabel);
+    $template->assign('showRepliesLabel', $showRepliesLabel);
+    $template->assign('labelLinkColor', $labelLinkColor);
+    $template->assign('labelBorderColor', $labelBorderColor);
+    $template->assign('labelRelated', $labelRelated);
+    $template->assign('labelRelatedExplanation', $labelRelatedExplanation);
+    $template->assign('save', $save);
 
-    $tpl->assign('showRepliesHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("SHOWREPLIES_HELP"))));
-    $tpl->assign('relatedExplanationHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("RELATEDEXPLANATION_HELP"))));
+    $template->assign('showRepliesHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("SHOWREPLIES_HELP"))));
+    $template->assign('relatedExplanationHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("RELATEDEXPLANATION_HELP"))));
 
-    $tpl->display('twitter_config_view.tpl');
+    $template->display('twitter_config_view.tpl');
 } else {
-    $tpl->display('twitter_embed_timeline.tpl');
+    $template->display('twitter_embed_timeline.tpl');
 }
 
 ?>
