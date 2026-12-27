@@ -350,7 +350,7 @@ function splitSqlFile(string $sql, string $delimiter): array
             // which means they're escaped quotes.
             $escaped_quotes = preg_match_all("/(?<!\\\\)(\\\\\\\\)*\\\\'/", $tokens[$i], $matches);
 
-            $unescaped_quotes = $total_quotes - $escaped_quotes;
+            $unescaped_quotes = (int) ($total_quotes - $escaped_quotes);
 
             // If the number of unescaped quotes is even, then the delimiter did NOT occur inside a string literal.
             if (($unescaped_quotes % 2) == 0) {
@@ -375,7 +375,7 @@ function splitSqlFile(string $sql, string $delimiter): array
                     // which means they're escaped quotes.
                     $escaped_quotes = preg_match_all("/(?<!\\\\)(\\\\\\\\)*\\\\'/", $tokens[$j], $matches);
 
-                    $unescaped_quotes = $total_quotes - $escaped_quotes;
+                    $unescaped_quotes = (int) ($total_quotes - $escaped_quotes);
 
                     if (($unescaped_quotes % 2) == 1) {
                         // odd number of unescaped quotes. In combination with the previous incomplete
