@@ -117,7 +117,7 @@ abstract class cDbDriverHandler
     /**
      * @var int|null|object|resource|mixed Database connection link id.
      */
-    protected $_linkId = NULL;
+    protected $_linkId;
 
     /**
      * Profile data array
@@ -353,7 +353,7 @@ abstract class cDbDriverHandler
      */
     protected function _getConnection(array $data): mixed
     {
-        if (empty($data)) {
+        if ($data === []) {
             return NULL;
         }
         $hash = md5($this->_driverType . '-' . json_encode($data));
@@ -465,7 +465,7 @@ abstract class cDbDriverHandler
     {
         if (count($arguments) == 1 && is_array($arguments[0])) {
             $arguments = $arguments[0];
-            if (count(array_filter(array_keys($arguments), 'is_string')) > 0) {
+            if (array_filter(array_keys($arguments), 'is_string') !== []) {
                 // we have at least one key being string, it is an assoc array
                 $statement = $this->_prepareStatementA($statement, $arguments);
             } else {
@@ -492,7 +492,7 @@ abstract class cDbDriverHandler
      */
     protected function _prepareStatementF(string $statement, array $arguments): string
     {
-        if (count($arguments) > 0) {
+        if ($arguments !== []) {
             $arguments = array_map([
                 $this, 'escape'
             ], $arguments);
@@ -784,13 +784,13 @@ abstract class cDbDriverHandler
     public function query(string $statement, ...$arguments)
     {
         // No empty queries, please, since PHP4 chokes on them
-        if ($statement == '') {
+        if ($statement === '') {
             // The empty query string is passed on from the constructor, when calling
             // the class without a query, e.g. in situations '$db = new DB_Sql_Subclass;'
             return false;
         }
 
-        if (count($arguments) > 0) {
+        if ($arguments !== []) {
             $statement = $this->_prepareStatement($statement, $arguments);
         }
 
@@ -1072,11 +1072,11 @@ abstract class cDbDriverHandler
      */
     public function halt(string $message): void
     {
-        if ($this->_haltBehaviour == self::HALT_REPORT) {
+        if ($this->_haltBehaviour === self::HALT_REPORT) {
             $this->reportHalt($this->_haltMsgPrefix . $message);
         }
 
-        if ($this->_haltBehaviour == self::HALT_YES) {
+        if ($this->_haltBehaviour === self::HALT_YES) {
             throw new cDbException($message);
         }
     }
@@ -1109,7 +1109,7 @@ abstract class cDbDriverHandler
      */
     protected function logStatement(string $statement): void
     {
-        if (!isset($this->logger)) {
+        if (!$this->logger instanceof \cLog) {
             try {
                 $cfg = cRegistry::getConfig();
                 $this->logger = new cLog(
