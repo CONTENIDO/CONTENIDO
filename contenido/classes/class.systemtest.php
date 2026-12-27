@@ -407,7 +407,7 @@ class cSystemtest
             } else {
                 $errorMessage = '';
                 foreach ($data as $table => $entry) {
-                    $primary = $entry['primary'];
+                    $primary = implode(', ', $entry['primary']);
                     $entryMsg = [];
                     if ($entry['results']['invalidPrimary']) {
                         $entryMsg[] = sprintf(i18n("Number of invalid primary key values (NULL, '', or 0) in field %s: %d"), '<code>' . $primary . '</code>', '<code>' . $entry['results']['invalidPrimary'] . '</code>');
@@ -520,7 +520,7 @@ class cSystemtest
      * Returns the current user who runs the PHP interpreter.
      *
      * @return int|bool ID or false if unable to determine the user
-     * @throws cInvalidArgumentException
+     * @throws cInvalidArgumentException|\Random\RandomException
      */
     protected function getServerUID(): bool|int
     {
@@ -552,7 +552,7 @@ class cSystemtest
      * Returns the current group which runs the PHP interpreter
      *
      * @return int|bool ID or false if unable to determine the group
-     * @throws cInvalidArgumentException
+     * @throws cInvalidArgumentException|\Random\RandomException
      */
     protected function getServerGID(): bool|int
     {
@@ -579,7 +579,7 @@ class cSystemtest
      *
      * @param string $file The path to the file
      * @return int `CON_PREDICT_*` constant.
-     * @throws cInvalidArgumentException
+     * @throws cInvalidArgumentException|\Random\RandomException
      */
     public function predictCorrectFilePermissions(string $file): int
     {
@@ -707,6 +707,7 @@ class cSystemtest
         try {
             $db = new cDb($aOptions);
         } catch (cDbException $e) {
+            $e->log();
             return [$db, false];
         }
 
@@ -1049,13 +1050,13 @@ class cSystemtest
      *          // Assoziative table name, primary ked check results array
      *          [
      *              string $tableName => [
-     *                  'primary' => string $primaryKey,
+     *                  'primary' => list<string> $primaryKeys,
      *                  'results' => [
      *                      // Number of invalid primary keys
      *                      'invalidPrimary' => int $numInvalid
      *                      'redundantPrimary' => [
      *                           // Amount of redundant primary key value
-     *                           int $primaryValue => int $numRedundant
+     *                           string|int $primaryValue => int $numRedundant
      *                       ]
      *                  ],
      *              ]
@@ -1075,7 +1076,7 @@ class cSystemtest
         if (empty($this->_setupType)) {
             $db = new cDb();
         } else {
-            $db = getSetupMySQLDBConnection(true);
+            $db = getSetupMySQLDBConnection();
         }
         $tableNameData = $db->getTableNames();
         if (empty($tableNameData)) {
@@ -1085,29 +1086,43 @@ class cSystemtest
         $results = [];
         $tables = [];
 
-        // First collect all tables and the primary keys
+        // First collect all tables and their primary key columns
         foreach ($tableNameData as $tableNameItem) {
             $tableName = $tableNameItem['table_name'];
             $result = $db->query("SHOW KEYS FROM `%s` WHERE Key_name = 'PRIMARY'", $tableName);
-            if ($result && $db->nextRecord()) {
+            $primaryFields = [];
+            while ($result && $db->nextRecord()) {
                 $record = $db->getRecord();
-                $tables[$tableName] = $record['Column_name'];
+                $primaryFields[(int) $record['Seq_in_index']] = $record['Column_name'];
+            }
+            if ($primaryFields !== []) {
+                ksort($primaryFields);
+                $tables[$tableName] = array_values($primaryFields);
             }
         }
 
         // Loop through all tables and do the checks
-        foreach ($tables as $name => $primary) {
-            $dataType = $db->getTableFieldDataType($name, $primary);
+        foreach ($tables as $name => $primaryFields) {
+            $quotedPrimaryFields = array_map(
+                static fn(string $field): string => '`' . str_replace('`', '``', $field) . '`',
+                $primaryFields
+            );
 
             // Check for invalid primary key values
-            $sql = 'SELECT `:pk` FROM `:table` WHERE `:pk` = "" OR `:pk` IS NULL';
-            if ($dataType === 'int') {
-                $sql .= ' OR `:pk` < 1';
+            $invalidConditions = [];
+            foreach ($primaryFields as $index => $field) {
+                $quotedField = $quotedPrimaryFields[$index];
+                $condition = $quotedField . ' = "" OR ' . $quotedField . ' IS NULL';
+                if ($db->getTableFieldDataType($name, $field) === 'int') {
+                    $condition .= ' OR ' . $quotedField . ' < 1';
+                }
+                $invalidConditions[] = '(' . $condition . ')';
             }
-            $result = $db->query($sql, ['table' => $name, 'pk' => $primary]);
+            $sql = 'SELECT 1 FROM `:table` WHERE ' . implode(' OR ', $invalidConditions);
+            $result = $db->query($sql, ['table' => $name]);
             while ($result && $db->nextRecord()) {
                 if (!isset($results[$name])) {
-                    $results[$name]['primary'] = $primary;
+                    $results[$name]['primary'] = $primaryFields;
                     $results[$name]['results'] = ['invalidPrimary' => 0, 'redundantPrimary' => []];
                 }
                 $results[$name]['results']['invalidPrimary']++;
@@ -1116,15 +1131,33 @@ class cSystemtest
             // Check for duplicate primary key values.
             // This should not happen, because the database doesn't allow
             // duplicate entries on tables having the key `PRIMARY`.
-            $sql = 'SELECT `:pk` AS `primary`, COUNT(`:pk`) AS `count` FROM `:table` GROUP BY `:pk` HAVING COUNT(`:pk`) > 1';
-            $result = $db->query($sql, ['table' => $name, 'pk' => $primary]);
+            $selectedFields = [];
+            foreach ($quotedPrimaryFields as $index => $field) {
+                $selectedFields[] = $field . ' AS `pk' . $index . '`';
+            }
+            $groupByFields = implode(', ', $quotedPrimaryFields);
+            $sql = 'SELECT ' . implode(', ', $selectedFields) . ', COUNT(*) AS `count`'
+                . ' FROM `:table` GROUP BY ' . $groupByFields . ' HAVING COUNT(*) > 1';
+            $result = $db->query($sql, ['table' => $name]);
             while ($result && $db->nextRecord()) {
                 $record = $db->getRecord();
                 if (!isset($results[$name])) {
-                    $results[$name]['primary'] = $primary;
+                    $results[$name]['primary'] = $primaryFields;
                     $results[$name]['results'] = ['invalidPrimary' => 0, 'redundantPrimary' => []];
                 }
-                $results[$name]['results']['redundantPrimary'][$primary] = $record['count'];
+                if (count($primaryFields) === 1) {
+                    $primaryValue = $record['pk0'];
+                } else {
+                    $primaryValues = [];
+                    foreach ($primaryFields as $index => $_field) {
+                        $primaryValues[] = $record['pk' . $index];
+                    }
+                    $primaryValue = json_encode(
+                        $primaryValues,
+                        JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+                    );
+                }
+                $results[$name]['results']['redundantPrimary'][$primaryValue] = $record['count'];
             }
         }
 
@@ -1297,7 +1330,7 @@ class cSystemtest
      * @param int $severity The resulting C_SEVERITY constant should the test fail
      * @param bool $isDir [optional] True if the $filename is a directory
      * @return bool Returns true if everything is fine
-     * @throws cInvalidArgumentException|cException
+     * @throws cInvalidArgumentException|cException|\Random\RandomException
      */
     protected function testSingleFile(string $filename, int $severity, bool $isDir = false): bool
     {
