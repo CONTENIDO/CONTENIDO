@@ -43,7 +43,7 @@ class cVersionModule extends cVersion
      *
      * Initializes class variables.
      *
-     * @param string $moduleId The name of style file
+     * @param string|int $moduleId The name of style file
      * @param array $cfg
      * @param array $cfgClient
      * @param cDb $db CONTENIDO database object

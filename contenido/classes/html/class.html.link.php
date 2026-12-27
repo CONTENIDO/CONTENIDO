@@ -192,7 +192,7 @@ class cHTMLLink extends cHTMLContentElement
      * Sets a custom attribute to be appended to the link
      *
      * @param string $key Parameter name
-     * @param string $value Parameter value
+     * @param string|int $value Parameter value
      */
     public function setCustom($key, $value): self
     {

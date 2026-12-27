@@ -50,7 +50,7 @@ class cVersionFile extends cVersion
      *
      * Initializes class variables.
      *
-     * @param string $fileTypeId File type id
+     * @param string|int $fileTypeId File type id
      * @param array $fileInfo Get FileInformation from table file_information
      * @param string $filename The name of the file
      * @param string $sTypeContent

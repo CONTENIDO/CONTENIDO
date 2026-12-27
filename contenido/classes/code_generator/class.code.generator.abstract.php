@@ -156,7 +156,7 @@ abstract class cCodeGeneratorAbstract
         $this->isSaveCode = $isSaveCode;
 
         $this->articleLanguage = new cApiArticleLanguage();
-        $this->articleLanguage->loadByArticleAndLanguageId($this->articleId, $this->languageId);
+        $this->articleLanguage->loadByArticleAndLanguageId((int) $this->articleId, (int) $this->languageId);
         if (!$this->articleLanguage->isLoaded()) {
             throw new cInvalidArgumentException('Could not load article language for idart=' . $this->articleId . 'AND idlang=' . $this->languageId);
         }
@@ -183,20 +183,29 @@ abstract class cCodeGeneratorAbstract
     protected function getTemplateConfigurationId(): ?int
     {
         // get configuration for article
-        $idtplcfg = conGetTemplateConfigurationIdForArticle($this->articleId, $this->categoryId, $this->languageId, $this->clientId);
+        $idtplcfg = conGetTemplateConfigurationIdForArticle(
+            (int) $this->articleId,
+            (int) $this->categoryId,
+            (int) $this->languageId,
+            (int) $this->clientId
+        );
         if (is_numeric($idtplcfg) && $idtplcfg != 0) {
             // article is configured
             cDebug::out("configuration for article found: $idtplcfg");
         } else {
             // check whether category is configured
-            $idtplcfg = conGetTemplateConfigurationIdForCategory($this->categoryId, $this->languageId, $this->clientId);
-            if (NULL !== $idtplcfg) {
+            $idtplcfg = conGetTemplateConfigurationIdForCategory(
+                (int) $this->categoryId,
+                (int) $this->languageId,
+                (int) $this->clientId
+            );
+            if ($idtplcfg !== null) {
                 // category is configured
                 cDebug::out("configuration for category found: $idtplcfg");
             }
         }
 
-        return (is_numeric($idtplcfg)) ? (int) $idtplcfg : NULL;
+        return is_numeric($idtplcfg) ? (int) $idtplcfg : null;
     }
 
     /**

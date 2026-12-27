@@ -450,7 +450,7 @@ function conEditArt(
             if ($changefreq != "nothing") {
                 $artLang->set('changefreq', $changefreq);
             }
-            $artLang->set('published', date('Y-m-d H:i:s', strtotime($published)));
+            $artLang->set('published', date('Y-m-d H:i:s', strtotime((string) $published)));
 
             // If the user has right for makeonline, update some properties.
             if (
@@ -548,7 +548,7 @@ function conEditArt(
             if ($changefreq != "nothing") {
                 $artLang->set('changefreq', $changefreq);
             }
-            $artLang->set('published', date('Y-m-d H:i:s', strtotime($published)));
+            $artLang->set('published', date('Y-m-d H:i:s', strtotime((string) $published)));
 
             // If the user has right for makeonline, update some properties.
             if (
@@ -895,7 +895,7 @@ function conMakeCatOnline($idcat, $lang, $visible)
  *
  * @param int $idcat Category id
  * @param int $lang Language id
- * @param bool $public Public status of the article to set
+ * @param int $public Public status of the article to set
  * @throws cDbException|cException|cInvalidArgumentException
  */
 function conMakePublic($idcat, $lang, $public)
@@ -2246,7 +2246,7 @@ function conGetUniqueArticleUrlname($idart, $idlang, $urlname, array $idcats): s
     // check for uniqueness
     while (!conIsArticleUrlnameUnique($idart, $idlang, $uniqueUrlname, $idcats)) {
         // append five random chars to original urlname
-        $uniqueUrlname = $urlname . ' ' . substr(md5(time()), 0, 5);
+        $uniqueUrlname = $urlname . ' ' . substr(md5((string) time()), 0, 5);
     }
 
     return $uniqueUrlname;

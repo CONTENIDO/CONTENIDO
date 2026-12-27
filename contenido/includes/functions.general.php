@@ -1194,7 +1194,7 @@ function cScanPlugins(string $entity)
     }
 
     $pluginOrder = getSystemProperty('plugin', $entity . '-pluginorder');
-    $lastScanTime = (int)getSystemProperty('plugin', $entity . '-lastscantime');
+    $lastScanTime = (int) getSystemProperty('plugin', $entity . '-lastscantime');
 
     $plugins = [];
 
@@ -1208,7 +1208,7 @@ function cScanPlugins(string $entity)
 
     // Don't scan all the time, but each 5 minutes
     if ($lastScanTime + 300 < time()) {
-        setSystemProperty('plugin', $entity . '-lastscantime', time());
+        setSystemProperty('plugin', $entity . '-lastscantime', (string) time());
         if (is_dir($basedir)) {
             if (false !== ($handle = cDirHandler::read($basedir))) {
                 foreach ($handle as $file) {

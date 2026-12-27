@@ -251,10 +251,10 @@ class cApiArticleLanguage extends Item
     public $tab;
 
     /**
-     * @deprecated [2015-05-27]
-     * @var array Article content
+     * @deprecated [2015-05-27] Use {@see getContent()} insted of accessing from public.
+     * @var ?array Article content
      */
-    public $content = NULL;
+    public ?array $content = null;
 
     /**
      * Constructor to create an instance of this class.
@@ -309,22 +309,22 @@ class cApiArticleLanguage extends Item
 
             // get all Contents/Versions
             $mergedContent = [];
-            foreach ($this->content as $type => $typeids) {
-                foreach ($typeids as $typeid => $value) {
+            foreach ($this->getContent() as $type => $typeIds) {
+                foreach ($typeIds as $typeid => $value) {
                     $mergedContent[$type][$typeid] = '';
                 }
             }
-            foreach ($artLangVersion->content as $type => $typeids) {
-                foreach ($typeids as $typeid => $value) {
+            foreach ($artLangVersion->getContent() as $type => $typeIds) {
+                foreach ($typeIds as $typeid => $value) {
                     $mergedContent[$type][$typeid] = '';
                 }
             }
 
             // set new Content Versions
-            foreach ($mergedContent as $type => $typeids) {
-                foreach ($typeids as $typeid => $value) {
+            foreach ($mergedContent as $type => $typeIds) {
+                foreach ($typeIds as $typeid => $value) {
                     $oType->loadByType($type);
-                    if (isset($this->content[$type][$typeid])) {
+                    if ($this->hasContent($type, $typeid)) {
                         $contentVersion->loadByArticleLanguageIdTypeAndTypeId(
                             $this->get('idartlang'),
                             $oType->get('idtype'),
@@ -435,9 +435,9 @@ class cApiArticleLanguage extends Item
      *
      * @throws cDbException
      */
-    protected function _loadArticleContent()
+    protected function _loadArticleContent(): void
     {
-        if (NULL !== $this->content) {
+        if ($this->content !== null) {
             return;
         }
 
@@ -545,11 +545,10 @@ class cApiArticleLanguage extends Item
      *
      * Legal content type string are defined in the CONTENIDO system table 'con_type'.
      *
-     * Default content types are:
-     *
      * NOTE: Parameter is case-insensitive, you can use html or cms_HTML or CMS_HtMl.
      * You don't need to start with cms, but it won't crash if you do so.
      *
+     * Default content types are:
      * - htmlhead - HTML Headline
      * - html - HTML Text
      * - headline - Headline (no HTML)
@@ -561,28 +560,23 @@ class cApiArticleLanguage extends Item
      * - linkdescr - Link description
      * - swf - Upload id of the element
      *
+     * $article->content[type][number] = value;
+     *
      * @param string $type CMS_TYPE - Legal cms type string
      * @param ?int $id The id of the content
      * @return string|array
      * @throws cDbException
      */
-    public function getContent(string $type = '', $id = NULL)
+    public function getContent(string $type = '', $id = null)
     {
-        if (NULL === $this->content) {
-            $this->_loadArticleContent();
-        }
+        $this->_loadArticleContent();
 
-        if (empty($this->content)) {
-            return '';
-        }
-
-        if ($type == '') {
-            return $this->content;
+        if ($type === '') {
+            return $this->content ?? [];
         }
 
         $type = cString::toLowerCase($type);
-
-        if (cString::findFirstPosCI($type, 'cms_') === false) {
+        if (!str_starts_with($type, 'cms_')) {
             $type = 'cms_' . $type;
         }
 
@@ -593,6 +587,37 @@ class cApiArticleLanguage extends Item
 
         // return String
         return $this->content[$type][$id] ?? '';
+    }
+
+    /**
+     * Checks if content exists.
+     * See also {@link getContent()}.
+     *
+     * @param string $type CMS_TYPE - Legal cms type string
+     * @param ?int $id The id of the content
+     * @throws cDbException
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function hasContent(string $type = '', $id = null) : bool
+    {
+        $this->_loadArticleContent();
+
+        if ($type === '') {
+            return $this->content !== [];
+        }
+
+        $type = cString::toLowerCase($type);
+
+        if (!str_starts_with($type, 'cms_')) {
+            $type = 'cms_' . $type;
+        }
+
+        if (is_null($id)) {
+            return is_array($this->content[$type]);
+        }
+
+        // return String
+        return isset($this->content[$type][$id]);
     }
 
     /**
@@ -634,9 +659,7 @@ class cApiArticleLanguage extends Item
      */
     public function getContentTypes(): array
     {
-        if (empty($this->content)) {
-            $this->_loadArticleContent();
-        }
+        $this->_loadArticleContent();
 
         return is_array($this->content) ? array_keys($this->content) : [];
     }

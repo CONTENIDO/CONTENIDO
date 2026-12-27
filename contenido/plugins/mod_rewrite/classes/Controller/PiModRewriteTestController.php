@@ -165,9 +165,9 @@ class PiModRewriteTestController extends PiModRewriteControllerAbstract
         // render information about the current test
         $msg = $this->view->lng_result_message_tpl;
         $msg = str_replace('{time}', $totalTime, $msg);
-        $msg = str_replace('{num_urls}', ($successCounter + $failCounter), $msg);
-        $msg = str_replace('{num_success}', $successCounter, $msg);
-        $msg = str_replace('{num_fail}', $failCounter, $msg);
+        $msg = str_replace('{num_urls}', (string) ($successCounter + $failCounter), $msg);
+        $msg = str_replace('{num_success}', (string) $successCounter, $msg);
+        $msg = str_replace('{num_fail}', (string) $failCounter, $msg);
 
         $this->view->content = $msg . $this->view->content;
     }

@@ -347,7 +347,7 @@ class cCodeGeneratorStandard extends cCodeGeneratorAbstract
         if (cString::findFirstPos($this->layoutCode, '{REV}') !== false) {
             $this->layoutCode = cString::iReplaceOnce(
                 '{REV}',
-                cSecurity::toInteger(getEffectiveSetting('ressource', 'revision', 0)),
+                (string) getEffectiveSetting('ressource', 'revision', '0'),
                 $this->layoutCode
             );
         }

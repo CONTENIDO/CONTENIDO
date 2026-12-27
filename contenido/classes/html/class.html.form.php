@@ -66,7 +66,7 @@ class cHTMLForm extends cHTMLContentElement
      * Sets the given var.
      *
      * @param string $var
-     * @param string $value
+     * @param string|int $value
      */
     public function setVar($var, $value): self
     {

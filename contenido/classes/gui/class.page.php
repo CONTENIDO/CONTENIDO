@@ -626,7 +626,7 @@ class cGuiPage
      *         Either "s" or "d" for "static" or "dynamic" values
      * @param string $key
      *         The key which should be replaced
-     * @param string $value
+     * @param string|int $value
      *         The value which should replace the key
      * @see cTemplate::set()
      */

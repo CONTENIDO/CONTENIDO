@@ -145,7 +145,7 @@ class cFrontendListUpload extends cFrontendList
                 }
 
                 // NOTE: $itemWrap will be evaluated below!
-                $itemWrap = str_replace('{LIST_ITEM_POS}', $currentPos, $this->_itemWrap);
+                $itemWrap = str_replace('{LIST_ITEM_POS}', (string) $currentPos, $this->_itemWrap);
                 $execute = '$output .= sprintf($itemWrap ' . $items . ');';
                 eval($execute);
             }
@@ -157,10 +157,11 @@ class cFrontendListUpload extends cFrontendList
 
         if ($return) {
             return $output;
-        } else {
-            echo $output;
-            return null;
         }
+
+        echo $output;
+
+        return null;
     }
 
     /**

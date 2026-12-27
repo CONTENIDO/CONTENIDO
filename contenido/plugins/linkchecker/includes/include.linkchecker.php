@@ -158,7 +158,7 @@ if (
     }
 
     // Reset cache
-    $oCache->remove($aCacheName['errors'], $requestMode);
+    $oCache->remove($aCacheName['errors'], (string) $requestMode);
 }
 
 /* Whitelist: Add */
@@ -172,7 +172,7 @@ if (!empty($_GET['whitelist'])) {
         ]
     );
 
-    $oCache->remove($aCacheName['errors'], $requestMode);
+    $oCache->remove($aCacheName['errors'], (string) $requestMode);
 }
 
 /* Whitelist: Get */
@@ -191,7 +191,7 @@ cRegistry::setAppVar('pluginLinkcheckerWhitelist', $whitelist);
 
 /* Get all links */
 // Cache errors
-$sCache_errors = $oCache->get($aCacheName['errors'], $requestMode);
+$sCache_errors = $oCache->get($aCacheName['errors'], (string) $requestMode);
 
 // Search if cache doesn't exist, or we're in live mode
 $requestLive = $_GET['live'] ?? '';

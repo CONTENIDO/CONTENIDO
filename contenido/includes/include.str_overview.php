@@ -558,7 +558,7 @@ if (count($treeItemObjects)) {
     unset($treeItemObjects[0]);
 }
 
-$syncoptions = $syncoptions ?? '';
+$syncoptions ??= '';
 
 $selfLink = 'main.php';
 $expandLink = $sess->url($selfLink . "?area=$area&frame=$frame&expand=all&syncoptions=$syncoptions");
@@ -633,6 +633,9 @@ $lngCategoryAtTheTopMsg = i18n("This category is already at the top");
 $lngCategoryAtTheBottomMsg = i18n("This category is already at the bottom");
 $lngRootCategoryCantBeMovedMsg = i18n("This category can't be moved since it is already a root category");
 
+/**
+ * @var TreeItem $value
+ */
 foreach ($treeItemObjects as $key => $value) {
     // check if there is any permission for this $idcat in the mainarea 6
     // (=str) and there subareas

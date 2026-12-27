@@ -36,7 +36,7 @@ class cHTMLOptionElement extends cHTMLFormElement
      * Creates an HTML option element.
      *
      * @param string $title Displayed title of the element
-     * @param string $value Value of the option
+     * @param string|int $value Value of the option
      * @param bool $selected [optional] If true, element is selected
      * @param bool $disabled [optional] If true, element is disabled
      * @param string $class [optional] The class of this element

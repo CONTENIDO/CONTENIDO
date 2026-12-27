@@ -562,7 +562,7 @@ abstract class Item extends cItemBaseAbstract
      * Sets a custom property.
      *
      * @param string $type Specifies the type
-     * @param string $name Specifies the name
+     * @param string|int $name Specifies the name
      * @param mixed $value Specifies the value
      * @param int $clientId Id of client to set property for
      * @return bool
@@ -587,7 +587,7 @@ abstract class Item extends cItemBaseAbstract
      * Returns a custom property.
      *
      * @param string $type Specifies the type
-     * @param string $name Specifies the name
+     * @param string|int $name Specifies the name
      * @param int $clientId Id of client to set property for
      * @return mixed Value of the given property or false
      * @throws cDbException|cException
@@ -611,7 +611,7 @@ abstract class Item extends cItemBaseAbstract
      * Deletes a custom property.
      *
      * @param string $type Specifies the type
-     * @param string $name Specifies the name
+     * @param string|int $name Specifies the name
      * @param int $clientId Id of client to delete properties
      * @return bool
      * @throws cDbException|cInvalidArgumentException

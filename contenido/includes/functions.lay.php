@@ -40,6 +40,7 @@ function layEditLayout($idlay, $name, $description, $code)
     $area = cRegistry::getArea();
     $frame = cRegistry::getFrame();
 
+    $idlay = (int) $idlay;
     $date = date('Y-m-d H:i:s');
     $author = $auth->getUsername();
     if (true === cRegistry::getConfigValue('simulate_magic_quotes')) {
@@ -59,7 +60,7 @@ function layEditLayout($idlay, $name, $description, $code)
     $layoutHandler = new cLayoutHandler($idlay, $code, $cfg, $lang);
 
     // Track version
-    $oVersion = new cVersionLayout($idlay, $cfg, $cfgClient, $db, $client, $area, $frame);
+    $oVersion = new cVersionLayout($idlay, $cfg, $cfgClient, $db, $client, $area, (int) $frame);
     // Save layout from file and not from db
     $oVersion->setCode($layoutHandler->getLayoutCode());
     // Create new Layout Version in cms/version/layout/

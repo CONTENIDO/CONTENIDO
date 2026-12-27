@@ -208,7 +208,7 @@ class cApiMetaTag extends Item
             $this->getField('idartlang'),
             $this->getField('idmetatype'),
             $this->getField('metavalue'),
-            $version
+            (int) $version
         );
     }
 

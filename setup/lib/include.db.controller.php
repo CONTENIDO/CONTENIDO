@@ -44,22 +44,17 @@ while (($data = fgetcsv($file, 4000, ';', '"', '\\')) !== false) {
     }
 
     if ($currentStep == $step) {
-        if ($data[7] == '1') {
-            $drop = true;
-        } else {
-            $drop = false;
-        }
         dbUpgradeTable(
             $db,
             $cfg['sql']['sqlprefix'] . '_' . $data[0],
-            $data[1],
-            $data[2],
-            $data[3],
-            $data[4],
-            $data[5],
-            $data[6],
+            (string) $data[1],
+            (string) $data[2],
+            (string) $data[3],
+            (string) $data[4],
+            (string) $data[5],
+            (string) $data[6],
             '',
-            $drop
+            strval($data[7]) === '1'
         );
 
         if ($db->getErrorNumber() != 0) {

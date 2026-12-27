@@ -29,8 +29,11 @@ $CiCMS_Var = 'C' . $curContainerId . 'CMS_VAR';
 $postData = [];
 
 // Save send configuration
-if (isset($_POST['categoryselect_' . $curContainerId]) && (isset($_POST['articleselect_' . $curContainerId]) || isset($_POST['articleselect_ajax_' . $curContainerId])) && cRegistry::isBackendEditMode()) {
-
+if (
+    isset($_POST['categoryselect_' . $curContainerId])
+    && (isset($_POST['articleselect_' . $curContainerId]) || isset($_POST['articleselect_ajax_' . $curContainerId])) &&
+    cRegistry::isBackendEditMode()
+) {
     $containerConfColl = new cApiContainerConfigurationCollection();
     $containerConf = new cApiContainerConfiguration();
     $artLang = new cApiArticleLanguage(cRegistry::getArticleLanguageId());
@@ -71,7 +74,7 @@ if (isset($_POST['categoryselect_' . $curContainerId]) && (isset($_POST['article
 
     // Check values and create container value
     $containerData = [];
-    if (isset($postData[$CiCMS_Var]) && is_array($postData[$CiCMS_Var])) {
+    if (is_array($postData[$CiCMS_Var])) {
         $containerData[$curContainerId] = '';
         foreach ($postData[$CiCMS_Var] as $key => $value) {
             $containerData[$curContainerId] = cApiContainerConfiguration::addContainerValue($containerData[$curContainerId], $key, $value);
@@ -118,7 +121,7 @@ $selectElement = new cHTMLSelectElement('articleselect_' . $curContainerId, '', 
 $defOptionElement = new cHTMLOptionElement(mi18n("PLEASE_CHOOSE_LABEL"), 0);
 $selectElement->addOptionElement(0, $defOptionElement);
 
-if ($cms_idcat != '0' && cString::getStringLength($cms_idcat) > 0) {
+if ($cms_idcat > 0) {
     $sql = "
         SELECT
             a.title AS title, b.idcatart AS idcatart

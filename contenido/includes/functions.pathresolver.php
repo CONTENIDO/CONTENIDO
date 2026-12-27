@@ -123,10 +123,10 @@ function prResolvePathViaURLNames(string $path): int
 
     if ($pathresolveHeapcacheEnabled === true) {
         $oPathresolveCacheColl = new cApiPathresolveCacheCollection();
-        $oPathresolveCache = $oPathresolveCacheColl->create($path, key($results), $lang, time());
+        $oPathresolveCache = $oPathresolveCacheColl->create($path, key($results), $lang, (string) time());
     }
 
-    return (int)key($results);
+    return (int) key($results);
 }
 
 /**
