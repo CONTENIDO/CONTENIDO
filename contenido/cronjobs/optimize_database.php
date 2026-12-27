@@ -12,26 +12,17 @@
  * @link       https://www.contenido.org
  */
 
-if (!defined('CON_FRAMEWORK')) {
-    define('CON_FRAMEWORK', true);
-}
+require_once __DIR__ . '/index.php';
 
-// CONTENIDO path
-$contenidoPath = str_replace('\\', '/', realpath(__DIR__ . '/../')) . '/';
+$cronjobRunner = new cCronjobRunner();
 
-// CONTENIDO startup process
-include_once($contenidoPath . 'includes/startup.php');
-
-$area = cRegistry::getArea();
-
-if (!isRunningFromWeb() || function_exists('runJob') || $area == 'cronjobs') {
+$cronjobRunner->run(function () {
     $cfg = cRegistry::getConfig();
     $db = cRegistry::getDb();
 
-    foreach ($cfg['tab'] as $key => $value) {
-        if (is_string($value) && !empty($value)) {
-            $sql = 'OPTIMIZE TABLE `%s`';
-            $db->query($sql, $value);
+    foreach ($cfg['tab'] as $tableName) {
+        if (is_string($tableName) && !empty($tableName)) {
+            $db->query('OPTIMIZE TABLE `%s`', $tableName);
         }
     }
 
@@ -39,4 +30,4 @@ if (!isRunningFromWeb() || function_exists('runJob') || $area == 'cronjobs') {
         $sHeapTable = cDb::getTableName('stat_heap_table');
         buildHeapTable($sHeapTable, $db);
     }
-}
+});

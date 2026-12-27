@@ -475,7 +475,7 @@ class PiModRewriteFrontContentService extends PiModRewriteBase
 
         if (!isset($lang) || cSecurity::toInteger($lang) <= 0) {
             if (cRegistry::getLoadLanguageId()) {
-                // load_client is set in __FRONTEND_PATH__/data/config/config.php
+                // load_lang is set in __FRONTEND_PATH__/data/config/config.php
                 $lang = cSecurity::toInteger(cRegistry::getLoadLanguageId());
             } else {
                 // get client id from the table

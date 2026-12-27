@@ -30,6 +30,13 @@ class Cronjobs
 
     public const LOG_FILE_EXT = '.log';
 
+    /**
+     * @var string[]
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    private const NON_CRONJOB_FILES = [
+        'index.php',
+    ];
     protected string $phpFile = '';
 
     /** Path to the cronjob Directory */
@@ -123,7 +130,7 @@ class Cronjobs
      *
      * @throws cInvalidArgumentException
      */
-    public function setRunTime(int $timestamp)
+    public function setRunTime(int $timestamp): void
     {
         cFileHandler::write($this->cronlogDirectory . $this->phpFile . self::JOB_FILE_EXT, $timestamp);
     }
@@ -159,7 +166,7 @@ class Cronjobs
         $filename = $this->cronjobDirectory . $this->phpFile;
         if (!cFileHandler::exists($filename) && !is_dir($filename)) {
             return false;
-        } elseif (cString::getPartOfString($this->phpFile, -4) == '.php') {
+        } elseif ($this->isPhpFile($filename)) {
             return true;
         } else {
             return false;
@@ -178,13 +185,32 @@ class Cronjobs
             if (false !== ($handle = cDirHandler::read($this->cronjobDirectory, false, false, true))) {
                 foreach ($handle as $file) {
                     if (cFileHandler::fileNameIsDot($file) === false
-                        && cString::getPartOfString($file, -4) == '.php' && $file != 'index.php') {
+                        && $this->isPhpFile($file) && $this->isCronjobFile($file)) {
                         $retArray[] = $file;
                     }
                 }
             }
         }
 
+        asort($retArray);
+
         return $retArray;
     }
+
+    /**
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    private function isPhpFile(string $filename): bool
+    {
+        return cString::getPartOfString($filename, -4) === '.php';
+    }
+
+    /**
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    private function isCronjobFile(string $filename): bool
+    {
+        return !in_array($filename, self::NON_CRONJOB_FILES, true);
+    }
+
 }
