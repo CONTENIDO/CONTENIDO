@@ -167,6 +167,7 @@ $rootTreeItem->getExpandedList($uplExpandedList);
 
 $currentuser->setUserProperty('system', 'upl_expandstate', serialize($uplExpandedList));
 
+/** @var TreeItem[] $objects */
 $objects = [];
 $rootTreeItem->traverse($objects);
 unset($objects[0]);
