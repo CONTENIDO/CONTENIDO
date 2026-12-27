@@ -115,8 +115,7 @@ class SolrRightBottomPage extends cGuiPage
             $this->set('s', 'DISABLED_RELOAD', $validClientOptions ? '' : 'disabled="disabled"');
             $this->set('s', 'DISABLED_REINDEX', $validClientOptions ? '' : 'disabled="disabled"');
             $this->set('s', 'DISABLED_DELETE', $validClientOptions ? '' : 'disabled="disabled"');
-
-        } catch (InvalidArgumentException $e) {
+        } catch (cInvalidArgumentException $e) {
             $cGuiNotification = new cGuiNotification();
             $notification = $cGuiNotification->returnNotification(cGuiNotification::LEVEL_ERROR, $e->getMessage());
             $this->set('s', 'notification', $notification);
@@ -161,7 +160,7 @@ class SolrRightBottomPage extends cGuiPage
                     $this->set('s', 'notification', $this->_delete());
                     break;
                 default:
-                    throw new InvalidArgumentException('unknown action ' . $action);
+                    throw new cInvalidArgumentException('unknown action ' . $action);
             }
         } catch (Exception $e) {
             $notification = Solr::notifyException($e);

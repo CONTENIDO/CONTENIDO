@@ -520,7 +520,7 @@ class cSystemtest
      * Returns the current user who runs the PHP interpreter.
      *
      * @return int|bool ID or false if unable to determine the user
-     * @throws cInvalidArgumentException|\Random\RandomException
+     * @throws cInvalidArgumentException|cException
      */
     protected function getServerUID(): bool|int
     {
@@ -552,7 +552,7 @@ class cSystemtest
      * Returns the current group which runs the PHP interpreter
      *
      * @return int|bool ID or false if unable to determine the group
-     * @throws cInvalidArgumentException|\Random\RandomException
+     * @throws cInvalidArgumentException|cException
      */
     protected function getServerGID(): bool|int
     {
@@ -579,7 +579,7 @@ class cSystemtest
      *
      * @param string $file The path to the file
      * @return int `CON_PREDICT_*` constant.
-     * @throws cInvalidArgumentException|\Random\RandomException
+     * @throws cInvalidArgumentException|cException
      */
     public function predictCorrectFilePermissions(string $file): int
     {
@@ -1330,7 +1330,7 @@ class cSystemtest
      * @param int $severity The resulting C_SEVERITY constant should the test fail
      * @param bool $isDir [optional] True if the $filename is a directory
      * @return bool Returns true if everything is fine
-     * @throws cInvalidArgumentException|cException|\Random\RandomException
+     * @throws cInvalidArgumentException|cException
      */
     protected function testSingleFile(string $filename, int $severity, bool $isDir = false): bool
     {

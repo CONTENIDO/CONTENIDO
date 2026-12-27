@@ -27,7 +27,7 @@ class cRandomizerTest extends cTestingTestCase
 
     public function testGetBytesRejectsNonPositiveLength(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(cInvalidArgumentException::class);
 
         cRandomizer::getBytes(0);
     }
@@ -42,14 +42,14 @@ class cRandomizerTest extends cTestingTestCase
 
     public function testGetBytesFromStringRejectsNonPositiveLength(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(cInvalidArgumentException::class);
 
         cRandomizer::getBytesFromString('abc', 0);
     }
 
     public function testGetBytesFromStringRejectsEmptyCharacterSet(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(cInvalidArgumentException::class);
 
         cRandomizer::getBytesFromString('', 1);
     }
@@ -69,7 +69,7 @@ class cRandomizerTest extends cTestingTestCase
 
     public function testGetIntRejectsInvalidRange(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(cInvalidArgumentException::class);
 
         cRandomizer::getInt(2, 1);
     }

@@ -55,7 +55,7 @@ class NewsletterRecipientGroupCollection extends ItemCollection
      * @param string $groupName The group name
      * @param int $defaultGroup Specifies, if group is default group (optional)
      * @return NewsletterRecipientGroup
-     * @throws cException|\Random\RandomException
+     * @throws cException
      */
     public function create($groupName, $defaultGroup = 0)
     {

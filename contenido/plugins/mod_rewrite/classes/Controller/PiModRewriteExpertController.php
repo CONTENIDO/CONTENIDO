@@ -106,7 +106,7 @@ class PiModRewriteExpertController extends PiModRewriteControllerAbstract
     /**
      * Download htaccess action
      *
-     * @throws cInvalidArgumentException|cException|\Random\RandomException
+     * @throws cInvalidArgumentException|cException|cException
      */
     public function downloadHtaccessAction(): void
     {
