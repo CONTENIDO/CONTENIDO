@@ -22,36 +22,19 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cBackend
 {
+    /** Possible actions */
+    protected array $_actions = [];
 
-    /**
-     * @var array Possible actions
-     */
-    protected $_actions = [];
+    protected array $_files = [];
 
-    /**
-     * @var array
-     */
-    protected $_files = [];
+    /** Stores the frame number */
+    protected int $_frame = 0;
 
-    /**
-     * @var int Stores the frame number
-     */
-    protected $_frame = 0;
+    /** Save area */
+    protected string $_area = '';
 
-    /**
-     * @var array
-     */
-    protected $_errors = [];
-
-    /**
-     * @var string Save area
-     */
-    protected $_area = '';
-
-    /**
-     * @var array Configuration array
-     */
-    protected $_cfg;
+    /** CONTENIDO configuration array */
+    protected array $_cfg;
 
     public function __construct()
     {
@@ -63,9 +46,9 @@ class cBackend
      *
      * @param int $frame [optional]
      */
-    public function setFrame($frame = 0)
+    public function setFrame(int $frame = 0): void
     {
-        $this->_frame = cSecurity::toInteger($frame);
+        $this->_frame = $frame;
     }
 
     /**
@@ -74,7 +57,7 @@ class cBackend
      * @param string $area Selected area
      * @throws cDbException|cInvalidArgumentException|cException
      */
-    public function select($area)
+    public function select(string $area): void
     {
         // Required global vars
         global $idcat, $idtpl, $idmod, $idlay;
@@ -187,7 +170,7 @@ class cBackend
         while ($db->nextRecord()) {
             $name = $db->f('name');
             // Test if entry is a plug-in. If so don't add the Include path
-            $filepath = strstr($name, '/')
+            $filepath = str_contains($name, '/')
                 ? $this->_cfg['path']['plugins'] . $name
                 : $this->_cfg['path']['includes'] . $name;
 
@@ -256,7 +239,7 @@ class cBackend
      * @param int|string $action Action (ID or canonical name)
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function log($categoryId, $articleId, $clientId, $languageId, $action)
+    public function log(int $categoryId, int $articleId, int $clientId, int $languageId, int|string $action): void
     {
         $clientId = cSecurity::toInteger($clientId);
         $languageId = cSecurity::toInteger($languageId);
