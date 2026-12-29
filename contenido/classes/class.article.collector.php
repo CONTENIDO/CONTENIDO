@@ -28,32 +28,31 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cArticleCollector implements SeekableIterator, Countable
 {
+    /**
+     * Options for the collector.
+     */
+    protected array $_options = [];
 
     /**
-     * @var array Options for the collector.
+     * @var cApiArticleLanguage[]|array Loaded articles.
      */
-    protected $_options = [];
-
-    /**
-     * @var cApiArticleLanguage[] Loaded articles.
-     */
-    protected $_articles = [];
+    protected array $_articles = [];
 
     /**
      * @var cApiArticleLanguage[]|array Total paging data.
      */
-    protected $_pages = [];
+    protected array $_pages = [];
 
     /**
      * @var array Array of start articles of the requested categories, where the key is the
      *      category id and the value the id of the start article.
      */
-    protected $_startArticles = [];
+    protected array $_startArticles = [];
 
     /**
      * @var int Current position for the iterator.
      */
-    protected $_currentPosition = 0;
+    protected int $_currentPosition = 0;
 
     /**
      * Constructor to create an instance of this class.
@@ -93,7 +92,7 @@ class cArticleCollector implements SeekableIterator, Countable
      *
      * @param array $options Array with option
      */
-    public function setOptions(array $options)
+    public function setOptions(array $options): void
     {
         if (isset($options['idcat']) && !isset($options['categories'])) {
             $options['categories'] = [
@@ -101,7 +100,7 @@ class cArticleCollector implements SeekableIterator, Countable
             ];
         }
 
-        $options['categories'] = $options['categories'] ?? [];
+        $options['categories'] ??= [];
         $options['categories'] = array_filter($options['categories']);
 
         $options['lang'] = cSecurity::toInteger($options['lang'] ?? cRegistry::getLanguageId());
@@ -116,7 +115,7 @@ class cArticleCollector implements SeekableIterator, Countable
 
         $options['offlineonly'] = cSecurity::toBoolean($options['offlineonly'] ?? '0');
 
-        $options['order'] = $options['order'] ?? '';
+        $options['order'] ??= '';
         $orderMap = [
             'sortsequence' => 'artsort',
             'title' => 'title',
@@ -126,7 +125,7 @@ class cArticleCollector implements SeekableIterator, Countable
         ];
         $options['order'] = $orderMap[$options['order']] ?? $orderMap['creationdate'];
 
-        $options['artspecs'] = $options['artspecs'] ?? [];
+        $options['artspecs'] ??= [];
 
         $options['direction'] = cString::toUpperCase($options['direction'] ?? 'DESC');
         if (!in_array($options['direction'], ['ASC', 'DESC'])) {
@@ -144,7 +143,7 @@ class cArticleCollector implements SeekableIterator, Countable
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function loadArticles()
+    public function loadArticles(): void
     {
         $this->_articles = [];
 
@@ -223,7 +222,7 @@ class cArticleCollector implements SeekableIterator, Countable
      *
      * @param int $resPerPage
      */
-    public function setResultPerPage($resPerPage)
+    public function setResultPerPage(int $resPerPage): void
     {
         if ($resPerPage > 0) {
             $this->_pages = is_array($this->_articles) ? array_chunk($this->_articles, $resPerPage) : [];
@@ -238,7 +237,7 @@ class cArticleCollector implements SeekableIterator, Countable
      *
      * @param int $page The page of the article collection
      */
-    public function setPage($page)
+    public function setPage(int $page): void
     {
         if (array_key_exists($page, $this->_pages)) {
             $this->_articles = $this->_pages[$page];
@@ -410,5 +409,4 @@ class cArticleCollector implements SeekableIterator, Countable
 
         return $sql;
     }
-
 }
