@@ -40,6 +40,13 @@ class cStringTest extends cTestingTestCase
     {
         $this->assertEquals($expected, cString::normalizeLineEndings($input, $lineEnding));
     }
+
+    public function testSplitUsesUndelimitedUtf8Pattern(): void
+    {
+        $this->assertSame(['café', 'tea'], cString::split('[,\s]+', 'café, tea'));
+        $this->assertSame(['one', 'two'], cString::split('[~]+', 'one~~two'));
+    }
+
     public static function replaceDiacriticsProvider(): array
     {
         return [

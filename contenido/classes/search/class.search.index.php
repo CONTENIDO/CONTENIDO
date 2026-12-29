@@ -623,7 +623,7 @@ class cSearchIndex extends cSearchBaseAbstract
         $code = stripslashes($code);
 
         // Replace HTML line breaks (<br>, <br/>, <br />, etc.) with newlines
-        $code = preg_replace('/\<br(\s*)?\/?\>/i', "\n", $code);
+        $code = preg_replace('/<br(\s*)?\/?>/i', "\n", $code);
 
         // Remove HTML tags
         $code = strip_tags($code);
@@ -631,19 +631,22 @@ class cSearchIndex extends cSearchBaseAbstract
         $this->_debug('code', $code);
 
         // Split content by any number of commas, space characters
-        $keywords = mb_split('[\s,]+', trim($code));
-        if (!is_array($keywords)) {
+        $keywords = preg_split('/[\s,\p{Z}]+/u', trim($code));
+        if ($keywords === false) {
             return [];
         }
 
-        // Split the keys also by hyphens, we want to index words with
-        // and without hypens
-        $keywords2 = array_map(function ($item) {
-            return mb_split('[-]+', $item);
-        }, $keywords);
-        $keywords2 = array_filter($keywords2, function ($item) {
-            return count($item) > 1;
-        });
+        // Split the keys also by hyphens, we want to index words with and without hypens
+        $keywords2 = [];
+        foreach ($keywords as $keyword) {
+            $parts = preg_split('/-+/', $keyword);
+            if ($parts === false) {
+                return [];
+            }
+            if (count($parts) > 1) {
+                $keywords2[] = $parts;
+            }
+        }
 
         // Merge both key lists and make the result unique
         foreach ($keywords2 as $entries) {

@@ -537,7 +537,10 @@ class cSearch extends cSearchBaseAbstract
         $searchWords = trim(strip_tags(stripslashes($searchWords)));
 
         // split the phrase by any number of commas or space characters
-        $tmp_words = mb_split('[\s,]+', $searchWords);
+        $tmp_words = preg_split('/[\s,\p{Z}]+/u', $searchWords);
+        if ($tmp_words === false) {
+            return [];
+        }
 
         $tmpSearchWords = [];
         foreach ($tmp_words as $word) {

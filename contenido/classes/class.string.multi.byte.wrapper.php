@@ -400,13 +400,30 @@ class cStringMultiByteWrapper
     /**
      * Split string using regular expression
      *
+     * The pattern uses PCRE syntax without delimiters and is evaluated as UTF-8.
+     *
      * @return string[] The result as an array
-     * @link https://www.php.net/manual/en/function.mb-split.php
+     * @throws RuntimeException If the pattern cannot be evaluated
      */
     public static function split(string $pattern, string $string, int $limit = -1): array
     {
-        // TODO provide fallback multibyte extension is missing
-        return mb_split($pattern, $string, $limit);
+        $regexPattern = '';
+        $backslashCount = 0;
+        for ($i = 0, $length = strlen($pattern); $i < $length; $i++) {
+            $character = $pattern[$i];
+            if ($character === '~' && $backslashCount % 2 === 0) {
+                $regexPattern .= '\\';
+            }
+            $regexPattern .= $character;
+            $backslashCount = $character === '\\' ? $backslashCount + 1 : 0;
+        }
+
+        $result = preg_split('~' . $regexPattern . '~u', $string, $limit);
+        if ($result === false) {
+            throw new RuntimeException('Unable to split string: ' . preg_last_error_msg());
+        }
+
+        return $result;
     }
 
     /**
