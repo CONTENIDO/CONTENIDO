@@ -20,7 +20,7 @@ $languageCollection = new cApiLanguageCollection();
 $clientLanguageCollection = new cApiClientLanguageCollection();
 $languageObj = new cApiLanguage();
 
-$tpl = new cTemplate();
+$template = new cTemplate();
 $nextLang = false;
 $selectedLang = NULL;
 $checkedCatArt = false;
@@ -50,8 +50,8 @@ if (count($allLanguageIds) != 1) {
             if ('' === trim($langName)) {
                 $langName = mi18n("LANGUAGE_NAME_EMPTY");
             }
-            $tpl->set('s', 'label', $langName);
-            $tpl->set('s', 'title', $langName);
+            $template->set('s', 'label', $langName);
+            $template->set('s', 'title', $langName);
 
             $selectedLang = $languageId;
             $nextLang = true;
@@ -66,8 +66,8 @@ if (count($allLanguageIds) != 1) {
             $langName = mi18n("LANGUAGE_NAME_EMPTY");
         }
 
-        $tpl->set('s', 'label', $languageName);
-        $tpl->set('s', 'title', $languageName);
+        $template->set('s', 'label', $languageName);
+        $template->set('s', 'title', $languageName);
         $selectedLang = reset($allLanguageIds);
     }
 
@@ -116,8 +116,8 @@ if (count($allLanguageIds) != 1) {
         );
     }
 
-    $tpl->set('s', 'url', conHtmlSpecialChars($url));
-    $tpl->display('get.html');
+    $template->set('s', 'url', conHtmlSpecialChars($url));
+    $template->display('get.html');
 }
 
 ?>
