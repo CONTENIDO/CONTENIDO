@@ -100,7 +100,7 @@ class cRights
         }
 
         // permissions reloaded...
-        $perm->load_permissions(true);
+        $perm->loadPermissions(true);
 
         return true;
     }
@@ -182,7 +182,7 @@ class cRights
         }
 
         // permissions reloaded...
-        $perm->load_permissions(true);
+        $perm->loadPermissions(true);
 
         return true;
     }
@@ -219,7 +219,7 @@ class cRights
         $oRightColl->deleteByWhereClause($sWhere);
 
         // permissions reloaded...
-        $perm->load_permissions(true);
+        $perm->loadPermissions(true);
     }
 
     /**

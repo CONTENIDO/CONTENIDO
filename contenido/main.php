@@ -155,7 +155,7 @@ if (!cSecurity::isPositiveInteger($lang ?? 0)) {
 // send right encoding http header
 sendEncodingHeader($db, $cfg, $lang);
 
-$perm->load_permissions();
+$perm->loadPermissions();
 
 // Create CONTENIDO classes
 $tpl = new cTemplate();
