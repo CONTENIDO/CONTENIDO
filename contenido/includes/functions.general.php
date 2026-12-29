@@ -1528,7 +1528,7 @@ function cError(...$arguments): void
  * their reasons to be logged.
  *
  * @param string $message The error message to log
- * @param array|null $errorDetails Optional PHP error details. Since
+ * @param array|null $errorDetails Optional PHP error details. Since CONTENIDO 4.11.0-alpha.
  */
 function cLogError(string $message, ?array $errorDetails = null): void
 {
