@@ -23,20 +23,19 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cApiArticleSpecificationCollection extends ItemCollection
 {
-
     use cItemCollectionIdsByClientIdAndLanguageIdTrait;
 
     /**
-     * @var string Client id foreign key field name
+     * Client id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkClientIdName = 'client';
+    private string $fkClientIdName = 'client';
 
     /**
-     * @var string Language id foreign key field name
+     * Language id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkLanguageIdName = 'lang';
+    private string $fkLanguageIdName = 'lang';
 
     /**
      * Constructor to create an instance of this class.
@@ -65,6 +64,22 @@ class cApiArticleSpecificationCollection extends ItemCollection
     }
 
     /**
+     * Returns all article online specifications by client and language.
+     *
+     * @return cApiArticleSpecification[]
+     * @throws cDbException|cException
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function fetchOnlineByClientIdAndLanguageId(int $clientId, int $languageId): array
+    {
+        $this->select(sprintf(
+            "`client` = %d AND `lang` = %d AND `online` = 1", $clientId, $languageId
+        ));
+
+        return $this->getItemsArray();
+    }
+
+    /**
      * Returns all language-independent article specifications by client.
      *
      * @return cApiArticleSpecification[]
@@ -74,6 +89,32 @@ class cApiArticleSpecificationCollection extends ItemCollection
     public function fetchByClient(int $clientId, string $orderBy = ''): array
     {
         return $this->fetchByClientLang($clientId, 0, $orderBy);
+    }
+
+    /**
+     * Returns all article specifications by client, language and name.
+     *
+     * @return cApiArticleSpecification[]
+     * @throws cDbException|cException
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function fetchByArticleSpecificationName(
+        int $clientId,
+        int $languageId,
+        string $articleSpecification
+    ): array {
+        if ($articleSpecification === '') {
+            return [];
+        }
+
+        $this->select(sprintf(
+            "`client` = %d AND `lang` = %d AND `artspec` = '%s'",
+            $clientId,
+            $languageId,
+            $this->escape($articleSpecification)
+        ));
+
+        return $this->getItemsArray();
     }
 
     /**

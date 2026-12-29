@@ -23,27 +23,18 @@ cInclude('includes', 'functions.encoding.php');
  *
  * Create object where $db is the global CONTENIDO database object.
  *
+ * <pre>
  * $oIndex = new SearchIndex($db);
+ * </pre>
  *
  * Start indexing where $aContent is the complete content of an article
- * specified by its content types.
+ * specified by its content types. See {@link SearchIndex::$_keycode} for
+ * an example.
  *
- * $oIndex->start($idart, $aContent);
- *
- * It looks like:
  * <pre>
- * [
- *     [CMS_HTMLHEAD] => [
- *         [1] => 'Herzlich Willkommen...',
- *         [2] => '...auf Ihrer Website!',
- *     ],
- *     [CMS_HTML] => [
- *         [1] => 'Die Inhalte auf dieser Website ...',
- *         ...
- *     ],
- *     ...
- * ]
+ * $oIndex->start($idart, $aContent);
  * </pre>
+ *
  *
  * The index for keyword 'willkommen' would look like
  * '&12=1(CMS_HTMLHEAD-1)' which means the keyword 'willkommen' occurs
@@ -57,7 +48,7 @@ cInclude('includes', 'functions.encoding.php');
  * To take the complete content is not very flexible. It would be better
  * to differentiate by specific content types or by any content.
  *
- * The &, =, () and - seperated string is not easy to parse to compute
+ * The &, =, () and - separated string is not easy to parse to compute
  * the search result set.
  *
  * It would be a better idea (and a lot of work) to extend the relation
@@ -75,84 +66,81 @@ cInclude('includes', 'functions.encoding.php');
  */
 class cSearchIndex extends cSearchBaseAbstract
 {
+    /**
+     * Article content grouped by CMS content type, then by content-element ID.
+     *
+     * Example:
+     * <pre>
+     * [
+     *     'CMS_HTMLHEAD' => [
+     *         1 => 'Herzlich Willkommen...',
+     *         2 => '...auf Ihrer Website!',
+     *     ],
+     *     'CMS_HTML' => [
+     *         1 => 'Die Inhalte auf dieser Website ...',
+     *     ],
+     * ]
+     * </pre>
+     *
+     * @var array<string, array<int, string>>
+     */
+    protected array $_keycode = [];
 
     /**
-     * content of the cms-types of an article
+     * Maps each normalized keyword to a space-separated list of content-element references
+     * where it occurs, such as `CMS_HTML-1 CMS_HTMLHEAD-2` (content type plus type id).
+     * Repeated references are retained here to track occurrence counts and are
+     * deduplicated when the index data is saved.
      *
-     * @var array
+     * Example:
+     * <pre>
+     * [
+     *     'inhalte' => 'CMS_HTML-1',
+     *     'auf' => 'CMS_HTML-1 CMS_HTMLHEAD-2',
+     *     'website' => 'CMS_HTML-1 CMS_HTML-1 CMS_HTMLHEAD-2',
+     * ]
+     * </pre>
+     *
+     * @var array<string, string>
      */
-    protected $_keycode = [];
+    protected array $_keywords = [];
+
+    /** Words, which should not be indexed */
+    protected array $_stopwords = [];
+
+    /** Keywords of an article stored in the DB */
+    protected array $_keywordsOld = [];
+
+    /** Keywords to be deleted */
+    protected array $_keywordsDel = [];
 
     /**
-     * list of keywords of an article
+     * Field 'auto' or 'self' in table `con_keywords`.
      *
-     * @var array
+     * - 'auto' is used for automatic indexing. The value is a string
+     *   like "&12=2(CMS_HTMLHEAD-1,CMS_HTML-1)", see also {@link _keywords},
+     *   which means a keyword occurs 2 times in article with $idart 12
+     *   and can be found in CMS_HTMLHEAD[1] and CMS_HTML[1].
+     * - 'self' can be used in the article properties to index the article manually.
      */
-    protected $_keywords = [];
+    protected string $_place = 'auto';
 
-    /**
-     * words, which should not be indexed
-     *
-     * @var array
-     */
-    protected $_stopwords = [];
-
-    /**
-     * keywords of an article stored in the DB
-     *
-     * @var array
-     */
-    protected $_keywordsOld = [];
-
-    /**
-     * keywords to be deleted
-     *
-     * @var array
-     */
-    protected $_keywordsDel = [];
-
-    /**
-     * 'auto' or 'self'
-     *
-     * The field 'auto' in table con_keywords is used for automatic indexing.
-     * The value is a string like "&12=2(CMS_HTMLHEAD-1,CMS_HTML-1)",
-     * which means a keyword occurs 2 times in article with $idart 12
-     * and can be found in CMS_HTMLHEAD[1] and CMS_HTML[1].
-     *
-     * The field 'self' can be used in the article properties to index
-     * the article manually.
-     *
-     * @var string
-     */
-    protected $_place;
-
-    /**
-     * array of cms types
-     *
-     * @var array
-     */
-    protected $_cmsOptions = [];
+    /** Array of cms types */
+    protected array $_cmsOptions = [];
 
     /**
      * Array of all available cms types
      *
      * @see cApiArticleLanguage::getContent()
-     * @var array
      */
-    protected $_cmsType = [];
+    protected array $_cmsType = [];
 
     /**
-     * suffix of all available cms types
-     *
-     * @var array
+     * Suffix of all available cms types
      */
-    protected $_cmsTypeSuffix = [];
+    protected array $_cmsTypeSuffix = [];
 
-    /**
-     *
-     * @var int
-     */
-    protected $idart;
+    protected int $idart = 0;
 
     /**
      * Constructor to create an instance of this class.
@@ -160,9 +148,9 @@ class cSearchIndex extends cSearchBaseAbstract
      * Set object properties.
      *
      * @param ?cDb $db [optional] CONTENIDO database object
-     * @throws cDbException|cInvalidArgumentException
+     * @throws cDbException|cInvalidArgumentException|cException
      */
-    public function __construct(?cDb $db = NULL)
+    public function __construct(?cDb $db = null)
     {
         parent::__construct($db);
 
@@ -173,38 +161,32 @@ class cSearchIndex extends cSearchBaseAbstract
      * Start indexing the article.
      *
      * @param int $idart Article Id
-     * @param array $aContent The complete content of an article specified by its content types.
-     *      It looks like:
-     *      <pre>
-     *      [
-     *          [CMS_HTMLHEAD] => [
-     *              [1] => Herzlich Willkommen...
-     *              [2] => ...auf Ihrer Website!
-     *          ]
-     *          [CMS_HTML] => [
-     *              [1] => Die Inhalte auf dieser Website ...
-     *          ]
-     *      ]
-     *      </pre>
+     * @param array $keycodes The complete content of an article specified by its content types.
+     *      See {@link _keycode} for an example.
      * @param string $place [optional] The field where to store the index information in db.
-     * @param array $cms_options [optional] One can specify explicitly cms types which should not be indexed.
-     * @param array $aStopwords [optional] Array with words which should not be indexed.
+     * @param string[] $cmsOptions [optional] One can specify explicitly cms types which should not be indexed.
+     *      See also `$cfg['search_index']['excluded_content_types']`.
+     * @param string[] $stopwords [optional] Array with words which should not be indexed.
      * @throws cInvalidArgumentException|cDbException
      */
-    public function start($idart, $aContent, $place = 'auto', $cms_options = [], $aStopwords = [])
-    {
-        $idart = cSecurity::toInteger($idart);
+    public function start(
+        int $idart,
+        array $keycodes,
+        string $place = 'auto',
+        array $cmsOptions = [],
+        array $stopwords = []
+    ): void {
         if ($idart < 0) {
             return;
         } else {
             $this->idart = $idart;
         }
 
-        $this->_place = $place;
-        $this->_keycode = $aContent;
+        $this->_place = in_array($place, ['auto', 'self']) ? $place : 'auto';
+        $this->_keycode = $keycodes;
         $this->addTitle();
-        $this->setStopwords($aStopwords);
-        $this->setCmsOptions($cms_options);
+        $this->setStopwords($stopwords);
+        $this->setCmsOptions($cmsOptions);
 
         $this->createKeywords();
 
@@ -212,10 +194,10 @@ class cSearchIndex extends cSearchBaseAbstract
 
         $this->saveKeywords();
 
-        $new_keys = array_keys($this->_keywords);
-        $old_keys = array_keys($this->_keywordsOld);
+        $newKeys = array_keys($this->_keywords);
+        $oldKeys = array_keys($this->_keywordsOld);
 
-        $this->_keywordsDel = array_diff($old_keys, $new_keys);
+        $this->_keywordsDel = array_diff($oldKeys, $newKeys);
 
         if (count($this->_keywordsDel) > 0) {
             $this->deleteKeywords();
@@ -225,10 +207,9 @@ class cSearchIndex extends cSearchBaseAbstract
     /**
      * Adds the title and pagetitle of the article to the index.
      *
-     * @return void
      * @throws cDbException
      */
-    public function addTitle()
+    public function addTitle(): void
     {
         $sql = "SELECT `title`, `pagetitle` FROM `%s` WHERE `idart` = %d AND `idlang` = %d";
         $this->db->query($sql, cDb::getTableName('art_lang'), $this->idart, $this->lang);
@@ -242,48 +223,38 @@ class cSearchIndex extends cSearchBaseAbstract
     }
 
     /**
-     * For each cms-type create index structure.
-     *
-     * It looks like:
-     * Array (
-     *     [die] => CMS_HTML-1
-     *     [inhalte] => CMS_HTML-1
-     *     [auf] => CMS_HTML-1 CMS_HTMLHEAD-2
-     *     [dieser] => CMS_HTML-1
-     *     [website] => CMS_HTML-1 CMS_HTML-1 CMS_HTMLHEAD-2
-     * )
+     * Creates the index structure for each cms-type.
+     * See also {@link _keywords}.
      *
      * @throws cInvalidArgumentException
      */
-    public function createKeywords()
+    public function createKeywords(): void
     {
         // Create only keycodes, if some are available
-        if (is_array($this->_keycode)) {
-            foreach ($this->_keycode as $idtype => $data) {
-                if ($this->checkCmsType($idtype)) {
-                    foreach ($data as $typeid => $code) {
-                        $tmp_keys = $this->_splitCodeToKeywords($code);
+        foreach ($this->_keycode as $idType => $data) {
+            if (!$this->checkCmsType($idType)) {
+                continue;
+            }
+            foreach ($data as $typeId => $code) {
+                $keywords = $this->_splitCodeToKeywords($code);
+                foreach ($keywords as $value) {
+                    // index terms are stored with lower case
+                    $value = conHtmlentities($value);
+                    $value = trim(cString::toLowerCase($value));
+                    $value = conHtmlEntityDecode($value);
 
-                        foreach ($tmp_keys as $value) {
-                            // index terms are stored with lower case
-                            $value = conHtmlentities($value);
-                            $value = trim(cString::toLowerCase($value));
-                            $value = conHtmlEntityDecode($value);
+                    if (!in_array($value, $this->_stopwords)) {
+                        // Add original value to keywords list
+                        if (cString::getStringLength($value) > 1) {
+                            // do not index single characters
+                            $this->_keywords[$value] = ($this->_keywords[$value] ?? '') . $idType . '-' . $typeId . ' ';
+                        }
 
-                            if (!in_array($value, $this->_stopwords)) {
-                                // Add original value to keywords list
-                                if (cString::getStringLength($value) > 1) {
-                                    // do not index single characters
-                                    $this->_keywords[$value] = ($this->_keywords[$value] ?? '') . $idtype . '-' . $typeid . ' ';
-                                }
-
-                                // Add cleaned version of value to keywords list
-                                $value = $this->removeSpecialChars($value);
-                                if (cString::getStringLength($value) > 1) {
-                                    // do not index single characters
-                                    $this->_keywords[$value] = ($this->_keywords[$value] ?? '') . $idtype . '-' . $typeid . ' ';
-                                }
-                            }
+                        // Add cleaned version of value to keywords list
+                        $value = $this->removeSpecialChars($value);
+                        if (cString::getStringLength($value) > 1) {
+                            // do not index single characters
+                            $this->_keywords[$value] = ($this->_keywords[$value] ?? '') . $idType . '-' . $typeId . ' ';
                         }
                     }
                 }
@@ -294,24 +265,23 @@ class cSearchIndex extends cSearchBaseAbstract
     }
 
     /**
-     * Generate index_string from index structure and save keywords.
-     * The index_string looks like "&12=2(CMS_HTMLHEAD-1,CMS_HTML-1)".
+     * Generates index string (db `con_keywords.auto` or `con_keywords.self`) from index structure and save keywords.
+     * See also {@link _keywords}.
      *
-     * @throws cInvalidArgumentException
-     * @throws cDbException
+     * @throws cInvalidArgumentException|cDbException
      */
-    public function saveKeywords()
+    public function saveKeywords(): void
     {
         $tabKeywords = cDb::getTableName('keywords');
 
         foreach ($this->_keywords as $keyword => $count) {
-            $tmp_count = preg_split('/[\s]/', trim($count));
-            $this->_debug('tmp_count', $tmp_count);
+            $tmpCount = preg_split('/\s/', trim($count));
+            $this->_debug('$tmpCount', $tmpCount);
 
-            $occurrence = count($tmp_count);
-            $tmp_count = array_unique($tmp_count);
-            $cms_types = implode(',', $tmp_count);
-            $index_string = '&' . $this->idart . '=' . $occurrence . '(' . $cms_types . ')';
+            $occurrence = count($tmpCount);
+            $tmpCount = array_unique($tmpCount);
+            $cmsTypes = implode(',', $tmpCount);
+            $index_string = sprintf('&%d=%d(%s)', $this->idart, $occurrence, $cmsTypes);
 
             if (!array_key_exists($keyword, $this->_keywordsOld)) {
                 // if keyword is new, save index information
@@ -337,10 +307,9 @@ class cSearchIndex extends cSearchBaseAbstract
      * If keywords don't occur in the article anymore,
      * update index_string and delete keyword if necessary.
      *
-     * @throws cInvalidArgumentException
-     * @throws cDbException
+     * @throws cInvalidArgumentException|cDbException
      */
-    public function deleteKeywords()
+    public function deleteKeywords(): void
     {
         $tabKeywords = cDb::getTableName('keywords');
         foreach ($this->_keywordsDel as $key_del) {
@@ -360,12 +329,11 @@ class cSearchIndex extends cSearchBaseAbstract
     }
 
     /**
-     * Get the keywords of an article.
+     * Loads the keywords of an article.
      *
-     * @throws cInvalidArgumentException
-     * @throws cDbException
+     * @throws cInvalidArgumentException|cDbException
      */
-    public function getKeywords()
+    public function getKeywords(): void
     {
         $keywords = array_map([
             $this->db, 'escape'
@@ -400,14 +368,10 @@ class cSearchIndex extends cSearchBaseAbstract
 
     /**
      * Remove special characters from index term.
-     *
-     * @param string $key
-     *         Keyword
-     * @return array|string|string[]
      */
-    public function removeSpecialChars($key)
+    public function removeSpecialChars(string $word): string
     {
-        $aSpecialChars = [
+        $specialChars = [
             /*"-",*/
             "_",
             "'",
@@ -443,53 +407,32 @@ class cSearchIndex extends cSearchBaseAbstract
             "„"
         ];
 
-        // for ($i = 127; $i < 192; $i++) {
-        // some other special characters
-        // $aSpecialChars[] = chr($i);
-        // }
-
         // TODO: The transformation of accented characters must depend
         // on the selected encoding of the language of a client and
         // should not be treated in this method.
         // modified 2007-10-01, H. Librenz - added as hotfix for encoding
         // problems (doesn't find any words with umlaut vowels in it
         // since you turn on UTF-8 as language encoding)
-        $sEncoding = cRegistry::getEncoding();
+        $encoding = cRegistry::getEncoding();
 
-        if (cString::toLowerCase($sEncoding) != 'iso-8859-2') {
-            $key = conHtmlentities($key, NULL, $sEncoding);
+        if (cString::toLowerCase($encoding) !== 'iso-8859-2') {
+            $word = conHtmlentities($word, null, $encoding);
         } else {
-            $key = htmlentities_iso88592($key);
+            $word = htmlentities_iso88592($word);
         }
 
-        // $aUmlautMap = [
-        // '&Uuml;' => 'ue',
-        // '&uuml;' => 'ue',
-        // '&Auml;' => 'ae',
-        // '&auml;' => 'ae',
-        // '&Ouml;' => 'oe',
-        // '&ouml;' => 'oe',
-        // '&szlig;' => 'ss'
-        // ];
+        $word = conHtmlEntityDecode($word);
 
-        // foreach ($aUmlautMap as $sUmlaut => $sMapped) {
-        // $key = str_replace($sUmlaut, $sMapped, $key);
-        // }
-
-        $key = conHtmlEntityDecode($key);
-        return str_replace($aSpecialChars, '', $key);
+        return (string) str_replace($specialChars, '', $word);
     }
 
     /**
-     *
-     * @param string $key
-     *         Keyword
-     * @return string
+     * Replaces umlauts to their HTML entities.
      */
-    public function addSpecialUmlauts($key)
+    public function addSpecialUmlauts($word): string
     {
-        $key = conHtmlentities($key, NULL, cRegistry::getEncoding());
-        $aUmlautMap = [
+        $word = conHtmlentities($word, null, cRegistry::getEncoding());
+        $umlautEntityMap = [
             'Ue' => '&Uuml;',
             'ue' => '&uuml;',
             'Ae' => '&Auml;',
@@ -499,32 +442,27 @@ class cSearchIndex extends cSearchBaseAbstract
             'ss' => '&szlig;'
         ];
 
-        foreach ($aUmlautMap as $sUmlaut => $sMapped) {
-            $key = str_replace($sUmlaut, $sMapped, $key);
+        foreach ($umlautEntityMap as $sUmlaut => $sMapped) {
+            $word = str_replace($sUmlaut, $sMapped, $word);
         }
 
-        return conHtmlEntityDecode($key);
+        return conHtmlEntityDecode($word);
     }
 
     /**
      * Set the array of stopwords which should not be indexed.
-     *
-     * @param array $aStopwords
      */
-    public function setStopwords($aStopwords)
+    public function setStopwords(array $stopwords): void
     {
-        if (is_array($aStopwords) && count($aStopwords) > 0) {
-            $this->_stopwords = $aStopwords;
-        }
+        $this->_stopwords = $stopwords;
     }
 
     /**
      * Set the cms types.
      *
-     * @throws cInvalidArgumentException
-     * @throws cDbException
+     * @throws cInvalidArgumentException|cDbException|cException
      */
-    public function setContentTypes()
+    public function setContentTypes(): void
     {
         $typeColl = new cApiTypeCollection();
         $typeColl->addResultField('type');
@@ -539,15 +477,15 @@ class cSearchIndex extends cSearchBaseAbstract
     }
 
     /**
-     * Set the cms_options array of cms types which should be treated
-     * special.
+     * Set the cms_options array of cms types which should be treated special.
+     * The cms-types (htmlhead, html, ...) which should explicitly be searched.
      *
-     * @param mixed $cms_options
+     * @param string[] $cmsOptions
      */
-    public function setCmsOptions($cms_options)
+    public function setCmsOptions(array $cmsOptions): void
     {
-        if (is_array($cms_options) && count($cms_options) > 0) {
-            foreach ($cms_options as $opt) {
+        if (count($cmsOptions) > 0) {
+            foreach ($cmsOptions as $opt) {
                 $opt = cString::toUpperCase($opt);
 
                 if (cString::getStringLength($opt) > 0) {
@@ -568,40 +506,34 @@ class cSearchIndex extends cSearchBaseAbstract
     }
 
     /**
-     * Check if the requested content type should be indexed (false) or
-     * not (true).
+     * Check if the requested content type should be indexed (false) or not (true).
      *
-     * @param string $idtype
-     * @return bool
+     * @param string $idType A content type without the prefix 'CMS_'.
      */
-    public function checkCmsType($idtype)
+    public function checkCmsType(string $idType): bool
     {
-        $idtype = cString::toUpperCase($idtype);
+        $idType = cString::toUpperCase($idType);
 
         // Do not index CMS_RAW
-        if ($idtype == 'CMS_RAW') {
+        if ($idType === 'CMS_RAW') {
             return true;
         }
 
-        return !((count($this->_cmsOptions) === 0 || in_array($idtype, $this->_cmsOptions)));
+        return !in_array($idType, $this->_cmsOptions);
     }
 
     /**
      * Returns the property _cmsType.
-     *
-     * @return array
      */
-    public function getCmsType()
+    public function getCmsType(): array
     {
         return $this->_cmsType;
     }
 
     /**
      * Returns the property _cmsTypeSuffix.
-     *
-     * @return array
      */
-    public function getCmsTypeSuffix()
+    public function getCmsTypeSuffix(): array
     {
         return $this->_cmsTypeSuffix;
     }
@@ -610,12 +542,10 @@ class cSearchIndex extends cSearchBaseAbstract
      * Cleans the code from HTML markup and creates a list of
      * keywords that can be indexed.
      *
-     * @param string $code
-     *
      * @return string[] List of keyword to index
      * @throws cInvalidArgumentException
      */
-    protected function _splitCodeToKeywords($code)
+    protected function _splitCodeToKeywords(string $code): array
     {
         $this->_debug('code', $code);
 
@@ -658,5 +588,4 @@ class cSearchIndex extends cSearchBaseAbstract
 
         return $keywords;
     }
-
 }

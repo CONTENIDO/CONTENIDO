@@ -12,16 +12,20 @@
  */
 
 /**
+ * Class properties assigned in constructor.
  *
- * @property array $_cfg
- * @property string $_artSpecs
  * @property cDb $_db
- * @property int $_client
- * @property int $_lang
- * @property int $_idcat
- * @property int $_idart
- * @property cSession $_sess
- * @property string $_combine
+ * @property cSession $_session
+ * @property array $_cfg
+ * @property array $_label
+ * @property int $_articleId
+ * @property int $_categoryId
+ * @property int $_clientId
+ * @property int $_itemsPerPage
+ * @property int $_languageId
+ * @property int $_maxTeaserTextLen
+ * @property int $_page
+ * @property string $_searchTerm
  * @property string $_templateName
  *
  * @author marcus.gnass
@@ -29,121 +33,98 @@
 #[AllowDynamicProperties]
 class SearchResultModule
 {
+    protected ?cSearchResult $searchResult = null;
+    protected int $searchResultCount = 0;
+    protected string $displayedSearchTerm = '';
+    protected string $prepSearchTerm = '';
+    protected int $numberOfPages = 0;
+    protected string $msgResult = '';
+    protected string $msgRange = '';
+    protected string $combine = '';
+    protected string $articleSpecs = '';
 
     /**
-     *
-     * @var int
+     * @param ?array $options See class constructor docblock above.
      */
-    protected $_countValues;
-
-    /**
-     *
-     * @var int
-     */
-    protected $_searchResultCount = 0;
-
-    /**
-     *
-     * @var array
-     */
-    protected $_label;
-
-    /**
-     *
-     * @var int
-     */
-    protected $_itemsPerPage;
-
-    /**
-     *
-     * @var int
-     */
-    protected $_maxTeaserTextLen;
-
-    /**
-     *
-     * @var string
-     */
-    protected $_searchTerm;
-
-    /**
-     *
-     * @var string
-     */
-    protected $_dispSearchTerm = NULL;
-
-    /**
-     *
-     * @var string
-     */
-    protected $_prepSearchTerm = NULL;
-
-    /**
-     *
-     * @var array
-     */
-    protected $_searchResultData = NULL;
-
-    /**
-     *
-     * @var cSearchResult
-     */
-    protected $_searchResults = NULL;
-
-    /**
-     *
-     * @var int
-     */
-    protected $_numberOfPages = NULL;
-
-    /**
-     * @var int
-     */
-    protected $_page = 0;
-
-    /**
-     * @var string
-     */
-    protected $_msgResult;
-
-    /**
-     * @var string
-     */
-    protected $_msgRange;
-
-    /**
-     * @param ?array $options
-     */
-    public function __construct(?array $options = NULL)
+    public function __construct(?array $options = null)
     {
         global $sArtSpecs;
 
         // generic way to set options
-        if (NULL !== $options) {
+        if ($options !== null) {
             foreach ($options as $name => $value) {
                 $name = '_' . $name;
                 $this->$name = $value;
             }
         }
 
-        // get global variables from registry (the nice way)
-        $this->_cfg = cRegistry::getConfig();
-        $this->_db = cRegistry::getDb();
-        $this->_client = cRegistry::getClientId();
-        $this->_lang = cRegistry::getLanguageId();
-        $this->_idcat = cRegistry::getCategoryId();
-        $this->_idart = cRegistry::getArticleId();
-        $this->_sess = cRegistry::getSession();
-        $this->_combine = '';
-        $this->_msgResult = '';
-        $this->_msgRange = '';
+        $this->validateProperties();
 
         // get global variables (the ugly way)
-        $this->_artSpecs = $sArtSpecs ?? '';
+        $this->articleSpecs = $sArtSpecs ?? '';
 
-        // perform first preparation of searchterm
+        // that's the search term suitable for display
+        $this->displayedSearchTerm = $this->prepareSearchTerm();
+
+        // that's the search term suitable for the search itself
+        $this->prepSearchTerm = $this->prepareSearchTermForSearch($this->displayedSearchTerm);
+
+        // perform search
+        $this->performSearch();
+    }
+
+    /**
+     * Renders the search result HTML output.
+     */
+    public function render(): void
+    {
+        $template = cSmartyFrontend::getInstance(true);
+
+        $template->assign('label', $this->_label);
+        $template->assign('searchTerm', $this->displayedSearchTerm);
+        $template->assign('currentPage', $this->_page);
+
+        $template->assign('results', $this->getResults());
+        $template->assign('msgResult', $this->getMsgResult());
+        $template->assign('msgRange', $this->msgRange);
+        $template->assign('prev', $this->getPreviousLink());
+        $template->assign('next', $this->getNextLink());
+        $template->assign('pages', $this->getPageLinks());
+        $template->assign('method', 'post');
+
+        // determine action & method for search form
+        // depends upon if plugin mod_rewrite is enabled
+        if (class_exists('PiModRewrite') && PiModRewrite::isEnabled()) {
+            $template->assign('action', cUri::getInstance()->build([
+                'idart' => $this->_articleId,
+                'lang' => $this->_languageId
+            ]));
+        } else {
+            $template->assign('action', 'front_content.php');
+            $template->assign('idart', $this->_articleId);
+            $template->assign('idlang', $this->_languageId);
+        }
+
+        $template->display($this->_templateName);
+    }
+
+    /**
+     * Returns the search result count.
+     */
+    public function getSearchResultCount(): int
+    {
+        return $this->searchResultCount;
+    }
+
+    /**
+     * Performs some preparations on the search term.
+     */
+    protected function prepareSearchTerm(): string
+    {
+        // perform first preparation of search term
         $searchTerm = $this->_searchTerm;
-        if (true === cRegistry::getConfigValue('simulate_magic_quotes')) {
+
+        if ($this->_cfg['simulate_magic_quotes'] === true) {
             $searchTerm = stripslashes($searchTerm);
         }
 
@@ -156,18 +137,20 @@ class SearchResultModule
 
         // escape all entities for search because content types save its values
         // using escaping of special chars
-        $searchTerm = conHtmlentities($searchTerm);
+        return conHtmlentities($searchTerm);
+    }
 
-        // that's the search term suitable for display
-        $this->_dispSearchTerm = $searchTerm;
-
-        // now parse search term and set search options
+    /**
+     * Parses the search term and sets the search options.
+     */
+    protected function prepareSearchTermForSearch(string $searchTerm): string
+    {
         if (cString::getStringLength(trim($searchTerm)) > 0) {
             $searchTerm = conHtmlEntityDecode($searchTerm);
-            if (false === cString::findFirstOccurrenceCI($searchTerm, ' or ')) {
-                $this->_combine = 'and';
+            if (cString::findFirstOccurrenceCI($searchTerm, ' or ') === false) {
+                $this->combine = 'and';
             } else {
-                $this->_combine = 'or';
+                $this->combine = 'or';
             }
 
             // force converting string to UTF-8
@@ -180,73 +163,26 @@ class SearchResultModule
             $searchTerm = str_replace(' or ', ' ', $searchTerm);
         }
 
-        // that's the search term suitable for the search itself
-        $this->_prepSearchTerm = $searchTerm;
-
-        // perform search
-        $this->_performSearch();
+        return $searchTerm;
     }
 
-    /**
-     * Renders the search result HTML output.
-     */
-    public function render()
-    {
-        $tpl = cSmartyFrontend::getInstance(true);
-
-        $tpl->assign('label', $this->_label);
-        $tpl->assign('searchTerm', $this->_dispSearchTerm);
-        $tpl->assign('currentPage', $this->_page);
-
-        $tpl->assign('results', $this->_getResults());
-        $tpl->assign('msgResult', $this->_msgResult);
-        $tpl->assign('msgRange', $this->_msgRange);
-        $tpl->assign('prev', $this->_getPreviousLink());
-        $tpl->assign('next', $this->_getNextLink());
-        $tpl->assign('pages', $this->_getPageLinks());
-        $tpl->assign('method', 'post');
-
-        // determine action & method for search form
-        // depends upon if plugin mod_rewrite is enabled
-        if (class_exists('PiModRewrite') && PiModRewrite::isEnabled()) {
-            $tpl->assign('action', cUri::getInstance()->build([
-                'idart' => cRegistry::getArticleId(),
-                'lang' => cRegistry::getLanguageId()
-            ]));
-        } else {
-            $tpl->assign('action', 'front_content.php');
-            $tpl->assign('idart', cRegistry::getArticleId());
-            $tpl->assign('idlang', cRegistry::getLanguageId());
-        }
-
-        $tpl->display($this->_templateName);
-    }
-
-    /**
-     * Returns the search result count.
-     */
-    public function getSearchResultCount(): int
-    {
-        return $this->_searchResultCount;
-    }
-
-    protected function _performSearch()
+    protected function performSearch(): void
     {
         // build search object
         // only certain content types will be searched
         $search = new cSearch([
             // use db function regexp
-            'db' => $this->_getSearchType(),
-            // combine searchterms with and
-            'combine' => $this->_combine,
-            // => searchrange specified in 'cat_tree', 'categories' and
+            'db' => $this->getSearchType(),
+            // combine search terms with and
+            'combine' => $this->combine,
+            // => search range specified in 'cat_tree', 'categories' and
             // 'articles' is excluded, otherwise included (exclusive)
             'exclude' => false,
-            // searchrange
-            'cat_tree' => $this->_getSearchableIdcats(),
+            // search range
+            'cat_tree' => $this->getSearchableIdcats(),
             // array of article specifications
             // => search only articles with these artspecs
-            'artspecs' => $this->_getArticleSpecs(),
+            'artspecs' => $this->getArticleSpecs(),
             // => do not search articles or articles in categories which are
             // offline or protected
             'protected' => true
@@ -260,54 +196,41 @@ class SearchResultModule
             'text'
         ]);
 
-        if (cString::getStringLength($this->_prepSearchTerm) > 1) {
-            $searchResultArray = $search->searchIndex($this->_prepSearchTerm);
+        if (cString::getStringLength($this->prepSearchTerm) > 1) {
+            $searchResultArray = $search->searchIndex($this->prepSearchTerm);
 
-            if (false !== $searchResultArray) {
-                $this->_searchResultCount = count($searchResultArray);
+            if ($searchResultArray !== false) {
+                $this->searchResultCount = count($searchResultArray);
 
                 // get search results
-                $this->_searchResults = new cSearchResult($searchResultArray, $this->_itemsPerPage);
+                $this->searchResult = new cSearchResult($searchResultArray, (int) $this->_itemsPerPage);
 
                 // get number of pages
-                $this->_numberOfPages = $this->_searchResults->getNumberOfPages();
+                $this->numberOfPages = $this->searchResult->getNumberOfPages();
 
-                // html-tags to emphasize the located searchterms
-                $this->_searchResults->setReplacement('<strong>', '</strong>');
+                // html-tags to emphasize the located search terms
+                $this->searchResult->setReplacement('<strong>', '</strong>');
             }
 
             // create message to display
-            if (0 === $this->_searchResultCount) {
-                $this->_msgResult = sprintf($this->_label['msgNoResultsFound'], $this->_dispSearchTerm);
+            if ($this->searchResultCount === 0) {
+                $this->msgResult = sprintf($this->_label['msgNoResultsFound'], $this->displayedSearchTerm);
             } else {
-                $this->_msgResult = sprintf($this->_label['msgResultsFound'], $this->_dispSearchTerm, $this->_searchResultCount);
+                $this->msgResult = sprintf($this->_label['msgResultsFound'], $this->displayedSearchTerm, $this->searchResultCount);
             }
         }
     }
 
-    protected function _getMsgResult(): string
+    protected function getMsgResult(): string
     {
-        return $this->_msgResult;
-    }
-
-    protected function _setMsgResult(int $count, int $countIdarts)
-    {
-        $this->_countValues = $count;
-
-        // $this->_numberOfPages = 1;
-        if (0 === $this->_searchResultCount) {
-            $this->_msgResult = sprintf($this->_label['msgNoResultsFound'], $this->_dispSearchTerm);
-        } else {
-            $this->_msgResult = sprintf($this->_label['msgResultsFound'], $this->_dispSearchTerm, $this->_searchResultCount);
-        }
+        return $this->msgResult;
     }
 
     /**
      * Returns IDCATs of setting searchable/idcats as array.
      * Default value is 1.
-     * @throws cDbException|cException
      */
-    protected function _getSearchableIdcats(): array
+    protected function getSearchableIdcats(): array
     {
         $searchableIdcats = getEffectiveSetting('searchable', 'idcats', 1);
         return explode(',', $searchableIdcats);
@@ -317,9 +240,8 @@ class SearchResultModule
      * Returns the database search type.
      *
      * @return string 'regexp', 'like', or 'exact'. Default is 'regexp'.
-     * @throws cDbException|cException
      */
-    protected function _getSearchType(): string
+    protected function getSearchType(): string
     {
         $searchType = getEffectiveSetting('search_result', 'search_type', 'regexp');
         if (!in_array($searchType, ['regexp', 'like', 'exact'])) {
@@ -333,9 +255,9 @@ class SearchResultModule
      *
      * TODO use cApiArticleSpecificationCollection instead
      *
-     * @throws cDbException|cInvalidArgumentException
+     * @throws cDbException
      */
-    protected function _getArticleSpecs(): array
+    protected function getArticleSpecs(): array
     {
         $sql = "-- getArticleSpecs()
             SELECT
@@ -346,7 +268,7 @@ class SearchResultModule
                 `client` = %d AND `lang` = %d AND `online` = 1
             ;";
 
-        $this->_db->query($sql, cDb::getTableName('art_spec'), $this->_client, $this->_lang);
+        $this->_db->query($sql, cDb::getTableName('art_spec'), $this->_clientId, $this->_languageId);
 
         $aArtSpecs = [];
         while ($this->_db->nextRecord()) {
@@ -360,50 +282,50 @@ class SearchResultModule
     /**
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    protected function _getResults(): array
+    protected function getResults(): array
     {
-        if (NULL === $this->_searchResults) {
+        if ($this->searchResult !== null) {
             return [];
         }
 
         // get current result page
-        $searchResultPage = $this->_searchResults->getSearchResultPage($this->_page);
+        $searchResultPage = $this->searchResult->getSearchResultPage($this->_page);
 
         // skip if current page has no results
-        if (0 == count($searchResultPage) > 0) {
+        if (count($searchResultPage) === 0) {
             return [];
         }
 
         // build single search result on result page
         $entries = [];
         $i = 0;
-        foreach (array_keys($searchResultPage) as $idart) {
+        foreach (array_keys($searchResultPage) as $articleId) {
             $i++;
 
             // get absolute number of current search result
             $number = $this->_itemsPerPage * ($this->_page - 1) + $i;
 
             // get headlines
-            $headlines = $this->_searchResults->getSearchContent($idart, 'HTMLHEAD', 1);
+            $headlines = $this->searchResult->getSearchContent($articleId, 'HTMLHEAD', 1);
             $headline = cString::trimAfterWord($headlines[0], $this->_maxTeaserTextLen);
 
             // get subheadlines
-            $subheadlines = $this->_searchResults->getSearchContent($idart, 'HTMLHEAD', 2);
+            $subheadlines = $this->searchResult->getSearchContent($articleId, 'HTMLHEAD', 2);
             $subheadline = cString::trimAfterWord($subheadlines[0], $this->_maxTeaserTextLen);
 
             // get paragraphs
-            $paragraphs = $this->_searchResults->getSearchContent($idart, 'HTML', 1);
+            $paragraphs = $this->searchResult->getSearchContent($articleId, 'HTML', 1);
             $paragraph = cString::trimAfterWord($paragraphs[0], $this->_maxTeaserTextLen);
 
             // get similarity
-            $similarity = $this->_searchResults->getSimilarity($idart);
+            $similarity = $this->searchResult->getSimilarity($articleId);
             $similarity = sprintf("%.0f", $similarity);
 
             // build link to that result page
             $href = cUri::getInstance()->build([
-                'lang' => cRegistry::getLanguageId(),
-                'idcat' => $this->_searchResults->getArtCat($idart),
-                'idart' => $idart
+                'lang' => $this->_languageId,
+                'idcat' => $this->searchResult->getArtCat($articleId),
+                'idart' => $articleId
             ]);
 
             // assemble entry
@@ -419,14 +341,14 @@ class SearchResultModule
 
         $lower = ($this->_page - 1) * $this->_itemsPerPage + 1;
         $upper = $lower + count($entries) - 1;
-        $total = $this->_searchResults->getNumberOfResults();
+        $total = $this->searchResult->getNumberOfResults();
 
-        $this->_msgRange = sprintf($this->_label['msgRange'], $lower, $upper, $total);
+        $this->msgRange = sprintf($this->_label['msgRange'], $lower, $upper, $total);
 
         return $entries;
     }
 
-    protected function _getPreviousLink(): string
+    protected function getPreviousLink(): string
     {
         // skip if there are no previous pages
         if (1 >= $this->_page) {
@@ -434,28 +356,28 @@ class SearchResultModule
         }
 
         // build link to previous result page
-        return $this->_getPageLink($this->_dispSearchTerm, $this->_page - 1);
+        return $this->getPageLink($this->displayedSearchTerm, $this->_page - 1);
     }
 
-    protected function _getNextLink(): string
+    protected function getNextLink(): string
     {
         // skip if there are no next pages
-        if ($this->_page >= $this->_numberOfPages) {
+        if ($this->_page >= $this->numberOfPages) {
             return '';
         }
 
         // build link to next result page
-        return $this->_getPageLink($this->_dispSearchTerm, $this->_page + 1);
+        return $this->getPageLink($this->displayedSearchTerm, $this->_page + 1);
     }
 
     /**
      * Build links to other result pages.
      */
-    protected function _getPageLinks(): array
+    protected function getPageLinks(): array
     {
         $pageLinks = [];
-        for ($i = 1; $i <= $this->_numberOfPages; $i++) {
-            $pageLinks[$i] = $this->_getPageLink($this->_dispSearchTerm, $i);
+        for ($i = 1; $i <= $this->numberOfPages; $i++) {
+            $pageLinks[$i] = $this->getPageLink($this->displayedSearchTerm, $i);
         }
 
         return $pageLinks;
@@ -468,20 +390,20 @@ class SearchResultModule
      * @param ?int $page
      * @throws cDbException|cException
      */
-    protected function _getPageLink(?string $searchTerm = NULL, ?int $page = NULL): string
+    protected function getPageLink(?string $searchTerm = NULL, ?int $page = NULL): string
     {
         // define standard params
         $params = [
-            'lang' => $this->_lang,
-            'idcat' => $this->_idcat,
-            'idart' => $this->_idart
+            'lang' => $this->_languageId,
+            'idcat' => $this->_categoryId,
+            'idart' => $this->_articleId
         ];
         // add optional params if given
-        if (NULL !== $searchTerm) {
+        if ($searchTerm !== null) {
             $params['search_term'] = conHtmlEntityDecode($searchTerm);
         }
-        if (NULL !== $page) {
-            $params['page'] = $page . $this->_artSpecs;
+        if ($page !== null) {
+            $params['page'] = $page . $this->articleSpecs;
         }
         // store unaltered params for later use
         $defaultParams = $params;
@@ -490,15 +412,15 @@ class SearchResultModule
         // *NOT* used in this case the standard params are wrapped as 'search'
         // and lang, idcat & level are added because they are needed to build the
         // category path
-        $url_builder = [
+        $urlBuilder = [
             'front_content',
             'MR'
         ];
-        if (!in_array($this->_cfg['url_builder']['name'], $url_builder)) {
+        if (!in_array($this->_cfg['url_builder']['name'], $urlBuilder)) {
             $params = [
                 'search' => $params,
-                'lang' => $this->_lang,
-                'idcat' => $this->_idcat,
+                'lang' => $this->_languageId,
+                'idcat' => $this->_categoryId,
                 'level' => 1
             ];
         }
@@ -506,7 +428,7 @@ class SearchResultModule
         try {
             $url = cUri::getInstance()->build($params);
         } catch (cInvalidArgumentException $e) {
-            $url = $this->_sess->url(implode('?', [
+            $url = $this->_session->url(implode('?', [
                 'front_content.php',
                 implode('&', $defaultParams)
             ]));
@@ -515,4 +437,25 @@ class SearchResultModule
         return $url;
     }
 
+    /**
+     * @throws cInvalidArgumentException
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    protected function validateProperties(): void
+    {
+        if (!$this->_db instanceof cDb) {
+            throw new cInvalidArgumentException('Database connection is not available.');
+        }
+
+        if (!$this->_session instanceof cSession) {
+            throw new cInvalidArgumentException('Session is not available.');
+        }
+
+        $this->_articleId = (int) $this->_articleId;
+        $this->_categoryId = (int) $this->_categoryId;
+        $this->_clientId = (int) $this->_clientId;
+        $this->_itemsPerPage = (int) $this->_itemsPerPage;
+        $this->_languageId = (int) $this->_languageId;
+        $this->_page = (int) $this->_page;
+    }
 }
