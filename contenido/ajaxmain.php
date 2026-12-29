@@ -131,7 +131,7 @@ if (isset($action) && $action != '') {
     if (!isset($idart)) {
         $idart = 0;
     }
-    $backend->log($idcat, $idart, $client, $lang ?? 0, $action);
+    $backend->log((int) $idcat, (int) $idart, (int) $client, (int) ($lang ?? 0), $action);
 }
 
 // Include action file if exists
