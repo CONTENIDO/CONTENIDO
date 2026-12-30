@@ -119,10 +119,6 @@ while ($oRcpGroup = $oRcpGroups->next()) {
     $sGroupName = str_replace("\0", "", $sGroupName);
     $sGroupName = str_replace("\x0B;", "", $sGroupName);
 
-    // Only PHP5!
-    // $sGroupName = str_replace(str_split(" \t\n\r\0\x0B;"), "",
-    // $oRcpGroup->get('groupname'));
-
     $aFields[$sField] = cString::toLowerCase(conHtmlentities(trim(i18n("Group", 'newsletter') . "_" . $sGroupName)));
     $aFieldDetails[$sField]['fieldtype'] = "group";
     $aFieldDetails[$sField]['mandatory'] = false;
