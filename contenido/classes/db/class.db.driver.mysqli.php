@@ -193,7 +193,11 @@ class cDbDriverMysqli extends cDbDriverAbstract
         $updateList = cString::getPartOfString($updateList, 0, -2);
         $whereList = cString::getPartOfString($whereList, 0, -5);
 
-        return sprintf('UPDATE `%s` SET %s WHERE %s', $tableName, $updateList, $whereList);
+        return sprintf(implode(' ', [
+            'UPDATE `%s`',
+            'SET %s',
+            'WHERE %s'
+        ]), $tableName, $updateList, $whereList);
     }
 
     /**
@@ -289,13 +293,13 @@ class cDbDriverMysqli extends cDbDriverAbstract
      * @inheritdoc
      * @return false|null|object|stdClass
      */
-    public function getResultObject(?string $className = NULL)
+    public function getResultObject(?string $className = null)
     {
-        $result = NULL;
+        $result = null;
         $queryId = $this->_handler->getQueryId();
 
         if ($queryId) {
-            $result = $className == NULL
+            $result = $className === null
                 ? mysqli_fetch_object($queryId)
                 : mysqli_fetch_object($queryId, $className);
         }
@@ -345,14 +349,11 @@ class cDbDriverMysqli extends cDbDriverAbstract
 
     /**
      * @inheritdoc
-     * @return void|cDbDriverMysqli If aggregated handler has no query id, this object is returned,
-     *         otherwise void.
-     * @todo check if $this should be returned
      */
-    public function free()
+    public function free(): void
     {
         if (!is_object($this->_handler->getQueryId())) {
-            return $this;
+            return;
         }
 
         mysqli_free_result($this->_handler->getQueryId());
@@ -362,7 +363,7 @@ class cDbDriverMysqli extends cDbDriverAbstract
     /**
      * @inheritdoc
      */
-    public function escape($string)
+    public function escape(mixed $string): mixed
     {
         if (is_string($string)) {
             /** @var mysqli $linkId */
@@ -543,7 +544,7 @@ class cDbDriverMysqli extends cDbDriverAbstract
     /**
      * @inheritdoc
      */
-    public function disconnect()
+    public function disconnect(): void
     {
         /** @var mysqli $linkId */
         $linkId = $this->_handler->getLinkId();
