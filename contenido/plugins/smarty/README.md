@@ -29,6 +29,10 @@ To update to the latest version of Smarty:
 
 ## History
 
+### v3.0.1
+
+- #683 PHP 8.6 support
+
 ### v3.0.0
 
 - PHP 8.5 support task/610-php-85-support

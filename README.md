@@ -33,7 +33,7 @@ No Warranty - take a look at the GPL at the end of this file.
 | Version          | Description                           |
 |------------------|---------------------------------------|
 | >= 7.1 && < 8.0  | Latest release fully functional       |
-| >= 8.0 && <= 8.5 | Develop branch mostly functional (\*) |
+| >= 8.0 && <= 8.6 | Develop branch mostly functional (\*) |
 
 (*) With PHP error reporting set to `error_reporting = E_ALL & ~E_DEPRECATED & ~E_STRICT`
 

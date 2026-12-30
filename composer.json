@@ -10,7 +10,7 @@
     "license": ["GPL-2.0"],
     "config": {
         "platform": {
-            "php": "8.4"
+            "php": "8.6"
         },
         "sort-packages": true,
         "allow-plugins": {
@@ -19,15 +19,16 @@
     },
     "require-dev": {
         "dealerdirect/phpcodesniffer-composer-installer": "^1.2",
-        "friendsofphp/php-cs-fixer": "^0.1.0",
+        "friendsofphp/php-cs-fixer": "^3",
+        "phan/phan": "^6.1",
         "phpcompatibility/php-compatibility": "^9.3",
-        "phpstan/phpstan": "^1.12",
+        "phpstan/phpstan": "^2.0",
         "phpunit/phpunit": "^12.5",
-        "rector/rector": "^1.2",
+        "rector/rector": "^2.0",
         "squizlabs/php_codesniffer": "^3.13"
     },
     "require": {
-        "php": ">=8.0 <8.5",
+        "php": ">=8.0 <8.7",
         "ext-bcmath": "*",
         "ext-ctype": "*",
         "ext-dom": "*",
@@ -38,6 +39,7 @@
         "ext-libxml": "*",
         "ext-mbstring": "*",
         "ext-mysqli": "*",
+        "ext-pdo": "*",
         "ext-simplexml": "*",
         "ext-zip": "*"
     }

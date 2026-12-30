@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.1
+
+* task: #683 PHP 8.6 support
+
 ## 3.0.0
 
 * task: #610 - PHP 8.5 support

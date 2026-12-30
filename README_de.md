@@ -33,7 +33,7 @@ Keine Haftung und Gewährleistung für mittelbare und unmittelbare Schäden. Wei
 | Version          | Beschreibung                                    |
 |------------------|-------------------------------------------------|
 | >= 7.1 && < 8.0  | Letztes Release voll funktionsfähig             |
-| >= 8.0 && <= 8.5 | develop-Branch größtenteils funktionsfähig (\*) |
+| >= 8.0 && <= 8.6 | develop-Branch größtenteils funktionsfähig (\*) |
 
 (*) Mit PHP Fehlerbehandlung eingestellt auf `error_reporting = E_ALL & ~E_DEPRECATED & ~E_STRICT`
 

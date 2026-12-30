@@ -10,7 +10,7 @@
         <copyright>Murat Purc</copyright>
         <mail>murat@purc.de</mail>
         <website>https://www.purc.de</website>
-        <version>3.0.0</version>
+        <version>3.0.1</version>
     </general>
 
     <requirements php="8.0">
