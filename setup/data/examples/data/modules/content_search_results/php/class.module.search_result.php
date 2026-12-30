@@ -284,7 +284,7 @@ class SearchResultModule
      */
     protected function getResults(): array
     {
-        if ($this->searchResult !== null) {
+        if ($this->searchResult === null) {
             return [];
         }
 

@@ -119,12 +119,11 @@ if (cFileHandler::exists($cfg['path']['contenido_config'] . 'config.local.php'))
 $lang = 1;
 cRegistry::setAppVar('languageEncodings', [$lang => 'utf-8']);
 
-// Takeover configured PHP settings and set some PHP settings
-setupUpdatePHPConfig();
-
 // Initialization of autoloader
 checkAndInclude($cfg['path']['contenido'] . $cfg['path']['classes'] . 'class.autoload.php');
 cAutoload::initialize($cfg);
+
+cBootstrapPhpSettings::initialize($cfg);
 
 // Set generateXHTML property of cHTML class to prevent db query, especially at
 // the beginning of a new installation where we have no db

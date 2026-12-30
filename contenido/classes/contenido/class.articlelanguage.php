@@ -624,28 +624,28 @@ class cApiArticleLanguage extends Item
      * Similar to getContent this function returns the cContentType object
      *
      * @param string $type Name of the content type
-     * @param int $id The id of the content type in this article
+     * @param ?int $id The id of the content type in this article
      * @return bool|cContentTypeAbstract Returns false if the name was invalid
      * @throws cDbException
      */
-    public function getContentObject(string $type, $id)
+    public function getContentObject(string $type, ?int $id = null)
     {
         $typeClassName = cTypeGenerator::getContentTypeClassName($type);
         if (!class_exists($typeClassName)) {
             return false;
         }
 
-        return new $typeClassName($this->getContent($type, $id), $id, $this->content);
+        return new $typeClassName($this->getContent($type, $id), $id, $this->getContent());
     }
 
     /**
      * Similar to getContent this function returns the view code of the cContentType object
      *
      * @param string $type Name of the content type
-     * @param int $id The id of the content type in this article
+     * @param ?int $id The id of the content type in this article
      * @throws cDbException
      */
-    public function getContentViewCode(string $type, $id): string
+    public function getContentViewCode(string $type, ?int $id = null): string
     {
         $object = $this->getContentObject($type, $id);
 

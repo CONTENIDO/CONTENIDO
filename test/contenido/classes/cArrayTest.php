@@ -19,18 +19,34 @@
  */
 class cArrayTest extends cTestingTestCase
 {
-    /**
-     *
-     * @var array
-     */
-    private $_orig;
+    private array $originalData = [];
 
     /**
      */
     protected function setUp(): void
     {
         // data for sortWithLocale
-        $this->_orig = explode(',', 'ß,ü,ö,ä,z,y,x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,c,b,a');
+        $this->originalData = explode(',', 'ß,ü,ö,ä,z,y,x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,c,b,a');
+    }
+
+    private function assertSortWithLocale(string $locale): void
+    {
+        $resolvedLocale = cI18nHelper::resolveLocale($locale);
+        $previousLocale = setlocale(LC_COLLATE, 0);
+        if ($resolvedLocale === null || setlocale(LC_COLLATE, $resolvedLocale) === false) {
+            $this->markTestSkipped("Locale '$locale' is not available.");
+        }
+
+        if ($previousLocale !== false) {
+            setlocale(LC_COLLATE, $previousLocale);
+        }
+
+        $expected = 'a,ß,ö,ä,ü,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z';
+        $actual = implode(',', cArray::sortWithLocale($this->originalData, $locale));
+        $this->assertSame($expected, $actual);
+        if ($previousLocale !== false) {
+            $this->assertSame($previousLocale, setlocale(LC_COLLATE, 0));
+        }
     }
 
     /**
@@ -153,11 +169,9 @@ class cArrayTest extends cTestingTestCase
      *
      * @todo add further locales and further locale specific characters
      */
-    public function testSortWithLocaleUs()
+    public function testSortWithLocaleEn()
     {
-        $expected = 'a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z,ß,ä,ö,ü';
-        $result = implode(',', cArray::sortWithLocale($this->_orig, 'us'));
-        $this->assertSame($expected, $result);
+        $this->assertSortWithLocale('en');
     }
 
     /**
@@ -165,11 +179,9 @@ class cArrayTest extends cTestingTestCase
      *
      * @todo add further locales and further locale specific characters
      */
-    public function testSortWithLocaleUsEn()
+    public function testSortWithLocaleEnUs()
     {
-        $expected = 'a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z,ß,ä,ö,ü';
-        $result = implode(',', cArray::sortWithLocale($this->_orig, 'us_EN'));
-        $this->assertSame($expected, $result);
+        $this->assertSortWithLocale('en_US');
     }
 
     /**
@@ -179,9 +191,7 @@ class cArrayTest extends cTestingTestCase
      */
     public function testSortWithLocaleDe()
     {
-        $expected = 'a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z,ß,ä,ö,ü';
-        $result = implode(',', cArray::sortWithLocale($this->_orig, 'de'));
-        $this->assertSame($expected, $result);
+        $this->assertSortWithLocale('de');
     }
 
     /**
@@ -191,9 +201,7 @@ class cArrayTest extends cTestingTestCase
      */
     public function testSortWithLocaleDeDe()
     {
-        $expected = 'a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z,ß,ä,ö,ü';
-        $result = implode(',', cArray::sortWithLocale($this->_orig, 'de_DE'));
-        $this->assertSame($expected, $result);
+        $this->assertSortWithLocale('de_DE');
     }
 
     /**

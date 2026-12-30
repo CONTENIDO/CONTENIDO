@@ -238,9 +238,6 @@ class SolrRightBottomPage extends cGuiPage
             // get curl info
             $curlInfo = curl_getinfo($ch);
 
-            // close curl resource to free up system resources
-            curl_close($ch);
-
             if (200 !== (int)$curlInfo['http_code']) {
                 $msg = 'HTTP status code ' . $curlInfo['http_code'];
                 // may contain an error message

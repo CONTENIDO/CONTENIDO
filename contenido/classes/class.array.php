@@ -110,16 +110,31 @@ class cArray
      * Sorts an array by changing the locale temporary to passed value.
      *
      * @param array $arr The array to sort
-     * @param string $locale The locale to change before sorting
+     * @param string $locale The locale to change before sorting, e.g. 'en_US' for English or 'de_DE' for German.
+     *      If you pass a two-letter language code (e.g. 'en' for English or 'de' for German),
+     *      the locale will be determined automatically.
      */
     public static function sortWithLocale(array $arr, string $locale): array
     {
-        $oldLocale = setlocale(LC_COLLATE, 0);
-        setlocale(LC_COLLATE, $locale);
+        $locale = cI18nHelper::resolveLocale($locale);
+        if ($locale === null) {
+            return $arr;
+        }
 
-        uasort($arr, 'strcoll');
+        $previousLocale = setlocale(LC_COLLATE, 0);
+        if (setlocale(LC_COLLATE, $locale) === false) {
+            $exception = new cInvalidArgumentException("Unsupported locale: $locale");
+            $exception->log();
+            return $arr;
+        }
 
-        setlocale(LC_COLLATE, $oldLocale);
+        try {
+            asort($arr, SORT_LOCALE_STRING);
+        } finally {
+            if ($previousLocale !== false) {
+                setlocale(LC_COLLATE, $previousLocale);
+            }
+        }
 
         return $arr;
     }
