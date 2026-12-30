@@ -308,7 +308,7 @@ abstract class cDbDriverHandler
 
         $classNameSuffix = ucfirst($this->_driverType);
 
-        // Driver name, e.g. cDbDriverMysql, cDbDriverMysqli
+        // Driver name, e.g. cDbDriverMysqli
         $driverName = 'cDbDriver' . $classNameSuffix;
 
         if (class_exists($driverName) === false) {
