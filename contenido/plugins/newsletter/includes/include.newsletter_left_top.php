@@ -124,10 +124,6 @@ $oSettingsRow = new cGuiFoldingRow("d64baf0a-aea9-47b3-8490-54a00fce02b5", i18n(
 $oTpl->set('s', 'SETTINGSLINK', $sLink);
 
 // HTML Newsletter: Template and newsletter category
-// Note, that in PHP 5 it is not possible to have a truely working copy of an
-// object
-// so, we are filling two almost identical objects with the same data ("clone"
-// may work, but is not available in PHP4 ...)
 $oSelHTMLTemplateIDCat = new cHTMLSelectElement('selHTMLTemplateCat');
 
 $oSelHTMLNewsletterIDCat = new cHTMLSelectElement('selHTMLNewsletterCat');
