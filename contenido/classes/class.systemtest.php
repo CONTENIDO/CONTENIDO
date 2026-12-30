@@ -944,14 +944,6 @@ class cSystemtest
     /**
      * @return bool true if the test passed and false if not
      */
-    public function testMySQLExtension(): bool
-    {
-        return $this->isPHPExtensionLoaded('mysql') == self::CON_EXTENSION_AVAILABLE;
-    }
-
-    /**
-     * @return bool true if the test passed and false if not
-     */
     public function testMySQLiExtension(): bool
     {
         return $this->isPHPExtensionLoaded('mysqli') == self::CON_EXTENSION_AVAILABLE;
