@@ -148,7 +148,7 @@ abstract class cItemBaseAbstract extends cGenericDb
      * @param string|mixed $string The string to escape
      * @return string|mixed Escaped string
      */
-    public function escape($string)
+    public function escape(mixed $string): mixed
     {
         return $this->db->escape($string);
     }

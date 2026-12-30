@@ -22,13 +22,8 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cSetupSystemtest extends cSetupMask
 {
+    private cSystemtest $_systemtest;
 
-    private $_systemtest;
-
-    /**
-     * cSetupSystemtest constructor.
-     * @throws cDbException|cException|cInvalidArgumentException
-     */
     public function __construct(int $step, string $previous, string $next)
     {
         $cfg = cRegistry::getConfig();
@@ -66,7 +61,7 @@ class cSetupSystemtest extends cSetupMask
         $cHTMLErrorMessageList = new cHTMLErrorMessageList();
 
         if (is_null(getMySQLDatabaseExtension())) {
-            $this->_systemtest->storeResult(false, cSystemtest::C_SEVERITY_ERROR, i18n("PHP MySQL Extension missing", "setup"), i18n("CONTENIDO requires the MySQL or MySQLi extension to access MySQL databases. Please configure PHP to use either MySQL or MySQLi.", "setup"));
+            $this->_systemtest->storeResult(false, cSystemtest::C_SEVERITY_ERROR, i18n("PHP MySQL Extension missing", "setup"), i18n("CONTENIDO requires the MySQLi extension to access MySQL databases. Please configure PHP to use MySQLi.", "setup"));
         } else {
             $result = $this->_systemtest->testMySQL(
                 (string) $_SESSION['dbhost'],

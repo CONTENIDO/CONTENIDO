@@ -154,13 +154,13 @@ class cHTMLLink extends cHTMLContentElement
      * Sets a CONTENIDO link (area, frame, action)
      *
      * @param string $targetarea Target backend area
-     * @param string $targetframe Target frame (1-4)
+     * @param string|int $targetframe Target frame (1-4)
      * @param string $targetaction [optional] Target action
      */
     public function setCLink($targetarea, $targetframe, $targetaction = ''): self
     {
         $this->_targetarea = $targetarea;
-        $this->_targetframe = $targetframe;
+        $this->_targetframe = (string) $targetframe;
         $this->_targetaction = $targetaction;
         $this->_type = 'clink';
 
@@ -192,7 +192,7 @@ class cHTMLLink extends cHTMLContentElement
      * Sets a custom attribute to be appended to the link
      *
      * @param string $key Parameter name
-     * @param string $value Parameter value
+     * @param string|int $value Parameter value
      */
     public function setCustom($key, $value): self
     {

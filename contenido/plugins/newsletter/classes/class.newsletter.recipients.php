@@ -59,7 +59,7 @@ class NewsletterRecipientCollection extends ItemCollection
      * @param string $joinId Specifies additional recipient group ids to join (optional, e.g. 47,12,...)
      * @param int $newsType Specifies the message type for the recipient (0 = text, 1 = html)
      * @return NewsletterRecipient
-     * @throws cDbException|cException|cInvalidArgumentException|\Random\RandomException
+     * @throws cDbException|cException|cInvalidArgumentException
      */
     public function create($email, $name = '', $confirmed = 0, $joinId = '', $newsType = 0)
     {
@@ -213,7 +213,7 @@ class NewsletterRecipientCollection extends ItemCollection
      * Sets a key for all recipients without key or an old key (len(key) <> 30)
      *
      * @return int Number of updated keys
-     * @throws cDbException|cException|\Random\RandomException
+     * @throws cDbException|cException
      */
     public function updateKeys(): int
     {

@@ -223,16 +223,16 @@ class cApiArticleLanguageVersionCollection extends cApiArticleLanguageCollection
  */
 class cApiArticleLanguageVersion extends cApiArticleLanguage
 {
-
     /**
      * @var array Config array
      */
     public $tab;
 
     /**
-     * @var array Article Version content
+     * @deprecated [2015-05-27] Use {@see getContent()} insted of accessing from public.
+     * @var ?array Article Version content
      */
-    public $content = NULL;
+    public ?array $content = null;
 
     /**
      * Constructor to create an instance of this class.
@@ -340,7 +340,7 @@ class cApiArticleLanguageVersion extends cApiArticleLanguage
                 $contentVersion = new cApiContentVersion();
                 $typeObj = new cApiType();
                 $this->_getArticleVersionContent();
-                foreach ($this->content as $typeName => $typeIds) {
+                foreach ($this->getContent() as $typeName => $typeIds) {
                     foreach ($typeIds as $typeid => $value) {
                         $typeObj->loadByType($typeName);
                         $contentParameters = [
@@ -420,7 +420,7 @@ class cApiArticleLanguageVersion extends cApiArticleLanguage
 
             // get all Content Versions
             $mergedContent = [];
-            foreach ($this->content as $typeName => $typeIds) {
+            foreach ($this->getContent() as $typeName => $typeIds) {
                 foreach ($typeIds as $typeid => $value) {
                     $mergedContent[$typeName][$typeid] = '';
                 }
@@ -434,7 +434,7 @@ class cApiArticleLanguageVersion extends cApiArticleLanguage
             foreach ($mergedContent as $typeName => $typeIds) {
                 foreach ($typeIds as $typeid => $value) {
                     $apiType->loadByType($typeName);
-                    if (isset($this->content[$typeName][$typeid])) {
+                    if ($this->hasContent($typeName, $typeid)) {
                         $contentParameters = [
                             'idartlang' => $this->get('idartlang'),
                             'idtype' => $apiType->get('idtype'),
@@ -556,7 +556,7 @@ class cApiArticleLanguageVersion extends cApiArticleLanguage
      */
     protected function _getArticleVersionContent()
     {
-        if (NULL !== $this->content) {
+        if ($this->content !== null) {
             return;
         }
 
@@ -595,7 +595,7 @@ class cApiArticleLanguageVersion extends cApiArticleLanguage
      */
     public function getContent(string $type = '', $id = NULL)
     {
-        if (NULL === $this->content) {
+        if ($this->content === null) {
             // get content for the loaded article version
             $this->_getArticleVersionContent();
         }

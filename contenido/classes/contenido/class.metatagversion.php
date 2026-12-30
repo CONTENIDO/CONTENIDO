@@ -45,7 +45,7 @@ class cApiMetaTagVersionCollection extends ItemCollection
      * @param int $articleLanguageId
      * @param int $metaTypeId
      * @param string $metaValue
-     * @param string $version
+     * @param int $version
      * @return cApiMetaTagVersion
      * @throws cDbException|cException|cInvalidArgumentException
      */
@@ -197,10 +197,10 @@ class cApiMetaTagVersion extends Item
     /**
      * Marks this meta value as editable.
      *
-     * @param int $version
+     * @param int|string $version
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function markAsEditable($version)
+    public function markAsEditable($version): void
     {
         $metaTagVersionColl = new cApiMetaTagVersionCollection();
         $metaTagVersionColl->create(
@@ -208,7 +208,7 @@ class cApiMetaTagVersion extends Item
             $this->get('idartlang'),
             $this->get('idmetatype'),
             $this->get('metavalue'),
-            $version
+            (int) $version
         );
     }
 

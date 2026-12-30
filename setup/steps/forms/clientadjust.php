@@ -22,14 +22,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cSetupClientAdjust extends cSetupMask
 {
-
-    /**
-     * cSetupClientAdjust constructor.
-     * @param bool|int $step
-     * @param bool $previous
-     * @param $next
-     */
-    public function __construct($step, $previous, $next)
+    public function __construct(int $step, string $previous, string $next)
     {
         $cfg = cRegistry::getConfig();
         $client = cRegistry::getClientId();

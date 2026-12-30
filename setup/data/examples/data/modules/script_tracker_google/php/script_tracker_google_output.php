@@ -15,9 +15,9 @@
 $account = getEffectiveSetting('stats', 'ga_account');
 
 if (0 < cString::getStringLength(trim($account)) && cRegistry::isTrackingAllowed() && !cRegistry::isBackendEditMode()) {
-    $tpl = cSmartyFrontend::getInstance();
-    $tpl->assign('account', $account);
-    $tpl->display('get.tpl');
+    $template = cSmartyFrontend::getInstance();
+    $template->assign('account', $account);
+    $template->display('get.tpl');
 }
 
 ?>

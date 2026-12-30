@@ -146,7 +146,7 @@ class cHTMLSelectElement extends cHTMLFormElement
     /**
      * Sets a specific cHTMLOptionElement to the selected state.
      *
-     * @param array|string $lvalue Specifies the "value" of the cHTMLOptionElement to set
+     * @param array|string|int $lvalue Specifies the "value" of the cHTMLOptionElement to set
      */
     public function setDefault($lvalue): self
     {

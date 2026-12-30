@@ -54,7 +54,7 @@ class NewsletterCollection extends ItemCollection
      *
      * @param $name string specifies the newsletter name
      * @return Newsletter
-     * @throws cDbException|cException|cInvalidArgumentException|\Random\RandomException
+     * @throws cDbException|cException|cInvalidArgumentException
      */
     public function create($name)
     {
@@ -90,7 +90,7 @@ class NewsletterCollection extends ItemCollection
      *
      * @param int $itemId specifies the newsletter id
      * @return Newsletter
-     * @throws cDbException|cException|cInvalidArgumentException|\Random\RandomException
+     * @throws cDbException|cException|cInvalidArgumentException
      */
     public function duplicate($itemId): Newsletter
     {

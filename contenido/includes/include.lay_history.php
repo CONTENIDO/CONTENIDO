@@ -63,14 +63,14 @@ $requestLayName = $_POST['layname'] ?? '';
 
 // Truncate history action
 if (!$readOnly && $requestAction === 'history_truncate') {
-    $oVersion = new cVersionLayout($idlay, $cfg, $cfgClient, $db, $client, $area, $frame);
+    $oVersion = new cVersionLayout((int) $idlay, $cfg, $cfgClient, $db, $client, $area, (int) $frame);
     $bDeleteFile = $oVersion->deleteFile();
     unset($oVersion);
 }
 
 // Save action
 if (!$readOnly && $requestLaySend && $requestLayName != '' && $requestLayCode != '' && (int)$idlay > 0) {
-    $oVersion = new cVersionLayout($idlay, $cfg, $cfgClient, $db, $client, $area, $frame);
+    $oVersion = new cVersionLayout((int) $idlay, $cfg, $cfgClient, $db, $client, $area, (int) $frame);
     $sLayoutName = $requestLayName;
     $sLayoutCode = $requestLayCode;
     $sLayoutDescription = $_POST['laydesc'] ?? '';

@@ -115,7 +115,7 @@ if (!cSecurity::isPositiveInteger($lang ?? 0)) {
     $sess->register('lang');
 }
 
-$perm->load_permissions();
+$perm->loadPermissions();
 
 if (isset($area)) {
     $sess_area = $area;

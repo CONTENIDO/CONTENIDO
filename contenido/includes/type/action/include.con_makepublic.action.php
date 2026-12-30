@@ -29,7 +29,7 @@ if (
     $perm->have_perm_area_action('con', 'con_makepublic')
     || $perm->have_perm_area_action_item('con', 'con_makepublic', $idcat)
 ) {
-    conMakePublic($idcat, $lang, $public);
+    conMakePublic($idcat, $lang, (int) $public);
 } else {
     $notification->displayNotification('error', i18n("Permission denied"));
 }

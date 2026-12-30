@@ -17,7 +17,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 
 $configIdart = getEffectiveSetting('footer_config', 'idart', 0);
 
-if (0 < $configIdart) {
+if ($configIdart > 0) {
     $article = new cApiArticleLanguage($configIdart);
 
     $url = [
@@ -29,9 +29,9 @@ if (0 < $configIdart) {
     ];
 
     // use smarty template to output header text
-    $tpl = cSmartyFrontend::getInstance();
-    $tpl->assign('url', $url);
-    $tpl->display('get.tpl');
+    $template = cSmartyFrontend::getInstance();
+    $template->assign('url', $url);
+    $template->display('get.tpl');
 }
 
 ?>

@@ -24,7 +24,10 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cModuleFileTranslation extends cModuleHandler
 {
-    /** Name of the translation file. */
+    /**
+     * Name of the translation file.
+     * NOTE: Keep this public, it is used for upgrades from CONTENIDO 4.8.
+     */
     static string $fileName = '';
 
     /** Translation array. */
@@ -97,53 +100,11 @@ class cModuleFileTranslation extends cModuleHandler
     }
 
     /**
-     * Save the hole translations for an idmod and lang.
-     * For the upgrade/setup.
-     *
-     * @throws cDbException|cException
-     * @todo Remove this to setup routine (see cUpgradeJob_0002), it has nothing to do here!
+     * @deprecated [2026-12-30] Since CONTENIDO 4.11.0-alpha. No replacement is available; this method is retained for upgrades from CONTENIDO 4.8.
      */
     public function saveTranslations(): void
     {
-        $db = cRegistry::getDb();
-
-        $oLangColl = new cApiLanguageCollection();
-        $languageIds = $oLangColl->getAllIds();
-        $languageIds = array_map('intval', $languageIds);
-        foreach ($languageIds as $languageId) {
-            $sql = 'SELECT * FROM `%s` WHERE `idlang` = %d AND `idmod` = %d';
-            $sql = $db->prepare($sql, cDb::getTableName('mod_translations'), $languageId, $this->moduleId);
-            $db->query($sql);
-
-            self::$fileName = $this->composeTranslationFileName($this->clientId, $languageId);
-
-            $translations = [];
-            while ($db->nextRecord()) {
-                $original = mb_convert_encoding(urldecode(cSecurity::unFilter($db->f('original'))), 'UTF-8');
-                $translation = mb_convert_encoding(urldecode(cSecurity::unFilter($db->f('translation'))), 'UTF-8');
-                $translations[$original] = $translation;
-            }
-
-            $text = $this->readInput();
-            if (!$text) {
-                $text = "";
-            }
-            $text .= $this->readOutput();
-
-            mb_ereg_search_init($text, 'mi18n\(["|\'](.*?)["|\']\)');
-            while (mb_ereg_search()) {
-                $translation = mb_ereg_search_getregs();
-                if (!isset($translations[$translation[1]])) {
-                    $translations[$translation[1]] = $translation[1];
-                }
-            }
-
-            if (count($translations) != 0) {
-                if (!$this->saveTranslationArray($translations)) {
-                    cWarning(__FILE__, __LINE__, 'Could not save translate idmod=' . $this->moduleId . ' !');
-                }
-            }
-        }
+        cDeprecated("The method saveTranslations() is deprecated since CONTENIDO 4.11.0-alpha. No replacement is available; this method is retained for upgrades from CONTENIDO 4.8.");
     }
 
     /**
@@ -214,7 +175,7 @@ class cModuleFileTranslation extends cModuleHandler
      * @return string The file name like `lang_[language]_[COUNTRY].txt`, e.g. `lang_en_US.txt`
      * @throws cDbException|cException
      */
-    private function composeTranslationFileName(int $clientId, int $languageId): string
+    public function composeTranslationFileName(int $clientId, int $languageId): string
     {
         // Compose the translation file name lang_[language]_[COUNTRY].txt
         $info = $this->getLanguageInfo($clientId, $languageId);
@@ -272,8 +233,8 @@ class cModuleFileTranslation extends cModuleHandler
 
         $escapedArray = [];
         foreach ($wordListArray as $key => $value) {
-            $newKey = cString::ereg_replace("=", "\\=", $key);
-            $newValue = cString::ereg_replace("=", "\\=", $value);
+            $newKey = cString::pregReplace('/=/', '\\=', $key);
+            $newValue = cString::pregReplace('/=/', '\\=', $value);
             $escapedArray[$newKey] = $newValue;
         }
 

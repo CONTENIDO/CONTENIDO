@@ -406,7 +406,7 @@ class cContentVersioning
     public function getContentId($idArtLang, $typeId, $type, $versioningState, $articleType, $version): int
     {
         $idContent = 0;
-        $type = addslashes($type);
+        $type = addslashes((string) $type);
 
         if ($versioningState == self::STATE_SIMPLE && $articleType != 'version'
             || $versioningState == self::STATE_ADVANCED && $articleType == 'current'
@@ -880,7 +880,7 @@ class cContentVersioning
             $parameters['idartlang'],
             $parameters['idmetatype'],
             $parameters['value'],
-            $parameters['version']
+            (int) $parameters['version']
         );
     }
 

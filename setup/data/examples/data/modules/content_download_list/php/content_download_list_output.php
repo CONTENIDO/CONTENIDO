@@ -29,9 +29,9 @@ $filelist = ob_get_contents();
 ob_end_clean();
 
 // use smarty template to output header text
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('label', $label);
-$tpl->assign('filelist', $filelist);
-$tpl->display('get.tpl');
+$template = cSmartyFrontend::getInstance();
+$template->assign('label', $label);
+$template->assign('filelist', $filelist);
+$template->display('get.tpl');
 
 ?>

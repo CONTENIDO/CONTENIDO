@@ -263,14 +263,14 @@ class idna_convert
     /**
      * Encode a given UTF-8 domain name
      * @param string $decoded Domain name (UTF-8 or UCS-4)
-     * @param bool $one_time_encoding
+     * @param bool $one_time_encoding Force UTF-8 input encoding
      * @return string|false Encoded Domain name (ACE string)
      */
     public function encode(string $decoded, bool $one_time_encoding = false): bool|string
     {
         // Forcing conversion of input to UCS4 array
         // If one time encoding is given, use this, else the objects property
-        switch ($one_time_encoding ?: $this->_api_encoding) {
+        switch ($one_time_encoding ? 'utf8' : $this->_api_encoding) {
             case 'utf8':
                 $decoded = $this->_utf8_to_ucs4($decoded);
                 break;
@@ -361,7 +361,7 @@ class idna_convert
         }
         $arr = explode('.', $parsed['host']);
         foreach ($arr as $k => $v) {
-            $conv = $this->encode($v, 'utf8');
+            $conv = $this->encode($v, true);
             if ($conv) {
                 $arr[$k] = $conv;
             }
@@ -518,7 +518,7 @@ class idna_convert
                         if ($q < $t) {
                             break;
                         }
-                        $encoded .= $this->_encode_digit($t + (($q - $t) % ($this->_base - $t))); //v0.4.5 Changed from ceil() to intval()
+                        $encoded .= $this->_encode_digit($t + (((int) ($q - $t)) % ($this->_base - $t))); //v0.4.5 Changed from ceil() to intval()
                         $q = (int)(($q - $t) / ($this->_base - $t));
                     }
                     $encoded .= $this->_encode_digit($q);
@@ -552,7 +552,7 @@ class idna_convert
      */
     protected function _encode_digit(int|string $d): string
     {
-        return chr($d + 22 + 75 * ($d < 26));
+        return chr($d + 22 + 75 * (int) ($d < 26));
     }
 
     /**
@@ -635,8 +635,8 @@ class idna_convert
                 $out = $this->_combine(array_slice($output, $last_starter, $seq_len));
                 // On match: Replace the last starter with the composed character and remove
                 // the now redundant non-starter(s)
-                if ($out) {
-                    $output[$last_starter] = $out;
+                if ($out !== false) {
+                    $output[$last_starter] = $out[0];
                     if (count($out) != $seq_len) {
                         for ($j = $i + 1; $j < $out_len; ++$j) $output[$j - 1] = $output[$j];
                         unset($output[$out_len]);
@@ -768,7 +768,7 @@ class idna_convert
     /**
      * Do composition of a sequence of starter and non-starter
      * @param array $input UCS4 Decomposed sequence
-     * @return array|false Ordered USC4 sequence
+     * @return array|false Composed UCS4 sequence
      */
     protected function _combine(array $input): bool|array
     {
@@ -790,7 +790,7 @@ class idna_convert
                 }
             }
             if ($hit) {
-                return $np_src;
+                return [$np_src];
             }
         }
         return false;
@@ -819,6 +819,7 @@ class idna_convert
         $inp_len = self::byteLength($input);
         $mode = 'next';
         $test = 'none';
+        $next_byte = 0;
         for ($k = 0; $k < $inp_len; ++$k) {
             $start_byte = null;
             $v = ord($input[$k]); // Extract byte from input string

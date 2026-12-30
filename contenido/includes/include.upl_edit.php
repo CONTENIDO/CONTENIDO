@@ -246,7 +246,7 @@ if ($upload = $uploads->next()) {
                 $sEndDate = $properties->getValue('upload', $qpath . $filename, 'file', 'dateend');
 
                 $oTimeCheckbox = new cHTMLCheckbox('timemgmt', '1');
-                $oTimeCheckbox->setChecked($iTimeMng);
+                $oTimeCheckbox->setChecked((bool) $iTimeMng);
                 $oTimeCheckbox->setLabelText(i18n('Use time control'));
 
                 $sHtmlTimeMng = $oTimeCheckbox->render();

@@ -14,11 +14,6 @@
 
 defined('CON_FRAMEWORK') || die ('Illegal call: Missing framework initialization - request aborted.');
 
-function hasMySQLExtension(): bool
-{
-    return isPHPExtensionLoaded('mysql') === CON_EXTENSION_AVAILABLE;
-}
-
 function hasMySQLiExtension(): bool
 {
     return isPHPExtensionLoaded('mysqli') === CON_EXTENSION_AVAILABLE;
@@ -54,8 +49,7 @@ function doMySQLConnect($host, $username, $password): array
 /**
  * Selects a desired database by the link identifier and database name.
  *
- * @param resource|mysqli|null|mixed $linkid
- *            MySQLi/MySQL link identifier
+ * @param resource|mysqli|null|mixed $linkid MySQLi link identifier
  */
 function doMySQLSelectDB($linkid, string $database): bool
 {
@@ -63,8 +57,6 @@ function doMySQLSelectDB($linkid, string $database): bool
 
     if (CON_SETUP_MYSQLI === $extension) {
         return @mysqli_select_db($linkid, $database);
-    } elseif (CON_SETUP_MYSQL === $extension) {
-       return (bool)@mysql_select_db($database, $linkid);
     } else {
         return false;
     }
@@ -102,14 +94,12 @@ function getSetupMySQLDBConnection($full = true): cDb
 }
 
 /**
- * Checks existing MySQL extensions and returns 'mysqli' as default, 'mysql' or null.
+ * Checks existing MySQL extensions and returns 'mysqli' as default, or null.
  */
 function getMySQLDatabaseExtension(): ?string
 {
     if (hasMySQLiExtension()) {
         return CON_SETUP_MYSQLI;
-    } elseif (hasMySQLExtension()) {
-        return CON_SETUP_MYSQL;
     } else {
         return null;
     }

@@ -1301,7 +1301,7 @@ abstract class ItemCollection extends cItemBaseAbstract
     /**
      * Creates a new item in the table and loads it afterward.
      *
-     * @param string|array $data [optional] Parameter for direct input of primary key value
+     * @param int|string|array $data [optional] Parameter for direct input of primary key value
      *      (string) or multiple column name - value pairs
      * @return TItem|object The newly created object
      * @throws cInvalidArgumentException|cDbException|cException

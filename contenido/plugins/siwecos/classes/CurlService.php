@@ -114,9 +114,6 @@ class CurlService
         // get info
         $info = curl_getinfo($curl);
 
-        // close curl
-        curl_close($curl);
-
         // check errors
         $this->error = [
             'resp' => $resp,

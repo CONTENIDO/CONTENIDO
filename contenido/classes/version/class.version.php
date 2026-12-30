@@ -254,7 +254,7 @@ class cVersion
      * This function initialize the body node of xml file
      *
      * @param string $key
-     * @param string $value
+     * @param string|int $value
      */
     public function setData($key, $value)
     {
@@ -467,7 +467,7 @@ class cVersion
      * This function generate version names for select-box
      *
      * @param string $key
-     * @param string $value
+     * @param string|int $value
      */
     public function setVarForm($key, $value)
     {

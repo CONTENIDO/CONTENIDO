@@ -23,7 +23,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cDate
 {
-
     /**
      * @var int Maximum value for a day.
      */
@@ -66,11 +65,11 @@ class cDate
     /**
      * Returns the translated month name for to the given numeric month value.
      *
-     * @param int|null|mixed $month Numeric month value
+     * @param int|string|null $month Numeric month value
      * @return ?string Translated month name
      * @throws cException
      */
-    public static function getCanonicalMonth($month): ?string
+    public static function getCanonicalMonth(int|string|null $month): ?string
     {
         $map = [
             i18n("January"), i18n("February"), i18n("March"), i18n("April"),
@@ -86,13 +85,13 @@ class cDate
 
     /**
      * Returns the translated weekday name for to the given numeric weekday value.
-     * This function assumes that monday is the first day of the week!
+     * This function assumes that Monday is the first day of the week!
      *
-     * @param int|null|mixed $weekday Numeric weekday value
+     * @param int|string|null $weekday Numeric weekday value
      * @return ?string Translated weekday name
      * @throws cException
      */
-    public static function getCanonicalDay($weekday): ?string
+    public static function getCanonicalDay(int|string|null $weekday): ?string
     {
         $map = [
             i18n("Monday"), i18n("Tuesday"), i18n("Wednesday"), i18n("Thursday"),
@@ -108,13 +107,15 @@ class cDate
     /**
      * Returns a formatted date and/or time-string according to the current settings
      *
-     * @param string|null|mixed $timestamp A timestamp. If no value is given the current time will be used.
+     * @param int|string|null $timestamp A timestamp. If no value is given the current time will be used.
      * @param bool $date If true the date will be included in the string
      * @param bool $time If true the time will be included in the string
-     * @throws cDbException|cException
      */
-    public static function formatDatetime($timestamp = '', bool $date = false, bool $time = false): string
-    {
+    public static function formatDatetime(
+        int|string|null $timestamp = '',
+        bool $date = false,
+        bool $time = false
+    ): string {
         if (empty($timestamp)) {
             $timestamp = time();
         } else {
@@ -145,7 +146,7 @@ class cDate
      * @param ?int $timestamp Unix timestamp, current time will be used if omitted.
      * @return false|string The formatted date string or false on error
      */
-    public static function formatToDate(string $format, ?int $timestamp = null)
+    public static function formatToDate(string $format, ?int $timestamp = null): bool|string
     {
         if (empty($format)) {
             return false;
@@ -155,7 +156,7 @@ class cDate
         if ($format[0] === '%') {
             // @phpVersion strftime() is deprecated as of PHP 8.1, check the version
             if (version_compare(PHP_VERSION, '8.1.0') >= 0) {
-                self::_logStrftimeDeprecation();
+                self::logStrftimeDeprecation();
                 // Use date() as fallback
                 return date(self::strftimeToDate($format), $timestamp);
             } else {
@@ -174,10 +175,8 @@ class cDate
      * - '' (empty string)
      * - '0000-00-00'
      * - '0000-00-00 00:00:00'
-     *
-     * @param string|null|mixed $dateString
      */
-    public static function isEmptyDate($dateString): bool
+    public static function isEmptyDate(mixed $dateString): bool
     {
         return (
             is_null($dateString) ||
@@ -193,9 +192,9 @@ class cDate
      * @param string $format The strftime format to convert
      * @return bool|string Converted date format or false
      */
-    public static function strftimeToDate(string $format)
+    public static function strftimeToDate(string $format): bool|string
     {
-        return self::_formatTo($format, 'date');
+        return self::formatTo($format, 'date');
     }
 
     /**
@@ -228,7 +227,7 @@ class cDate
      * @param string $syntax The format's syntax. Either 'strf' for `strtime()` or 'date' for `date()`.
      * @return bool|string Returns a string formatted according $syntax using the given $format or `false`.
      */
-    protected static function _formatTo(string $format, string $syntax)
+    protected static function formatTo(string $format, string $syntax): bool|string
     {
         // http://php.net/manual/en/function.strftime.php
         $strfSyntax = [
@@ -290,10 +289,8 @@ class cDate
 
     /**
      * Logs deprecated usage of strftime formats and ensures to log it once per request lifecycle.
-     *
-     * @return void
      */
-    private static function _logStrftimeDeprecation()
+    private static function logStrftimeDeprecation(): void
     {
         static $deprecationLogged = false;
 

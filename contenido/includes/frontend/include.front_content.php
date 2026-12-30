@@ -339,7 +339,7 @@ $inUse = false;
 $allow = false;
 $view = false;
 if ($contenido) {
-    $perm->load_permissions();
+    $perm->loadPermissions();
 
     // Change mode edit / view
     if (isset($changeview)) {

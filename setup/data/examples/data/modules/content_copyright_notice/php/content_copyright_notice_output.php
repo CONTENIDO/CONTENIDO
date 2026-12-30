@@ -24,9 +24,9 @@ if (0 < $configIdart) {
     $text = str_replace('{year}', date('Y'), $text);
 
     // use smarty template to output header text
-    $tpl = cSmartyFrontend::getInstance();
-    $tpl->assign('text', $text);
-    $tpl->display('get.tpl');
+    $template = cSmartyFrontend::getInstance();
+    $template->assign('text', $text);
+    $template->display('get.tpl');
 }
 
 ?>

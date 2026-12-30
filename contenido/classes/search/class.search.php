@@ -180,7 +180,7 @@ cInclude('includes', 'functions.encoding.php');
  * Searching 'con' matches keywords 'content', 'contenido' and
  * 'wwwcontenidoorg' in article with ID 20 in content type CMS_HTML[1].
  * The search term occurs 7 times.
- * The maximum similarity between searchterm and matching keyword is 60%.
+ * The maximum similarity between search term and matching keyword is 60%.
  *
  * <pre>
  * // rank and display the results
@@ -192,134 +192,119 @@ cInclude('includes', 'functions.encoding.php');
  */
 class cSearch extends cSearchBaseAbstract
 {
+    /** Instance of class Index */
+    protected cSearchIndex $_index;
+
+    /** Authentication instance */
+    protected cAuth $_auth;
+
+    protected array $_searchWords = [];
+
+    /** Words which should be excluded from search */
+    protected array $_searchWordsExclude = [];
 
     /**
-     * Instance of class Index
-     *
-     * @var object
+     * Type of db search
+     * - 'like' = 'sql like'
+     * - 'regexp' = 'sql regexp'
+     * - 'exact' = 'sql exact'
      */
-    protected $_index;
+    protected string $_searchOption = 'regexp';
 
     /**
-     * Authentication instance
-     *
-     * @var cAuth
+     * Logical combination of search-words ('and', 'or')
      */
-    protected $_auth;
+    protected string $_searchCombination = 'or';
 
     /**
-     * search words
-     *
-     * @var array
+     * Array of searchable article ids
+     * @var int[]
      */
-    protected $_searchWords = [];
+    protected array $_searchableArts = [];
 
     /**
-     * words which should be excluded from search
-     *
-     * @var array
+     * Article specification ids
+     * @var int[]
      */
-    protected $_searchWordsExclude = [];
-
-    /**
-     * type of db search
-     *
-     * like => 'sql like'
-     * regexp => 'sql regexp'
-     *
-     * @var string
-     */
-    protected $_searchOption;
-
-    /**
-     * logical combination of search-words (and, or)
-     *
-     * @var string
-     */
-    protected $_searchCombination;
-
-    /**
-     * array of searchable articles
-     *
-     * @var array
-     */
-    protected $_searchableArts = [];
-
-    /**
-     * article specifications
-     *
-     * @var array
-     */
-    protected $_articleSpecs = [];
+    protected array $_articleSpecs = [];
 
     /**
      * If $protected = true => do not search articles which are offline
      * or articles in categories which are offline (protected) unless
      * the user has access to them.
-     *
-     * @var bool
      */
-    protected $_protected;
+    protected bool $_protected = true;
 
     /**
      * If $dontshowofflinearticles = false => search offline articles or
      * articles in categories which are offline.
-     *
-     * @var bool
      */
-    protected $_dontshowofflinearticles;
+    protected bool $_dontshowofflinearticles = true;
 
     /**
      * If $exclude = true => the specified search range is excluded from
      * search, otherwise included.
-     *
-     * @var bool
      */
-    protected $_exclude;
+    protected bool $_exclude = true;
 
     /**
      * Array of article id's with information about cms-types, occurrence
      * of keyword/search-word, similarity.
+     * Each article entry maps CMS content types to matching element IDs and
+     * includes parallel match metadata arrays (`keyword`, `search`,
+     * `occurence`, `debug_similarity`) plus the highest `similarity` score.
      *
-     * @var array
+     * Example:
+     * <pre>
+     * [
+     *      13 => [
+     *          'CMS_HTMLHEAD' => [0 => 1],
+     *          'CMS_HTML' => [0 => 1, 1 => 1],
+     *          'keyword' => ['contenido', 'content', 'contenido'],
+     *          'search' => ['cont', 'cont', 'cont'],
+     *          'occurence' => [4, 2, 4],
+     *          'debug_similarity' => [61.5, 72.7, 61.5],
+     *          'similarity' => 72.7,
+     *      ],
+     * ]
+     * </pre>
+     * @var array<int, array<string, array<int, int|float|string>|float>>
      */
-    protected $_searchResult = [];
+    protected array $_searchResult = [];
 
     /**
      * Minimum similarity between search-word and keyword in percent.
-     *
-     * @var int
      */
-    protected $intMinimumSimilarity;
+    protected int $intMinimumSimilarity = 50;
 
     /**
      * Constructor to create an instance of this class.
      *
      * @param array $options
      *      <pre>
-     *      $options['db']
+     *      $options['db'] (string) - optional, default is 'regexp'
      *          'regexp' => DB search with REGEXP
      *          'like' => DB search with LIKE
      *          'exact' => exact match;
-     *      $options['combine']
+     *      $options['combine'] (string) - optional, default is 'or'
      *           'and', 'or' Combination of search words with AND, OR
-     *      $options['exclude']
-     *           'true' => search-range specified in 'cat_tree', 'categories' and 'articles' is excluded;
-     *           'false' => search-range specified in 'cat_tree', 'categories' and 'articles' is included
-     *      $options['cat_tree']
+     *      $options['exclude'] (bool) - optional, default is `true`
+     *           true => search-range specified in 'cat_tree', 'categories' and 'articles' is excluded;
+     *           false => search-range specified in 'cat_tree', 'categories' and 'articles' is included
+     *      $options['cat_tree'] (int[]) - optional
      *           e.g. array(8) => The complete tree with root 8 is in/excluded from search
-     *      $options['categories']
+     *      $options['categories'] (int[]) - optional
      *           e.g. array(10, 12) => Categories 10, 12 in/excluded
-     *      $options['articles']
+     *      $options['articles'] (int[]) - optional
      *           e.g. array(23) => Article 33 in/excluded
-     *      $options['artspecs']
+     *      $options['artspecs'] (int[]) - optional
      *           e.g. array(2, 3) => search only articles with certain article specifications
-     *      $options['protected']
+     *      $options['protected'] (bool) - optional, default is true
      *          'true' => do not search articles which are offline (locked)
      *              or articles in categories which are offline (protected)
-     *      $options['dontshowofflinearticles']
+     *      $options['dontshowofflinearticles'] (bool) - optional, default is true
      *          'false' => search offline articles or articles in categories which are offline
-     *      $options['searchable_articles']
+     *      $options['searchable_articles'] (int[]) - optional, if not set, it will retrieve them by calling `cSearch::getSearchableArticles()`
      *          array of article ID's which should be searchable
      *      $options['minimum_similarity']
      *          'int' => Minimum similarity between search-word and keyword in percent,
@@ -327,12 +312,12 @@ class cSearch extends cSearchBaseAbstract
      *              1 = Slightest similarity
      *              100 = Exact match
      *      </pre>
-     * @param cDb $db [optional] CONTENIDO database object
-     * @param cAuth $auth [optional] Authentication object
+     * @param ?cDb $db [optional] CONTENIDO database object
+     * @param ?cAuth $auth [optional] Authentication object
      *
-     * @throws cDbException|cInvalidArgumentException
+     * @throws cDbException|cInvalidArgumentException|cException
      */
-    public function __construct(array $options, $db = NULL, $auth = NULL)
+    public function __construct(array $options, ?cDb $db = null, ?cAuth $auth = null)
     {
         parent::__construct($db);
 
@@ -343,14 +328,19 @@ class cSearch extends cSearchBaseAbstract
     }
 
     /**
-     * indexed fulltext search
+     * Searches the full-text index and groups matches by article ID.
+     *
+     * Returns `false` if the search input is blank or contains no searchable
+     * terms; otherwise returns the matching article results (possibly empty).
      *
      * @param string $searchWords The search words
-     * @param string $searchWordsExclude [optional] The words, which should be excluded from search
-     * @return bool|array
+     * @param string $searchWordsExclude [optional] The words, which should be excluded from search.
+     *      Multiple words separated by commas or spaces.
+     * @return false|array<int, array<string, array<int, int|float|string>|float>>
+     *     See also docblock in {@link _searchResult}.
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function searchIndex($searchWords, $searchWordsExclude = '')
+    public function searchIndex(string $searchWords, string $searchWordsExclude = ''): array|bool
     {
         if (cString::getStringLength(trim($searchWords)) > 0) {
             $this->_searchWords = $this->stripWords($searchWords);
@@ -380,36 +370,30 @@ class cSearch extends cSearchBaseAbstract
         }
 
         // Build the '<field> <operator> <value>' condition for the query
-        switch ($this->_searchOption) {
-            case 'regexp':
-                // regexp search
-                $kwSql = "`keyword` REGEXP '" . implode('|', $tmpSearchWords) . "'";
-                break;
-            case 'like':
-                // like search
-                $search_like = implode(" OR keyword LIKE ", $tmpSearchWords);
-                $kwSql = "`keyword` LIKE " . $search_like;
-                break;
-            case 'exact':
-            default:
-                // exact match
-                $search_exact = implode(" OR keyword = ", $tmpSearchWords);
-                $kwSql = "`keyword` LIKE " . $search_exact;
-                break;
-        }
+        $kwSql = match ($this->_searchOption) {
+            'regexp' => "`keyword` REGEXP '" . implode('|', $tmpSearchWords) . "'",
+            'like' => "`keyword` LIKE " . implode(" OR `keyword` LIKE ", $tmpSearchWords),
+            default => "`keyword` LIKE " . implode(" OR `keyword` = ", $tmpSearchWords),
+        };
 
-        // Prepare sql without keywords, we don't want any strings in keywords sql
-        // being interpreted as specifiers
-        $sql = "SELECT `keyword`, `auto` FROM `%s` WHERE `idlang` = %d AND {KEYWORDS}";
-        $sql = $this->db->prepare($sql, cDb::getTableName('keywords'), $this->lang);
-        $sql = str_replace('{KEYWORDS}', $kwSql, $sql);
+        // Prepare static values before appending the SQL condition built above.
+        $sql = $this->db->prepare(
+            "SELECT `keyword`, `auto` FROM `%s` WHERE `idlang` = %d",
+            cDb::getTableName('keywords'),
+            $this->lang
+        );
+        $sql .= " AND $kwSql";
         $this->_debug('sql', $sql);
 
         try {
             $this->db->query($sql);
-        } catch (\Throwable $e) {
-            $data = ['message' => $e->getMessage(), 'sql' => $sql, 'searchWords' => $this->_searchWords, 'querySearchWords' => $tmpSearchWords];
-            cLogError(json_encode($data));
+        } catch (Throwable $e) {
+            cLogError(json_encode([
+                'message' => $e->getMessage(),
+                'sql' => $sql,
+                'searchWords' => $this->_searchWords,
+                'querySearchWords' => $tmpSearchWords,
+            ]));
         }
 
         while ($this->db->nextRecord()) {
@@ -421,17 +405,16 @@ class cSearch extends cSearchBaseAbstract
             $tmpIndexString = preg_split('/&/', $auto, -1, PREG_SPLIT_NO_EMPTY);
             $tmpIndex = [];
             foreach ($tmpIndexString as $string) {
-                $tmp_string = preg_replace('/[=\(\)]/', ' ', $string);
-                $tmpIndex[] = preg_split('/\s/', $tmp_string, -1, PREG_SPLIT_NO_EMPTY);
+                $tmpString = preg_replace('/[=()]/', ' ', $string);
+                $tmpIndex[] = preg_split('/\s/', $tmpString, -1, PREG_SPLIT_NO_EMPTY);
             }
-            $this->_debug('tmp_index', $tmpIndex);
+            $this->_debug('$tmpIndex', $tmpIndex);
 
             foreach ($tmpIndex as $string) {
-                $artid = $string[0];
+                $_articleId = (int) $string[0];
 
                 // filter non-searchable articles
-                if (in_array($artid, $this->_searchableArts)) {
-
+                if (in_array($_articleId, $this->_searchableArts)) {
                     $cms_place = $string[2];
                     $percent = 0;
                     $similarity = 0;
@@ -459,16 +442,15 @@ class cSearch extends cSearchBaseAbstract
                         if (!$this->_index->checkCmsType($type[0])) {
                             // search for specified cms-types
                             if ($similarity >= $this->intMinimumSimilarity) {
-                                // include article into search-result set only if
-                                // similarity between search-word and keyword is
-                                // big enough
-                                $this->_searchResult[$artid][$type[0]][] = $type[1];
-                                $this->_searchResult[$artid]['keyword'][] = $keyword;
-                                $this->_searchResult[$artid]['search'][] = $searchWord;
-                                $this->_searchResult[$artid]['occurence'][] = $string[1];
-                                $this->_searchResult[$artid]['debug_similarity'][] = $percent;
-                                if ($similarity > ($this->_searchResult[$artid]['similarity'] ?? 0)) {
-                                    $this->_searchResult[$artid]['similarity'] = $similarity;
+                                // include article into search-result set only if similarity
+                                // between search-word and keyword is big enough
+                                $this->_searchResult[$_articleId][$type[0]][] = $type[1];
+                                $this->_searchResult[$_articleId]['keyword'][] = $keyword;
+                                $this->_searchResult[$_articleId]['search'][] = $searchWord;
+                                $this->_searchResult[$_articleId]['occurence'][] = $string[1];
+                                $this->_searchResult[$_articleId]['debug_similarity'][] = $percent;
+                                if ($similarity > ($this->_searchResult[$_articleId]['similarity'] ?? 0)) {
+                                    $this->_searchResult[$_articleId]['similarity'] = $similarity;
                                 }
                             }
                         }
@@ -476,13 +458,13 @@ class cSearch extends cSearchBaseAbstract
                 } else {
                     $this->_debug('Article for search-word is not in array of searchable articles', [
                         'search-word' => $keyword,
-                        'idart' => $artid,
+                        'idart' => $_articleId,
                     ]);
                 }
             }
         }
 
-        if ($this->_searchCombination == 'and') {
+        if ($this->_searchCombination === 'and') {
             // all search words must appear in the article
             foreach ($this->_searchResult as $article => $val) {
                 if (!count(array_diff($this->_searchWords, $val['search'])) == 0) {
@@ -502,8 +484,8 @@ class cSearch extends cSearchBaseAbstract
             }
         }
 
-        $this->_debug('$this->search_result', $this->_searchResult);
-        $this->_debug('$this->searchable_arts', $this->_searchableArts);
+        $this->_debug('$this->_searchResult', $this->_searchResult);
+        $this->_debug('$this->_searchableArts', $this->_searchableArts);
 
         $searchTracking = new cApiSearchTrackingCollection();
         $searchTracking->trackSearch($searchWords, count($this->_searchResult));
@@ -512,59 +494,52 @@ class cSearch extends cSearchBaseAbstract
     }
 
     /**
-     *
-     * @param mixed $cms_options
-     *         The cms-types (htmlhead, html, ...) which should explicitly be
-     *         searched.
+     * See {@link cSearchIndex::setCmsOptions()}.
      */
-    public function setCmsOptions($cms_options)
+    public function setCmsOptions(array $cmsOptions): void
     {
-        if (is_array($cms_options) && count($cms_options) > 0) {
-            $this->_index->setCmsOptions($cms_options);
-        }
+        $this->_index->setCmsOptions($cmsOptions);
     }
 
     /**
+     * Prepares the search words for further processing.
      *
-     * @param string $searchWords
-     *         The search-words
-     * @return array
-     *         of stripped search-words
+     * @param string $searchWords The search-words, multiple words separated by commas or spaces.
+     * @return string[] List of stripped search-words
      */
-    public function stripWords($searchWords)
+    public function stripWords(string $searchWords): array
     {
-        // remove backslash and html tags
+        // Remove backslash and html tags
         $searchWords = trim(strip_tags(stripslashes($searchWords)));
 
-        // split the phrase by any number of commas or space characters
-        $tmp_words = mb_split('[\s,]+', $searchWords);
-
-        $tmpSearchWords = [];
-        foreach ($tmp_words as $word) {
-            $word = htmlentities($word, ENT_COMPAT, 'UTF-8');
-            $word = (trim(cString::toLowerCase($word)));
-            $word = html_entity_decode($word, ENT_COMPAT, 'UTF-8');
-
-            // $word =(trim(cString::toLowerCase($word)));
-            if (cString::getStringLength($word) > 1) {
-                $tmpSearchWords[] = $word;
-            }
+        // Split the phrase by any number of commas or space characters
+        $searchWordsList = preg_split('/[\s,\p{Z}]+/u', $searchWords);
+        if ($searchWordsList === false) {
+            return [];
         }
 
-        return array_unique($tmpSearchWords);
+        $searchWordsList = array_map(function ($word) {
+            $word = htmlentities($word, ENT_COMPAT, 'UTF-8');
+            $word = trim(cString::toLowerCase($word));
+            return html_entity_decode($word, ENT_COMPAT, 'UTF-8');
+        }, $searchWordsList);
+
+        $searchWordsList = array_filter($searchWordsList, function ($word) {
+            return cString::getStringLength($word) > 1;
+        });
+
+        return array_unique($searchWordsList);
     }
 
     /**
      * Returns the category tree array.
      *
-     * @param int $cat_start
-     *         Root of a category tree
-     * @return array
-     *         Category Tree
+     * @param int $startCategoryId Root of a category tree
+     * @return int[] Category Tree
      * @throws cDbException|cInvalidArgumentException
      * @todo This is not the job for search, should be outsourced ...
      */
-    public function getSubTree($cat_start)
+    public function getSubTree(int $startCategoryId): array
     {
         $sql = "SELECT
                 B.idcat, B.parentid
@@ -582,92 +557,56 @@ class cSearch extends cSearchBaseAbstract
         $this->_debug('sql', $sql);
         $this->db->query($sql);
 
-        // $aSubCats = [];
-        // $i = false;
-        // while ($this->db->nextRecord()) {
-        // if ($this->db->f('parentid') < $cat_start) {
-        // // ending part of tree
-        // $i = false;
-        // }
-        // if ($this->db->f('idcat') == $cat_start) {
-        // // starting part of tree
-        // $i = true;
-        // }
-        // if ($i == true) {
-        // $aSubCats[] = $this->db->f('idcat');
-        // }
-        // }
-
-        $aSubCats = [$cat_start];
+        $categoryIds = [$startCategoryId];
         while ($this->db->nextRecord()) {
+            $_categoryId = (int) $this->db->f('idcat');
             // omit if cat is no child of any recognized descendant
-            if (!in_array($this->db->f('parentid'), $aSubCats)) {
+            if (!in_array((int) $this->db->f('parentid'), $categoryIds)) {
                 continue;
             }
-            // omit if cat is already recognized (happens with $cat_start)
-            if (in_array($this->db->f('idcat'), $aSubCats)) {
+            // omit if cat is already recognized (happens with $startCategoryId)
+            if (in_array($_categoryId, $categoryIds)) {
                 continue;
             }
             // add cat as recognized descendant
-            $aSubCats[] = $this->db->f('idcat');
+            $categoryIds[] = $_categoryId;
         }
 
-        return $aSubCats;
+        return $categoryIds;
     }
 
     /**
      * Returns list of searchable article ids in given search range.
      *
+     * @param array $options See {@link cSearch::__construct()}.
+     * @return int[]
      * @throws cDbException|cInvalidArgumentException
      */
-    public function getSearchableArticles(array $search_range): array
+    public function getSearchableArticles(array $options): array
     {
-        $aCatRange = [];
-        if (array_key_exists('cat_tree', $search_range) && is_array($search_range['cat_tree'])) {
-            if (count($search_range['cat_tree']) > 0) {
-                foreach ($search_range['cat_tree'] as $cat) {
-                    $aCatRange = array_merge($aCatRange, $this->getSubTree($cat));
-                }
-            }
+        $options['cat_tree'] = $this->prepareNumericList($options['cat_tree'] ?? []);
+        $options['categories'] = $this->prepareNumericList($options['categories'] ?? []);
+        $options['articles'] = $this->prepareNumericList($options['articles'] ?? []);
+
+        $categoryRange = [];
+        foreach ($options['cat_tree'] as $categoryId) {
+            $categoryRange = array_merge($categoryRange, $this->getSubTree($categoryId));
         }
+        $categoryRange = array_merge($categoryRange, $options['categories']);
+        $categoryRangeIn = implode(',', array_unique($categoryRange));
 
-        if (array_key_exists('categories', $search_range) && is_array($search_range['categories'])) {
-            if (count($search_range['categories']) > 0) {
-                $aCatRange = array_merge($aCatRange, $search_range['categories']);
-            }
-        }
+        $articleRangeIn = implode(',', $options['articles']);
 
-        $aCatRange = array_unique($aCatRange);
-        $sCatRange = implode("','", $aCatRange);
-        $sArtRange = '';
+        // Protected-category access is checked later.
+        $sProtected = ($this->_protected || $this->_dontshowofflinearticles)
+            ? ' C.visible = 1 AND B.online = 1 '
+            : ' 1 ';
 
-        if (array_key_exists('articles', $search_range) && is_array($search_range['articles'])) {
-            if (count($search_range['articles']) > 0) {
-                $sArtRange = implode("','", $search_range['articles']);
-            }
-        }
-
-        if ($this->_protected) {
-            // access will be checked later
-            $sProtected = " C.visible = 1 AND B.online = 1 ";
-        } else {
-            if ($this->_dontshowofflinearticles) {
-                $sProtected = " C.visible = 1 AND B.online = 1 ";
-            } else {
-                $sProtected = " 1 ";
-            }
-        }
-
-        if ($this->_exclude) {
-            // exclude search-range
-            $sSearchRange = " A.idcat NOT IN ('" . $sCatRange . "') AND B.idart NOT IN ('" . $sArtRange . "') AND ";
-        } else {
-            // include search-range
-            if (cString::getStringLength($sArtRange) > 0) {
-                $sSearchRange = " A.idcat IN ('" . $sCatRange . "') AND B.idart IN ('" . $sArtRange . "') AND ";
-            } else {
-                $sSearchRange = " A.idcat IN ('" . $sCatRange . "') AND ";
-            }
+        // // Exclude/include search-range for articles and categories
+        $rangeOperator = $this->_exclude ? 'NOT IN' : 'IN';
+        $sSearchRange = sprintf(' A.idcat %s (%s) AND ', $rangeOperator, $categoryRangeIn);
+        if ($articleRangeIn !== '') {
+            $sSearchRange .= sprintf(" B.idart %s (%s) AND ", $rangeOperator, $articleRangeIn);
         }
 
         if (count($this->_articleSpecs) > 0) {
@@ -696,7 +635,7 @@ class cSearch extends cSearchBaseAbstract
         $this->_debug('sql', $sql);
         $this->db->query($sql);
 
-        $aIdArts = [];
+        $articleIds = [];
         while ($this->db->nextRecord()) {
             $idcat = cSecurity::toInteger($this->db->f('idcat'));
             if ($idcat > 0 && $this->_protected) {
@@ -705,7 +644,10 @@ class cSearch extends cSearchBaseAbstract
                     // break at 'true', default value 'false'
                     cApiCecHook::setBreakCondition(true, false);
                     $allow = cApiCecHook::executeWhileBreakCondition(
-                        'Contenido.Frontend.CategoryAccess', $this->lang, $idcat, $this->_auth->getUserId()
+                        'Contenido.Frontend.CategoryAccess',
+                        $this->lang,
+                        $idcat,
+                        $this->_auth->getUserId()
                     );
                     if (!$allow) {
                         continue;
@@ -713,76 +655,81 @@ class cSearch extends cSearchBaseAbstract
                 }
             }
 
-            $aIdArts[] = $this->db->f('idart');
+            $articleIds[] = (int) $this->db->f('idart');
         }
-        return $aIdArts;
+
+        return $articleIds;
     }
 
     /**
      * Fetch all article specifications which are online.
      *
-     * @return array
-     *         Array of article specification Ids
-     * @throws cDbException|cInvalidArgumentException
+     * @return int[] Array of article specification Ids
+     * @throws cDbException|cInvalidArgumentException|cException
      */
-    public function getArticleSpecifications()
+    public function getArticleSpecifications(): array
     {
-        $sql = "SELECT `idartspec` FROM `%d` WHERE `client` = %d AND `lang` = %d AND `online` = 1";
-        $sql = $this->db->prepare($sql, cDb::getTableName('art_spec'), $this->client, $this->lang);
-        $this->_debug('sql', $sql);
-        $this->db->query($sql);
+        $artSpecColl = new cApiArticleSpecificationCollection();
+        $artSpecs = $artSpecColl->fetchOnlineByClientIdAndLanguageId($this->client, $this->lang);
 
-        $aArtspec = [];
-        while ($this->db->nextRecord()) {
-            $aArtspec[] = $this->db->f('idartspec');
-        }
-
-        return $aArtspec;
+        return array_map(fn ($artSpec) => (int) $artSpec->getId(), $artSpecs);
     }
 
     /**
      * Set article specification.
      *
-     * @param int $iArtspecID
+     * @param array|int $articleSpecificationId Use only array of article specification Ids.
+     *      The type int is deprecated [2026-12-29] since CONTENIDO 4.11.0-alpha, use cSearch::addArticleSpecificationId() instead!
      */
-    public function setArticleSpecification($iArtspecID)
+    public function setArticleSpecification(array|int $articleSpecificationId): void
     {
-        $this->_articleSpecs[] = $iArtspecID;
+        if (is_int($articleSpecificationId)) {
+            cDeprecated(
+                'Calling the method addArticleSpecificationId() with parameter $articleSpecificationId of type int '
+                . 'is deprecated since CONTENIDO 4.11.0-alpha, use cSearch::addArticleSpecificationId() instead.'
+            );
+            $this->addArticleSpecificationId($articleSpecificationId);
+            return;
+        }
+
+        $this->_articleSpecs = $this->prepareNumericList($articleSpecificationId);
+    }
+
+    /**
+     * Adds a article specification id to the list.
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function addArticleSpecificationId(int $articleSpecificationId): void
+    {
+        if (!in_array($articleSpecificationId, $this->_articleSpecs)) {
+            $this->_articleSpecs[] = $articleSpecificationId;
+        }
     }
 
     /**
      * Add all article specifications matching name of article
      * specification (client dependent but language independent).
      *
-     * @param string $sArtSpecName
-     * @return bool
-     * @throws cDbException|cInvalidArgumentException
+     * @throws cDbException|cInvalidArgumentException|cException
      */
-    public function addArticleSpecificationsByName($sArtSpecName)
+    public function addArticleSpecificationsByName(string $artSpecName): bool
     {
-        if (!isset($sArtSpecName) || cString::getStringLength($sArtSpecName) == 0) {
-            return false;
+        $artSpecColl = new cApiArticleSpecificationCollection();
+        $artSpecs = $artSpecColl->fetchByArticleSpecificationName($this->client, $this->lang, $artSpecName);
+        foreach ($artSpecs as $artSpec) {
+            $this->addArticleSpecificationId($artSpec->getId());
         }
 
-        $sql = "SELECT `idartspec` FROM `%d` WHERE `client` = %d AND `artspec` = '%s'";
-        $sql = $this->db->prepare($sql, cDb::getTableName('art_spec'), $this->client, $sArtSpecName);
-        $this->_debug('sql', $sql);
-        $this->db->query($sql);
-        while ($this->db->nextRecord()) {
-            $this->_articleSpecs[] = $this->db->f('idartspec');
-        }
-
-        return true;
+        return count($artSpecs) > 0;
     }
 
     /**
      * Sets and validates the options, passed to the constructor.
      *
-     * @param array $options
-     * @return void
+     * @param array $options See {@link cSearch::cSearch()}
      * @throws cDbException|cInvalidArgumentException
      */
-    protected function _setOptions(array $options)
+    protected function _setOptions(array $options): void
     {
         $this->_searchOption = cString::toLowerCase($options['db'] ?? '');
         if (!in_array($this->_searchOption, ['regexp', 'like', 'exact'])) {
@@ -794,18 +741,17 @@ class cSearch extends cSearchBaseAbstract
             $this->_searchCombination = 'or';
         }
 
-        $this->_protected = cSecurity::toBoolean($options['combine'] ?? '1');
+        $this->_protected = cSecurity::toBoolean($options['protected'] ?? '1');
         $this->_dontshowofflinearticles = cSecurity::toBoolean($options['dontshowofflinearticles'] ?? '1');
         $this->_exclude = cSecurity::toBoolean($options['exclude'] ?? '1');
 
-        $this->_articleSpecs = $options['artspecs'] ?? '';
-        if (!is_array($this->_articleSpecs)) {
-            $this->_articleSpecs = [];
-        }
+        $this->_articleSpecs = $this->prepareNumericList($options['artspecs'] ?? []);
 
-        $this->_searchableArts = $options['searchable_articles'] ?? '';
-        if (!is_array($this->_searchableArts)) {
+        $searchableArticleIds = $this->prepareNumericList($options['searchable_articles'] ?? []);
+        if ($searchableArticleIds === []) {
             $this->_searchableArts = $this->getSearchableArticles($options);
+        } else {
+            $this->_searchableArts = $searchableArticleIds;
         }
 
         $this->intMinimumSimilarity = cSecurity::toInteger($options['minimum_similarity'] ?? '50');
@@ -817,12 +763,12 @@ class cSearch extends cSearchBaseAbstract
     /**
      * Prepares the provided list of search-terms for the usage in SQL operators.
      *
-     * @param array $searchWords
-     * @return array
+     * @param string[] $searchWords
+     * @return string[]
      */
     protected function _prepareSearchWordsForQuery(array $searchWords): array
     {
-        $tmpSearchWords = [];
+        $preparedSearchWords = [];
         foreach ($searchWords as $word) {
             $wordEscaped = cSecurity::escapeDB($word, $this->db);
             if ($this->_searchOption === 'like') {
@@ -838,9 +784,23 @@ class cSearch extends cSearchBaseAbstract
                 $wordEscaped = str_replace('%', '\\%', $wordEscaped);
                 $wordEscaped = "'" . $wordEscaped . "'";
             }
-            $tmpSearchWords[] = $wordEscaped;
+            $preparedSearchWords[] = $wordEscaped;
         }
-        return $tmpSearchWords;
+
+        return $preparedSearchWords;
     }
 
+    /**
+     * Prepares a list of numeric values for use in a query.
+     *
+     * @param int[] $list List of numeric values.
+     * @return int[] List of numeric values.
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    protected function prepareNumericList(array $list): array
+    {
+        return  array_unique(
+            array_map('intval', $list)
+        );
+    }
 }

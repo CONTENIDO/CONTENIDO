@@ -118,9 +118,9 @@ class cApiTemplateCollection extends ItemCollection
      * @param int $clientId
      * @throws cDbException|cException
      */
-    public function selectDefaultTemplate($clientId): ?cApiTemplate
+    public function selectDefaultTemplate(int $clientId): ?cApiTemplate
     {
-        $this->select('`defaulttemplate` = 1 AND `idclient` = %d', $clientId);
+        $this->select('`defaulttemplate` = 1 AND `idclient` = %d', (string) $clientId);
         return (($item = $this->next()) instanceof cApiTemplate) ? $item : null;
     }
 

@@ -36,14 +36,18 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
     /** Singleton instance */
     private static ?cDebugVisibleAdv $instance = null;
 
-    protected array $_aItems;
+    /** @var cDebugVisibleAdvItem[] */
+    protected array $items;
 
-    protected string $_buffer;
+    private cTemplate $template;
+    protected string $buffer;
+    private string $templateFile;
+    private string $templateHeaderFile;
 
     /**
      * Return singleton instance.
      */
-    public static function getInstance(): self
+    public static function getInstance(): static
     {
         if (self::$instance === null) {
             self::$instance = new self();
@@ -55,43 +59,44 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
     /**
      * Constructor to create an instance of this class.
      */
-    private function __construct()
+    protected function __construct()
     {
-        $this->_aItems = [];
-        $this->_buffer = '';
+        $cfg = cRegistry::getConfig();
+
+        $this->template = new cTemplate();
+        $this->templateFile = cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visibleadv'];
+        $this->templateHeaderFile = cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_header'];
+        $this->items = [];
+        $this->buffer = '';
     }
 
     /**
-     * Add a Debug item to internal collection.
-     *
-     * @param mixed $mVariable
-     * @param string $sVariableDescription [optional]
+     * @inheritDoc
      */
-    public function add($mVariable, $sVariableDescription = '')
+    public function add(mixed $var, string $label = ''): void
     {
-        $oItem = new cDebugVisibleAdvItem();
-        $oItem->setValue($mVariable);
-        $oItem->setDescription($sVariableDescription);
-        $this->_aItems[] = $oItem;
+        $item = new cDebugVisibleAdvItem();
+        $item->setValue($var);
+        $item->setDescription($label);
+        $this->items[] = $item;
     }
 
     /**
-     * Reset internal collection with Debug items.
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function reset()
+    public function reset(): void
     {
-        $this->_aItems = [];
+        $this->items = [];
     }
 
     /**
-     * Writes a line.
-     *
-     * @param string $sText
-     * @see cDebugInterface::out()
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function out($sText)
+    public function out(string $message): void
     {
-        $this->_buffer .= $sText . "\n";
+        $this->buffer .= $message . "\n";
     }
 
     /**
@@ -113,53 +118,48 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
      *
      * No output happens in case of an Ajax request.
      *
+     * @inheritDoc
      * @throws cInvalidArgumentException
      */
-    public function showAll()
+    public function showAll(): void
     {
         if (cIsAjaxRequest() || cIsCommandLineInterface() || !headers_sent()) {
             return;
         }
 
-        $cfg = cRegistry::getConfig();
-
-        $cssClass = $this->_getAlignmentCssClass();
+        $cssClass = $this->getAlignmentCssClass();
 
         // Check if the debug box is to show in current backend frame
-        if (!$this->_isDebugBoxToShow()) {
+        if (!$this->isDebugBoxToShow()) {
             return;
         }
 
-        if (!empty($this->_buffer)) {
+        if (!empty($this->buffer)) {
             // Add buffer as a debug item
-            $this->add($this->_buffer, 'Buffer');
+            $this->add($this->buffer, 'Buffer');
         }
 
-        $sHtml = '';
+        $output = '';
         if ($this->count() > 0) {
-            $tpl = new cTemplate();
-
-            $tpl->set('s', 'STYLES', $this->_getStyles());
-            $tpl->set('s', 'DBG_BOX_CSS_CLASS', $cssClass);
+            $this->template->set('s', 'STYLES', $this->getStyles());
+            $this->template->set('s', 'DBG_BOX_CSS_CLASS', $cssClass);
 
             $i = 1;
-            foreach ($this->_aItems as $oItem) {
+            foreach ($this->items as $oItem) {
                 $sItemName = cString::getStringLength($oItem->getDescription()) > 0 ? $oItem->getDescription() : ('debug item #' . $i);
-                $sItemValue = $this->_prepareValue($oItem->getValue());
+                $sItemValue = $this->prepareValue($oItem->getValue());
 
-                $tpl->set('d', 'DBG_ITEM_COUNT', $i);
-                $tpl->set('d', 'DBG_ITEM_NAME', $sItemName);
-                $tpl->set('d', 'DBG_ITEM_VALUE', $sItemValue);
-                $tpl->next();
+                $this->template->set('d', 'DBG_ITEM_COUNT', $i);
+                $this->template->set('d', 'DBG_ITEM_NAME', $sItemName);
+                $this->template->set('d', 'DBG_ITEM_VALUE', $sItemValue);
+                $this->template->next();
 
                 ++$i;
             }
-            $sHtml .= $tpl->fetch(
-                cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visibleadv']
-            );
+            $output .= $this->template->fetch($this->templateFile);
         }
 
-        $buffer = str_replace("\'", "\\'", $this->_buffer);
+        $buffer = str_replace("\'", "\\'", $this->buffer);
         $buffer = str_replace("\"", "\\\"", $buffer);
         $buffer = str_replace("\n", '\n', $buffer);
         $buffer = str_replace("\r", '', $buffer);
@@ -168,28 +168,22 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
         $dir = getcwd();
         chdir(cRegistry::getBackendPath());
 
-        $tpl = new cTemplate();
-        $tpl->set('s', 'DBG_MESSAGE_CONTENT', $buffer);
-        $sHtml .= $tpl->fetch(
-            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_header']
-        );
+        $this->template->reset();
+        $this->template->set('s', 'DBG_MESSAGE_CONTENT', $buffer);
+        $output .= $this->template->fetch($this->templateHeaderFile);
 
         // switching back to the old directory if needed
         chdir($dir);
 
-        echo $sHtml;
+        echo $output;
     }
 
     /**
      * Prepares Debug item value for output as string representation.
-     *
-     * @param mixed $mValue
-     *
-     * @return string
      */
-    private function _prepareValue($mValue): string
+    private function prepareValue(mixed $value): string
     {
-        return $this->_prepareDumpValue($mValue);
+        return $this->prepareDumpValue($value);
     }
 
     /**
@@ -197,40 +191,35 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
      */
     public function count(): int
     {
-        return count($this->_aItems);
+        return count($this->items);
     }
 
     /**
      * Outputs contents of passed variable in a preformatted, readable way.
      *
-     * @param mixed $mVariable
-     *         The variable to be displayed.
-     * @param string $sVariableDescription [optional]
-     *         The variable's name or description.
-     * @param bool $bExit [optional]
-     *         If set to true, your app will die() after output of current var.
+     * @inheritDoc
      */
-    public function show($mVariable, $sVariableDescription = '', $bExit = false)
+    public function show(mixed $var, string $label = '', bool $exit = false): void
     {
         try {
             $oDbgVisible = cDebug::getDebugger(cDebug::DEBUGGER_VISIBLE);
-            $oDbgVisible->show($mVariable, $sVariableDescription, $bExit);
+            $oDbgVisible->show($var, $label, $exit);
         } catch (Exception $e) {
             // throw $e;
             echo $e->getMessage();
         }
     }
 
-    protected function _getAlignmentCssClass(): string
+    protected function getAlignmentCssClass(): string
     {
         $alignment = cEffectiveSetting::get('debug', 'debug_to_screen_align', 'left');
         return $alignment === 'right' ? 'cms_debug_box_align_right' : 'cms_debug_box_align_left';
     }
 
-    protected function _isDebugBoxToShow(): bool
+    protected function isDebugBoxToShow(): bool
     {
         if (cRegistry::getBackendSessionId()) {
-            $showInFrames =  cEffectiveSetting::get('debug', 'debug_to_screen_in_backend_frames', '');
+            $showInFrames = cEffectiveSetting::get('debug', 'debug_to_screen_in_backend_frames');
             if (!empty($showInFrames)) {
                 $showInFrames = explode(',', $showInFrames);
                 $showInFrames = array_map('trim', $showInFrames);
@@ -241,69 +230,6 @@ class cDebugVisibleAdv implements cDebugInterface, Countable
         }
 
         return true;
-    }
-
-}
-
-/**
- * An object representing one Debug item of a Debug_VisibleBlock.
- *
- * @package    Core
- * @subpackage Debug
- */
-class cDebugVisibleAdvItem
-{
-
-    /**
-     *
-     * @var mixed
-     */
-    private $_mValue;
-
-    /**
-     *
-     * @var string
-     */
-    private $_sDescription;
-
-    /**
-     * Get value of item
-     *
-     * @return mixed
-     */
-    public function getValue()
-    {
-        return $this->_mValue;
-    }
-
-    /**
-     * Set value of item
-     *
-     * @param mixed $mValue
-     */
-    public function setValue($mValue)
-    {
-        $this->_mValue = $mValue;
-    }
-
-    /**
-     * Get name/description of item
-     *
-     * @return string
-     */
-    public function getDescription(): string
-    {
-        return $this->_sDescription;
-    }
-
-    /**
-     * Set name/description of item
-     *
-     * @param string $sDescription
-     */
-    public function setDescription(string $sDescription)
-    {
-        $this->_sDescription = $sDescription;
     }
 
 }

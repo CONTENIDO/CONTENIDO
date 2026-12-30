@@ -161,9 +161,9 @@ class cGuiScrollList
      * $obj->setCustom($key, $custom);
      *
      * @param string $key Custom entry key
-     * @param string $custom Custom entry value
+     * @param string|int $custom Custom entry value
      */
-    public function setCustom(string $key, string $custom)
+    public function setCustom(string $key, string|int $custom)
     {
         $this->sortlink->setCustom($key, $custom);
     }
@@ -413,10 +413,11 @@ class cGuiScrollList
 
         if ($return) {
             return $output;
-        } else {
-            echo $output;
-            return null;
         }
+
+        echo $output;
+
+        return null;
     }
 
 }

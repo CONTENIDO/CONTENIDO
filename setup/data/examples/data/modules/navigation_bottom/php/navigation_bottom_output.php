@@ -40,8 +40,8 @@ foreach ($collector as $article) {
 }
 
 // use smarty template to output header text
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('articles', $articles);
-$tpl->display('get.tpl');
+$template = cSmartyFrontend::getInstance();
+$template->assign('articles', $articles);
+$template->display('get.tpl');
 
 ?>

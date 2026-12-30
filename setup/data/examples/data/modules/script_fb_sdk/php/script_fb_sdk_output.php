@@ -61,15 +61,15 @@
  */
 
 $settingType = 'fb-sdk';
+$defaultLocale = 'en_US';
 
 // app ID from the app dashboard
 $appId = getEffectiveSetting($settingType, 'app-id');
 
 // channel file for x-domain comms
-$idartChannel = getEffectiveSetting($settingType, 'idart-channel', 0);
-$idartChannel = cSecurity::toInteger($idartChannel);
+$idartChannel = cSecurity::toInteger(getEffectiveSetting($settingType, 'idart-channel', 0));
 $channelUrl = '';
-if (0 < $idartChannel) {
+if ($idartChannel > 0) {
     $channelUrl = cUri::getInstance()->build(
         [
             'idart' => $idartChannel,
@@ -90,7 +90,7 @@ $kidDirectedSite = getEffectiveSetting($settingType, 'kid-directed-site');
 $locale = getEffectiveSetting($settingType, 'locale');
 
 // if none was defined
-if (0 == cString::getStringLength(trim($locale))) {
+if (!cString::getStringLength(trim($locale))) {
     // get current locale
     cApiPropertyCollection::reset();
     $propColl = new cApiPropertyCollection();
@@ -101,9 +101,9 @@ if (0 == cString::getStringLength(trim($locale))) {
 }
 
 // if none
-if (0 == cString::getStringLength(trim($locale))) {
+if (!cString::getStringLength(trim($locale))) {
     // get default locale
-    $locale = 'en_US';
+    $locale = $defaultLocale;
 }
 
 // By setting status to true, the SDK will attempt to get information about
@@ -125,14 +125,14 @@ $template = getEffectiveSetting($settingType, 'template', 'async');
 $xfbml = getEffectiveSetting($settingType, 'xfbml');
 
 // display template
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('appId', $appId);
-$tpl->assign('channelUrl', $channelUrl);
-$tpl->assign('cookie', $cookie);
-$tpl->assign('kidDirectedSite', $kidDirectedSite);
-$tpl->assign('locale', $locale);
-$tpl->assign('status', $status);
-$tpl->assign('xfbml', $xfbml);
-$tpl->display($template . '.tpl');
+$templateObj = cSmartyFrontend::getInstance();
+$templateObj->assign('appId', $appId);
+$templateObj->assign('channelUrl', $channelUrl);
+$templateObj->assign('cookie', $cookie);
+$templateObj->assign('kidDirectedSite', $kidDirectedSite);
+$templateObj->assign('locale', $locale);
+$templateObj->assign('status', $status);
+$templateObj->assign('xfbml', $xfbml);
+$templateObj->display($template . '.tpl');
 
 ?>

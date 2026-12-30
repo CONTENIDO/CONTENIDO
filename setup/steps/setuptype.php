@@ -24,10 +24,6 @@ unset($_SESSION['setuptype']);
  */
 class cSetupTypeChooser extends cSetupMask
 {
-
-    /**
-     * cSetupTypeChooser constructor.
-     */
     public function __construct()
     {
         parent::__construct("templates/setuptype.tpl");

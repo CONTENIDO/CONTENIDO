@@ -17,7 +17,7 @@
  * @link       https://www.contenido.org
  */
 
-$tpl = cSmartyFrontend::getInstance();
+$template = cSmartyFrontend::getInstance();
 $auth = cRegistry::getAuth();
 $idcat = cRegistry::getCategoryId();
 $lang = cRegistry::getLanguageId();
@@ -25,11 +25,11 @@ $idart = cRegistry::getArticleId();
 
 if ($auth->getUserId() === cAuth::AUTH_UID_NOBODY) {
     $loginArticleId = cSecurity::toInteger(getEffectiveSetting('login', 'idart', '1'));
-    $tpl->assign('form_action', sprintf('front_content.php?idart=%d', $loginArticleId));
-    $tpl->assign('label_name', mi18n("NAME"));
-    $tpl->assign('label_pass', mi18n("PASS"));
-    $tpl->assign('label_login', mi18n("LOGIN"));
-    $tpl->display('login.tpl');
+    $template->assign('form_action', sprintf('front_content.php?idart=%d', $loginArticleId));
+    $template->assign('label_name', mi18n("NAME"));
+    $template->assign('label_pass', mi18n("PASS"));
+    $template->assign('label_login', mi18n("LOGIN"));
+    $template->display('login.tpl');
 } else {
     try {
         $categoryLanguage = new cApiCategoryLanguage();
@@ -52,10 +52,10 @@ if ($auth->getUserId() === cAuth::AUTH_UID_NOBODY) {
         );
     }
 
-    $tpl->assign('text', $sText);
-    $tpl->assign('url', $sUrl);
-    $tpl->assign('label_logout', mi18n("LOGOUT"));
-    $tpl->display('logout.tpl');
+    $template->assign('text', $sText);
+    $template->assign('url', $sUrl);
+    $template->assign('label_logout', mi18n("LOGOUT"));
+    $template->display('logout.tpl');
 }
 
 ?>

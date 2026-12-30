@@ -350,7 +350,7 @@ class cPermission
      * @param int|string $action [optional]
      * @since CONTENIDO 4.10.2
      */
-    public function hasAreaActionPermission(string $area, $action = 0): bool
+    public function hasAreaActionPermission(string|int $area, $action = 0): bool
     {
         global $area_rights;
 

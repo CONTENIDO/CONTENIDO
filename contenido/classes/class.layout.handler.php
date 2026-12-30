@@ -342,7 +342,7 @@ class cLayoutHandler
             cRegistry::getDb(),
             cRegistry::getClientId(),
             cRegistry::getArea(),
-            cRegistry::getFrame()
+            (int) cRegistry::getFrame()
         );
         $success = true;
         if (count($layoutVersion->getRevisionFiles()) > 0 && !$layoutVersion->deleteFile()) {

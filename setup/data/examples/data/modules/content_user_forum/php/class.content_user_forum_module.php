@@ -395,9 +395,8 @@ class ContentUserForumModule
                         $arrTmp2 = explode('-', $arrTmp[0]);
                         $editdate = $arrTmp2[2] . '.' . $arrTmp2[1] . '.' . $arrTmp2[0];
 
-                        // displays information if the comment was edited in
-                        // backend mode.
-                        $tmp = $this->mi18n['articleWasEditAt'];
+                        // displays information if the comment was edited in backend mode.
+                        $tmp = (string) $this->mi18n['articleWasEditAt'];
 
                         $userColl = new cApiUserCollection();
                         $user = $userColl->loadItem($value['editedby'])->get('username');
@@ -436,7 +435,7 @@ class ContentUserForumModule
                 $this->template->assign('POSTS', $tplData);
 
                 $sTemp = $this->mi18n['showHideArticles'];
-                $sTemp = str_replace('___', count($arrUserforum), $sTemp);
+                $sTemp = str_replace('___', (string) count($arrUserforum), $sTemp);
 
                 if ($this->isForumEditingAllowed) {
                     $tplOptionList = new cTemplate();

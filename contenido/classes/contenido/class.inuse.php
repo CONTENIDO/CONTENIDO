@@ -48,17 +48,21 @@ class cApiInUseCollection extends ItemCollection
      */
     public function markInUse($type, $objectId, $session, $userId)
     {
-        $this->select("type='" . $this->escape($type) . "' AND objectid='" . $this->escape($objectId) . "'");
+        $this->select($this->db->prepare(
+            "`type` = '%s' AND `objectid` = '%s'",
+            $type,
+            $objectId
+        ));
 
         $newItem = NULL;
         if (!$this->next()) {
-            $newItem = $this->createNewItem();
-            $newItem->set('type', $type);
-            $newItem->set('objectid', $objectId);
-            $newItem->set('session', $session);
-            $newItem->set('userid', $userId);
-            $newItem->set('timestamp', time());
-            $newItem->store();
+            $newItem = $this->createNewItem([
+                'type' => $type,
+                'objectid' => $objectId,
+                'session' => $session,
+                'userid' => $userId,
+                'timestamp' => time(),
+            ]);
         }
         return $newItem;
     }

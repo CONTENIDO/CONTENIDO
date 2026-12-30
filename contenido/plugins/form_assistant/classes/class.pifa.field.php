@@ -1330,10 +1330,6 @@ class PifaField extends Item
             $option_labels = explode(',', $option_labels);
             $option_values = explode(',', $option_values);
 
-            // str_getcsv requires PHP 5.3 :(
-            // $option_labels = str_getcsv($option_labels);
-            // $option_values = str_getcsv($option_values);
-
             // instead replace commas stored as entities by real commas
             $func = function ($v) {
                 return str_replace('&#44;', ',', $v);

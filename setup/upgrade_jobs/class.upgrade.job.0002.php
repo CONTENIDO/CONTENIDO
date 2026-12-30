@@ -29,32 +29,40 @@ class cUpgradeJob_0002 extends cUpgradeJobAbstract
 
     public $maxVersion = '4.9.0-alpha1';
 
-    /**
-     * This method will transfer the moduls from cDb::getTableName('mod') to the
-     * file system.
-     * This Method will be called by setup
-     */
-    private function _convertModulesToFile($clientId)
+    private cDb $jobDb;
+    /** @var int[] */
+    private array $languageIds;
+
+    public function __construct(cDb $db, $cfg, $cfgClient, $version)
     {
+        parent::__construct($db, $cfg, $cfgClient, $version);
+
+        $languageCollection = new cApiLanguageCollection();
+        $this->languageIds = array_map('intval', $languageCollection->getAllIds());
+        $this->jobDb = cRegistry::getDb();
+    }
+
+    /**
+     * This method will transfer the moduls from cDb::getTableName('mod') to the file system.
+     */
+    private function convertModulesToFile(int $clientId): void
+    {
+        $moduleHandler = new cModuleHandler();
+
         $db = getSetupMySQLDBConnection();
         $modulesTable = cDb::getTableName('mod');
         $db->query("SELECT * FROM `%s` WHERE `idclient` = %d ORDER BY `idmod`", $modulesTable, $clientId);
 
-        $moduleHandler = new cModuleHandler();
-
         while ($db->nextRecord()) {
-            // init the ModulHandler with all data of the modul
-            // inclusive client
+            // init the ModulHandler with all data of the module, inclusive client
             $moduleHandler->initWithDatabaseRow($db);
 
             // make new module only if modul not exist in directory
             if (!$moduleHandler->modulePathExists()) {
-                // we need no error handling here because module could still
-                // exist from previous version
+                // we need no error handling here because module could still exist from previous version
                 if ($moduleHandler->createModule($db->f('input'), $db->f('output'))) {
                     // save module translation
-                    $translations = new cModuleFileTranslation($db->f('idmod'));
-                    $translations->saveTranslations();
+                    $this->saveTranslations($clientId, (int) $db->f('idmod'));
                 }
             }
         }
@@ -114,27 +122,79 @@ class cUpgradeJob_0002 extends cUpgradeJobAbstract
         }
 
         // Makes the new concept of modules (save the modules to the file) save the translation
-        foreach ($cfgClient as $iClient => $aClient) {
-            if ((int)$iClient == 0) {
+        foreach (array_keys($cfgClient) as $_clientId) {
+            $_clientId = (int) $_clientId;
+            if ($_clientId === 0) {
                 continue;
             }
 
-            $client = $iClient; // this should work for all clients now
+            $client = $_clientId; // this should work for all clients now
 
             // Save all modules from db-table to the filesystem if exists
             $this->_oDb->query("SHOW COLUMNS FROM `%s` LIKE 'output'", $modulesTable);
             if ($this->_oDb->numRows() > 0) {
-                $this->_convertModulesToFile($client);
+                $this->convertModulesToFile($client);
             }
 
             // Save all layouts from db-table to the filesystem if exists
             $this->_oDb->query("SHOW COLUMNS FROM `%s` LIKE 'code'", $layoutsTable);
             if ($this->_oDb->numRows() > 0) {
-                cLayoutHandler::upgrade($this->_oDb, $cfg, (int) $client);
+                cLayoutHandler::upgrade($this->_oDb, $cfg, $client);
             }
         }
 
         $client = $clientBackup;
         $lang = $langBackup;
+    }
+
+    /**
+     * Save the hole translations for an idmod and lang.
+     * Function extracted from {@see cModuleFileTranslation}.
+     *
+     * @throws cDbException|cException
+     */
+    private function saveTranslations(int $clientId, int $moduleId): void
+    {
+        $moduleFileTranslation = new cModuleFileTranslation($moduleId);
+
+        foreach ($this->languageIds as $languageId) {
+            $sql = $this->jobDb->prepare(
+                'SELECT * FROM `%s` WHERE `idlang` = %d AND `idmod` = %d',
+                cDb::getTableName('mod_translations'),
+                $languageId,
+                $moduleId
+            );
+            $this->jobDb->query($sql);
+
+            $moduleFileTranslation::$fileName = $moduleFileTranslation->composeTranslationFileName($clientId, $languageId);
+
+            $translations = [];
+            while ($this->jobDb->nextRecord()) {
+                $original = $this->convertTranslation($this->jobDb->f('original'));
+                $translation = $this->convertTranslation($this->jobDb->f('translation'));
+                $translations[$original] = $translation;
+            }
+
+            $text = $moduleFileTranslation->readInput() . $moduleFileTranslation->readOutput();
+
+            if (preg_match_all('/mi18n\((["\'])(.*?)\1\)/s', $text, $matches)) {
+                foreach ($matches[2] as $translation) {
+                    if (!isset($translations[$translation])) {
+                        $translations[$translation] = $translation;
+                    }
+                }
+            }
+
+            if (count($translations) != 0) {
+                if (!$moduleFileTranslation->saveTranslationArray($translations)) {
+                    cWarning(__FILE__, __LINE__, 'Could not save translate idmod=' . $moduleId . ' !');
+                }
+            }
+        }
+    }
+
+    private function convertTranslation(mixed $value): string
+    {
+        return mb_convert_encoding(urldecode(cSecurity::unFilter($value)), 'UTF-8');
     }
 }

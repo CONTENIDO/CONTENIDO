@@ -39,7 +39,7 @@ class cApiNavMainCollection extends ItemCollection
      *
      * @param string $name
      * @param string $location
-     * @param null $id
+     * @param string|int|null $id
      * @return cApiNavMain
      * @throws cDbException|cException|cInvalidArgumentException
      */

@@ -27,16 +27,17 @@ class cDebugFileAndVisAdv extends cDebugVisibleAdv
     /** Singleton instance */
     private static ?cDebugFileAndVisAdv $instance = null;
 
-    private string $_filePathName;
+    private string $file;
 
     /**
      * Return singleton instance.
      */
-    public static function getInstance(): self
+    public static function getInstance(): static
     {
         if (self::$instance === null) {
             self::$instance = new self();
         }
+
         return self::$instance;
     }
 
@@ -45,50 +46,41 @@ class cDebugFileAndVisAdv extends cDebugVisibleAdv
      */
     private function __construct()
     {
-        $this->_aItems = [];
-        $this->_buffer = '';
+        parent::__construct();
 
         $cfg = cRegistry::getConfig();
-        $this->_filePathName = $cfg['path']['contenido_logs'] . $cfg['log_file_names']['debug_log'];
+        $this->file = $cfg['path']['contenido_logs'] . $cfg['log_file_names']['debug_log'];
     }
 
     /**
-     * Writes a line.
-     *
-     * @param string $sText
-     *
+     * @inheritDoc
      * @throws cInvalidArgumentException
-     * @see cDebugInterface::out()
-     *
      */
-    public function out($sText)
+    public function out(string $message): void
     {
-        parent::out($sText);
+        parent::out($message);
 
-        $sDate = date('Y-m-d H:i:s');
-        cFileHandler::write($this->_filePathName, $sDate . ": " . $sText . "\n", true);
+        $date = date('Y-m-d H:i:s');
+        cFileHandler::write($this->file, $date . ": " . $message . "\n", true);
     }
 
     /**
      * Outputs contents of passed variable in a preformatted, readable way.
      *
-     * @param mixed $mVariable The variable to be displayed.
-     * @param string $sVariableDescription [optional] The variable's name or description.
-     * @param bool $bExit [optional] If set to true, your app will die() after output of current var.
+     * @inheritDoc
      * @throws cInvalidArgumentException
-     * @see cDebugVisibleAdv::show()
      */
-    public function show($mVariable, $sVariableDescription = '', $bExit = false)
+    public function show(mixed $var, string $label = '', bool $exit = false): void
     {
-        parent::show($mVariable, $sVariableDescription, $bExit);
+        parent::show($var, $label, $exit);
 
-        if (is_writeable($this->_filePathName)) {
-            $sDate = date('Y-m-d H:i:s');
-            $sContent = '#################### ' . $sDate . ' ####################' . "\n"
-                . $sVariableDescription . "\n"
-                . print_r($mVariable, true) . "\n"
-                . '#################### /' . $sDate . ' ###################' . "\n\n";
-            cFileHandler::write($this->_filePathName, $sContent, true);
+        if (is_writeable($this->file)) {
+            $date = date('Y-m-d H:i:s');
+            $content = '#################### ' . $date . ' ####################' . "\n"
+                . $label . "\n"
+                . print_r($var, true) . "\n"
+                . '#################### /' . $date . ' ###################' . "\n\n";
+            cFileHandler::write($this->file, $content, true);
         }
     }
 

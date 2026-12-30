@@ -15,15 +15,16 @@
 $url = getEffectiveSetting('stats', 'piwik_url');
 $site = getEffectiveSetting('stats', 'piwik_site');
 
-if (0 < cString::getStringLength(trim($url))
-    && 0 < cString::getStringLength(trim($site))
+if (
+    cString::getStringLength(trim($url) > 0)
+    && cString::getStringLength(trim($site) > 0)
     && cRegistry::isTrackingAllowed()
     && !cRegistry::isBackendEditMode()
 ) {
-    $tpl = cSmartyFrontend::getInstance();
-    $tpl->assign('url', $url);
-    $tpl->assign('site', $site);
-    $tpl->display('get.tpl');
+    $template = cSmartyFrontend::getInstance();
+    $template->assign('url', $url);
+    $template->assign('site', $site);
+    $template->display('get.tpl');
 }
 
 ?>

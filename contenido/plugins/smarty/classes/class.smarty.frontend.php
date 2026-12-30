@@ -19,13 +19,10 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  *
  * @package    Plugin
  * @subpackage SmartyWrapper
- * @method static cSmartyFrontend getInstance(bool $resetTemplate = false)
  */
 class cSmartyFrontend extends cSmartyBase
 {
     /**
-     * cSmartyFrontend constructor.
-     *
      * @inheritDoc
      */
     public function __construct(array $cfg, array $clientCfg, bool $sanityCheck = false)

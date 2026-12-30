@@ -113,7 +113,7 @@ class cHTMLPasswordbox extends cHTMLFormElement
     /**
      * Sets the initial value of the text box.
      *
-     * @param string $value Initial value
+     * @param string|int $value Initial value
      */
     public function setValue($value): self
     {
