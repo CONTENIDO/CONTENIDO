@@ -270,7 +270,7 @@ function conGenerateKeywords($client, $lang)
 
     $aArticles = [];
     while ($db->nextRecord()) {
-        $aArticles[$db->f('idart')] = $db->f('idartlang');
+        $aArticles[(int) $db->f('idart')] = (int) $db->f('idartlang');
     }
 
     foreach ($aArticles as $artid => $artlangid) {

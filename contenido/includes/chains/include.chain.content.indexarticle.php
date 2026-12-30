@@ -19,21 +19,26 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 /**
  * Generate index of article content entries.
  *
- * @param array $articleIds
- *         containing keys idclient, idlang, idcat, idcatlang, idart, idartlang
+ * @param array{
+ *     idclient: int,
+ *     idlang: int,
+ *     idcat: int,
+ *     idcatlang: int,
+ *     idart: int,
+ *     idartlang: int
+ * } $articleIds
  *
- * @throws cDbException
- * @throws cInvalidArgumentException
+ * @throws cDbException|cInvalidArgumentException
+ * @cecFunction
  */
-function cecIndexArticle(array $articleIds)
+function cecIndexArticle(array $articleIds): void
 {
-
     $cfg = cRegistry::getConfig();
     $db = cRegistry::getDb();
 
     // Indexing an article depends on the complete content with all content
-    // types, i.e it can not by differentiated by specific content types.
-    // Therefore one must fetch the complete content array.
+    // types, i.e. it can not by differentiated by specific content types.
+    // Therefore, one must fetch the complete content array.
     $aContent = conGetContentFromArticle($articleIds['idartlang']);
 
     // cms types to be excluded from indexing
