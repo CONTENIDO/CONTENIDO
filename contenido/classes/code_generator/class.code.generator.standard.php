@@ -22,6 +22,21 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cCodeGeneratorStandard extends cCodeGeneratorAbstract
 {
+    private const HTACCESS_DENY_TEMPLATE = <<<TPL
+        # Prevent access to this folder
+
+        # Apache 2.4+
+        <IfModule mod_authz_core.c>
+            Require all denied
+        </IfModule>
+
+        # Apache 2.2
+        <IfModule !mod_authz_core.c>
+            Order Deny,Allow
+            Deny from all
+        </IfModule>
+        TPL;
+
     /**
      * @inheritdoc
      * @throws cDbException|cException|cInvalidArgumentException
@@ -453,7 +468,7 @@ class cCodeGeneratorStandard extends cCodeGeneratorAbstract
             }
 
             if (!cFileHandler::exists($codePath . '.htaccess')) {
-                cFileHandler::write($codePath . '.htaccess', "Order Deny,Allow\nDeny from all\n");
+                cFileHandler::write($codePath . '.htaccess', self::HTACCESS_DENY_TEMPLATE);
             }
 
             if (is_dir($codePath)) {

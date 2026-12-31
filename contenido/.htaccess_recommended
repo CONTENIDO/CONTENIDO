@@ -1,5 +1,5 @@
 ################################################################################
-# Apache settings for Contenido backend
+# Apache settings for CONTENIDO backend
 #
 # @version    0.0.1
 # @author     Murat Purc <murat@purc.de>
@@ -8,23 +8,20 @@
 # @link       https://www.4fb.de
 # @link       https://www.contenido.org
 # @since      file available since CONTENIDO 4.8.15
-#
-# $Id$
 ################################################################################
-
 
 # Some rules to configure ETags
 FileETag MTime Size
 <IfModule mod_expires.c>
-  <FilesMatch "\.(js|css|jpg|gif|png)$">
-       ExpiresActive on
-       ExpiresDefault "access plus 1 year"
-   </FilesMatch>
+    <FilesMatch "\.(js|mjs|css|jpg|jpeg|gif|png|webp|avif|svg|ico|woff|woff2|ttf|otf|eot)$">
+        ExpiresActive on
+        ExpiresDefault "access plus 1 year"
+    </FilesMatch>
 </IfModule>
 
 # Some rules to compress files
 <IfModule mod_deflate.c>
-    <FilesMatch "\.(js|css|html|htm|php|xml)$">
-    SetOutputFilter DEFLATE
+    <FilesMatch "\.(js|mjs|css|html|htm|php|xml|json|svg|txt|webmanifest|ttf|otf|eot)$">
+        SetOutputFilter DEFLATE
     </FilesMatch>
 </IfModule>
