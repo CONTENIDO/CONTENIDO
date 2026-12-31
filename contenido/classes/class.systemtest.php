@@ -289,7 +289,13 @@ class cSystemtest
      */
     public function runTests(bool $testFileSystem = true): void
     {
-        $this->storeResult($this->testPHPVersion(), self::C_SEVERITY_ERROR, sprintf(i18n("PHP Version lower than %s"), CON_MIN_PHP_VERSION), sprintf(i18n("CONTENIDO requires PHP %s or higher as it uses functionality first introduced with this version. Please update your PHP version."), CON_MIN_PHP_VERSION), i18n("The PHP version is higher than ") . CON_MIN_PHP_VERSION);
+        $this->storeResult(
+            $this->testPHPVersion(),
+            self::C_SEVERITY_ERROR,
+            sprintf(i18n("PHP Version is not between %s and %s"), CON_MIN_PHP_VERSION, CON_MAX_PHP_VERSION),
+            sprintf(i18n("CONTENIDO supports PHP versions %s through %s. The functionality is guaranteed only within this version range. Please adjust your PHP version accordingly."), CON_MIN_PHP_VERSION, CON_MAX_PHP_VERSION),
+            sprintf(i18n("The PHP version is between %s and %s"), CON_MIN_PHP_VERSION, CON_MAX_PHP_VERSION)
+        );
         $this->storeResult($this->testFileUploadSetting(), self::C_SEVERITY_WARNING, i18n("File uploads disabled"), sprintf(i18n("Your PHP version is not configured for file uploads. You can't upload files using CONTENIDO's file manager unless you configure PHP for file uploads. See %s for more information"), '<a target="_blank" href="https://www.php.net/manual/en/ini.core.php#ini.file-uploads">https://www.php.net/manual/en/ini.core.php#ini.file-uploads</a>'), i18n("PHP file upload is enabled"));
         $this->storeResult($this->testMagicQuotesRuntimeSetting(), self::C_SEVERITY_ERROR, i18n("PHP setting 'magic_quotes_runtime' is turned on"), i18n("The PHP setting 'magic_quotes_runtime' is turned on. CONTENIDO has been developed to comply with magic_quotes_runtime=Off as this is the PHP default setting. You have to change this directive to make CONTENIDO work."), i18n("'magic_quotes_runtime' is turned off"));
         $this->storeResult($this->testMagicQuotesSybaseSetting(), self::C_SEVERITY_ERROR, i18n("PHP Setting 'magic_quotes_sybase' is turned on"), i18n("The PHP Setting 'magic_quotes_sybase' is turned on. CONTENIDO has been developed to comply with magic_quotes_sybase=Off as this is the PHP default setting. You have to change this directive to make CONTENIDO work."), i18n("'magic_quotes_sybase' is turned off"));
@@ -647,7 +653,7 @@ class cSystemtest
      * @param string $setting A PHP setting
      * @return false|string The value of the PHP setting or NULL if ini_get is disabled
      */
-    protected function getPHPIniSetting(string $setting): bool|string
+    public function getPHPIniSetting(string $setting): bool|string
     {
         // Avoid errors if ini_get is in the disable_functions directive
         return @ini_get($setting);
@@ -665,19 +671,12 @@ class cSystemtest
         }
         $val = trim($val);
         $last = $val[cString::getStringLength($val) - 1];
-        switch ($last) {
-            case 'k':
-            case 'K':
-                return (int)$val * 1024;
-            case 'm':
-            case 'M':
-                return (int)$val * 1048576;
-            case 'g':
-            case 'G':
-                return (int)$val * 1048576 * 1024;
-            default:
-                return (int)$val;
-        }
+        return match ($last) {
+            'k', 'K' => (int) $val * 1024,
+            'm', 'M' => (int) $val * 1048576,
+            'g', 'G' => (int) $val * 1048576 * 1024,
+            default => (int) $val,
+        };
     }
 
     /**
@@ -739,17 +738,45 @@ class cSystemtest
     }
 
     /**
-     * Test PHP function
-     *
-     * @return bool true if the test passed and false if not
+     * Test for minimum and maximum PHP version.
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testPHPVersion(): bool
     {
-        return version_compare(phpversion(), CON_MIN_PHP_VERSION, '>=') === true;
+        return $this->testMinPHPVersion() && $this->testMaxPHPVersion();
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Test for minimum PHP version.
+     * Returns `true` if the test passed; otherwise, `false`.
+     *
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function testMinPHPVersion(): bool
+    {
+        return version_compare(PHP_VERSION, CON_MIN_PHP_VERSION, '>=') === true;
+    }
+
+    /**
+     * Test for maximum PHP version.
+     * Returns `true` if the test passed; otherwise, `false`.
+     *
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function testMaxPHPVersion(): bool
+    {
+        // Check if $maxVersion already specifies a patch version (e.g., 8.6.2)
+        // or a pre-release tag (e.g., 8.6.0-RC1, 8.6-dev)
+        $hasPatchOrTag = preg_match('/^\d+\.\d+\.\d+|[-a-zA-Z]/', CON_MAX_PHP_VERSION);
+
+        // If it's just major ('8') or major.minor ('8.6'), include all sub-releases
+        $normalizedMax = $hasPatchOrTag ? CON_MAX_PHP_VERSION : CON_MAX_PHP_VERSION . '.999';
+
+        return version_compare(PHP_VERSION, $normalizedMax, '<=') === true;
+    }
+
+    /**
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function getSafeModeStatus(): bool
     {
@@ -757,7 +784,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function getSafeModeGidStatus(): bool
     {
@@ -765,7 +792,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testXMLParserCreate(): bool
     {
@@ -773,7 +800,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testFileUploadSetting(): bool
     {
@@ -782,7 +809,7 @@ class cSystemtest
 
     /**
      *
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testMagicQuotesRuntimeSetting(): bool
     {
@@ -791,7 +818,7 @@ class cSystemtest
 
     /**
      *
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testMagicQuotesSybaseSetting(): bool
     {
@@ -799,7 +826,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testMaxExecutionTime(): bool
     {
@@ -808,7 +835,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testZIPArchive(): bool
     {
@@ -816,7 +843,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testMemoryLimit(): bool
     {
@@ -825,7 +852,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testPHPSQLSafeMode(): bool
     {
@@ -833,7 +860,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testDOMDocument(): bool
     {
@@ -841,16 +868,15 @@ class cSystemtest
     }
 
     /**
-     * @param string $ext
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testPHPExtension(string $ext): bool
     {
-        return $this->isPHPExtensionLoaded($ext) == CON_EXTENSION_AVAILABLE;
+        return $this->isPHPExtensionLoaded($ext) === CON_EXTENSION_AVAILABLE;
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testIconv(): bool
     {
@@ -858,7 +884,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testGDGIFRead(): bool
     {
@@ -872,7 +898,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testGDGIFWrite(): bool
     {
@@ -886,7 +912,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testGDJPEGRead(): bool
     {
@@ -900,7 +926,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testGDJPEGWrite(): bool
     {
@@ -914,7 +940,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testGDPNGRead(): bool
     {
@@ -928,7 +954,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testGDPNGWrite(): bool
     {
@@ -942,11 +968,23 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      */
     public function testMySQLiExtension(): bool
     {
         return $this->isPHPExtensionLoaded('mysqli') == self::CON_EXTENSION_AVAILABLE;
+    }
+
+    /**
+     * Checks for database extension and returns the name of the extension (e.g. 'mysqli') if it is available.
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function getDatabaseExtension(): ?string
+    {
+        if ($this->testMySQLiExtension()) {
+            return 'mysqli';
+        }
+        return null;
     }
 
     /**
@@ -1163,7 +1201,7 @@ class cSystemtest
     /**
      * @param bool $testConfig [optional]
      * @param bool $testFrontend [optional]
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      * @throws cInvalidArgumentException|cException
      */
     public function testFilesystem(bool $testConfig = true, bool $testFrontend = true): bool
@@ -1409,7 +1447,7 @@ class cSystemtest
     }
 
     /**
-     * @return bool true if the test passed and false if not
+     * Returns `true` if the test passed; otherwise, `false`.
      * @throws cException|cInvalidArgumentException
      */
     public function testFrontendFolderCreation(): bool

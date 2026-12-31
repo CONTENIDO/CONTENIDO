@@ -21,6 +21,9 @@ defined('CON_VERSION') || define('CON_VERSION', '4.11.0-alpha');
 // Minimum supported PHP version
 define('CON_MIN_PHP_VERSION', '8.0');
 
+// Maximum supported PHP version (@since CONTENIDO 4.11.0-alpha)
+define('CON_MAX_PHP_VERSION', '8.6');
+
 // Not supported MySQL SQL modes
 if (!defined('CON_DB_NOT_SUPPORTED_SQL_MODES')) {
     define(

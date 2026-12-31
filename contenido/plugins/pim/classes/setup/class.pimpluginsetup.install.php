@@ -273,7 +273,7 @@ class PimPluginSetupInstall extends PimPluginSetup
 
         // Check PHP version
         $phpVersion = parent::$xmlRequirements->attributes()->php;
-        if (version_compare(phpversion(), $phpVersion, '<')) {
+        if (version_compare(PHP_VERSION, $phpVersion, '<')) {
             parent::error(sprintf(
                 i18n('You have to install PHP <strong>%s</strong> or higher to install this plugin!', 'pim'),
                 $phpVersion
