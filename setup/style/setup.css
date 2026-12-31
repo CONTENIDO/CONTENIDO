@@ -15,20 +15,16 @@
  * @license    https://www.contenido.org/license/LIZENZ.txt
  * @link       https://www.4fb.de
  * @link       https://www.contenido.org
- *
- * {@internal
- *   created  YYYY-MM-DD
- *   modified 2011-10-27, Murat Purc, progress bar and progress output
- *   $Id
- * }}
- *
  */
 
-body {
-    background-color: white;
+html, body {
     height: 100%;
     margin: 0;
     padding: 0;
+}
+
+body {
+    background-color: white;
     width: 100%;
 }
 
@@ -36,10 +32,11 @@ body {
     width: 752px;
     height: 550px;
     position: absolute;
-    top: 50%;
-    left: 50%;
-    margin-left: -376px;
-    margin-top: -275px;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: auto;
 }
 
 #setupPage {
@@ -202,27 +199,26 @@ table.setupBodyOuterTable td {
     vertical-align: top;
 }
 
-table.setupBodyOuterTable td.column-2 div {
-    clear: both;
-    float: right;
-    height: 20px;
-    margin: 0 10px;
-    width: 60px;
-}
-
-
 /* prev/next navigation */
 table.setupBodyOuterTable td.column-2 {
-    vertical-align: bottom;
     white-space: nowrap;
 }
 
-table.setupBodyOuterTable td.column-2 a.nav {
+table.setupBodyOuterTable td.column-2 > .setupNavigation {
+    clear: both;
+    height: 20px;
+    width: 60px;
+    position: absolute;
+    right: 10px;
+    bottom: 5px;
+}
+
+table.setupBodyOuterTable td.column-2 > .setupNavigation > a.nav {
     display: block;
     float: right;
 }
 
-table.setupBodyOuterTable td.column-2 a.navBack {
+table.setupBodyOuterTable td.column-2 > .setupNavigation > a.navBack {
     float: left;
 }
 
@@ -455,11 +451,15 @@ table.setupBodyOuterTable .progressOutput {
 /*Styles for plugin information layer and other elements in step five timo.trautmann*/
 #setupBox,
 #setupFootnote {
-    width: 750px;
+    width: 100%;
+    max-width: 750px;
+    box-sizing: border-box; /* Ensures padding doesn't add to width */
     color: black;
     text-align: left;
     border: 1px solid #b3b3b8;
-    height: 540px;
+}
+#setupBox {
+    height: 542px;
 }
 
 #setupHead {
@@ -492,8 +492,9 @@ table.setupBodyOuterTable .progressOutput {
 
 #setupBody {
     background-color: #f1f1f1;
-    padding: 20px 10px 10px 10px;
-    height: 380px;
+    padding: 10px;
+    height: 390px;
+    position: relative;
 }
 
 #setupFootnote {

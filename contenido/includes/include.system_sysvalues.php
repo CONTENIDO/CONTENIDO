@@ -105,7 +105,7 @@ $sql_server_info = $db->getServerInfo();
 $aInstalledVersions = [
     [i18n('CONTENIDO version'), CON_VERSION],
     [i18n('Server operating system'), $_SERVER['SERVER_SOFTWARE']],
-    [i18n('Installed PHP version'), phpversion()],
+    [i18n('Installed PHP version'), PHP_VERSION],
     [i18n('Database server version'), $sql_server_info['description']],
     [i18n('PHP database extension'), $cfg['database_extension']]
 ];
