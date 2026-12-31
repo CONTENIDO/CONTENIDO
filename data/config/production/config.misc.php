@@ -414,7 +414,7 @@ $cfg['properties']['properties']['itemtypes'] = [
 /* Validators settings
  * -----------------------------------------------------------------------------
  * Configuration of CONTENIDO validators.
- * Each validator can be configured thru CONTENIDO $cfg configuration variable.
+ * Each validator can be configured through CONTENIDO $cfg configuration variable.
  */
 
 // E-Mail validator settings
