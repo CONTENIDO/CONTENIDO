@@ -39,10 +39,9 @@ class cDbDriverMysqli extends cDbDriverAbstract
 {
 
     /**
-     * List of data types.
-     * @var array
+     * Mapping of data type numbers to the data type names.
      */
-    protected $_dataTypes = [
+    protected array $_dataTypes = [
         0 => 'decimal',
         1 => 'tinyint',
         2 => 'smallint',
@@ -82,7 +81,7 @@ class cDbDriverMysqli extends cDbDriverAbstract
         $dbHandler = @mysqli_init();
         if (!$dbHandler || $dbHandler->connect_error != '' || $dbHandler->error != '') {
             $this->_handler->halt('Can not initialize database connection.');
-            return NULL;
+            return null;
         }
 
         if (isset($this->_dbCfg['connection'])) {
@@ -90,7 +89,7 @@ class cDbDriverMysqli extends cDbDriverAbstract
         }
         if (empty($connectConfig) || !isset($connectConfig['host']) || !isset($connectConfig['user']) || !isset($connectConfig['password'])) {
             $this->_handler->halt('Database connection settings incomplete');
-            return NULL;
+            return null;
         }
 
         // set existing option flags
@@ -109,10 +108,10 @@ class cDbDriverMysqli extends cDbDriverAbstract
             }
         }
 
-        $connectConfig['port'] = $connectConfig['port'] ?? NULL;
-        $connectConfig['socket'] = $connectConfig['socket'] ?? NULL;
+        $connectConfig['port'] = $connectConfig['port'] ?? null;
+        $connectConfig['socket'] = $connectConfig['socket'] ?? null;
         $connectConfig['flags'] = cSecurity::toInteger($connectConfig['flags'] ?? '0');
-        $connectConfig['database'] = $connectConfig['database'] ?? NULL;
+        $connectConfig['database'] = $connectConfig['database'] ?? null;
 
         $res = mysqli_real_connect(
             $dbHandler, $connectConfig['host'], $connectConfig['user'], $connectConfig['password'],
@@ -122,14 +121,14 @@ class cDbDriverMysqli extends cDbDriverAbstract
         // check if connection could be established
         if (!$res) {
             $this->_handler->halt('MySQLi _connect() Error connecting to database ' . $connectConfig['database']);
-            return NULL;
+            return null;
         }
 
         // set connection charset
         if (isset($connectConfig['charset']) && $connectConfig['charset'] != '') {
             if (!mysqli_set_charset($dbHandler, $connectConfig['charset'])) {
                 $this->_handler->halt('Could not set database charset to ' . $connectConfig['charset']);
-                return NULL;
+                return null;
             }
         }
 
@@ -357,7 +356,7 @@ class cDbDriverMysqli extends cDbDriverAbstract
         }
 
         mysqli_free_result($this->_handler->getQueryId());
-        $this->_handler->setQueryId(NULL);
+        $this->_handler->setQueryId(null);
     }
 
     /**
@@ -503,12 +502,12 @@ class cDbDriverMysqli extends cDbDriverAbstract
 
         if ($linkId) {
             return [
-                'description' => mysqli_get_server_info($linkId),
-                'version' => mysqli_get_server_version($linkId),
+                'description' => $linkId->server_info,
+                'version' => $linkId->server_version,
             ];
         }
 
-        return NULL;
+        return null;
     }
 
     /**
@@ -516,14 +515,10 @@ class cDbDriverMysqli extends cDbDriverAbstract
      */
     public function getErrorNumber(): int
     {
-        /** @var mysqli $linkId */
+        /** @var ?mysqli $linkId */
         $linkId = $this->_handler->getLinkId();
 
-        if ($linkId) {
-            return @mysqli_errno($linkId);
-        } else {
-            return @mysqli_connect_errno();
-        }
+        return $linkId ? $linkId->errno : @mysqli_connect_errno();
     }
 
     /**
@@ -534,11 +529,7 @@ class cDbDriverMysqli extends cDbDriverAbstract
         /** @var mysqli $linkId */
         $linkId = $this->_handler->getLinkId();
 
-        if ($linkId) {
-            return @mysqli_error($linkId);
-        } else {
-            return @mysqli_connect_error();
-        }
+        return $linkId ? $linkId->error : @mysqli_connect_error();
     }
 
     /**
@@ -548,7 +539,7 @@ class cDbDriverMysqli extends cDbDriverAbstract
     {
         /** @var mysqli $linkId */
         $linkId = $this->_handler->getLinkId();
-        mysqli_close($linkId);
+        $linkId?->close();
     }
 
     protected function prepareOptionFlags(mixed $options): array

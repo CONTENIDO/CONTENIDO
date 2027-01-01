@@ -1032,7 +1032,8 @@ class cSystemtest
             return $errorMessage;
         }
 
-        if (!$db instanceof cDb || $db->getLinkId()->errno == 1045) {
+        // No database connection or authentication failure (error 1045)
+        if (!$db instanceof cDb || $db->getDriver()->getErrorNumber() === 1045) {
             return self::CON_MYSQL_CANT_CONNECT;
         }
 
