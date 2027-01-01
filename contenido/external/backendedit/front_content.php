@@ -26,7 +26,7 @@ $frontendPath = cRegistry::getFrontendPath();
 if (!is_dir($frontendPath)) {
     // Don't use `cGuiNotification()` or `i18n()`, we don't have an initialized  `$belang` at this stage!
     die(sprintf(
-        'The given client\'s frontend directory (%s) is not a directory.' 
+        'The given client\'s frontend directory (%s) is not a directory.'
             . (isset($client) ? '' : ' !! \$client is not set !! Check your request parameters or session'),
         $frontendPath
     ));
