@@ -25,12 +25,9 @@ class cErrorException extends cException
     /**
      * Constructor to create an instance of this class.
      *
-     * @param string $message The Exception message to throw.
-     * @param int $code  The Exception code.
-     * @param ?Exception $previous The previous exception used for the exception chaining.
-     * @throws cInvalidArgumentException
+     * @inheritDoc
      */
-    public function __construct($message, $code = 0, ?Exception $previous = NULL)
+    public function __construct(string $message, int $code = 0, ?Exception $previous = null)
     {
         $cfg = cRegistry::getConfig();
 
@@ -39,8 +36,8 @@ class cErrorException extends cException
             $this->_log_exception = true;
         }
 
-        if (false === $this->_log_exception) {
-            $this->_log_exception = $cfg['debug']['log_error_exceptions'];
+        if (!$this->_log_exception) {
+            $this->_log_exception = (bool) $cfg['debug']['log_error_exceptions'];
         }
 
         parent::__construct($message, $code, $previous);

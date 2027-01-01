@@ -27,18 +27,13 @@ class cException extends Exception
     /**
      * Defines if an exception if this type should be logged.
      * May be defined by any exception individually.
-     *
-     * @see CON-1690
-     * @var bool
      */
-    protected $_log_exception = false;
+    protected bool $_log_exception = false;
 
     /**
      * Saves an instance of the logger class for logging exceptions in the corresponding log.
-     *
-     * @var cLog the logger instance
      */
-    protected $_logger;
+    protected static ?cLog $_logger = null;
 
     /**
      * Constructor to create an instance of this class.
@@ -48,39 +43,55 @@ class cException extends Exception
      * @param ?Exception $previous The previous exception used for the exception chaining.
      * @throws cInvalidArgumentException
      */
-    public function __construct($message, $code = 0, ?Exception $previous = NULL)
+    public function __construct(string $message, int $code = 0, ?Exception $previous = null)
     {
         parent::__construct($message, $code, $previous);
 
-        // create a logger class and save it for all logging purposes
-        $cfg = cRegistry::getConfig();
-        $writer = cLogWriter::factory(
-            'File',
-            [
-                'destination' => $cfg['path']['contenido_logs'] . $cfg['log_file_names']['exception_log'],
-            ]
-        );
-        $this->_logger = new cLog($writer);
-
         // determine if exception should be logged
-        if (false === $this->_log_exception
-            && isset($cfg['debug']['log_exceptions'])) {
-            $this->_log_exception = $cfg['debug']['log_exceptions'];
+        if (!$this->_log_exception && isset($cfg['debug']['log_exceptions'])) {
+            $this->_log_exception = (bool) $cfg['debug']['log_exceptions'];
         }
 
         // log the exception if it should be logged
-        if (true === $this->_log_exception) {
+        if ($this->_log_exception) {
             $this->log();
         }
     }
 
     /**
      * Logs this exception no matter if the log flag is set or not.
+     *
+     * @param ?string $message Custom message to log, instead of the exception message.
+     *      Since CONTENIDO 4.11.0-alpha.
+     * @throws cInvalidArgumentException
      */
-    public function log(): void
+    public function log(?string $message = null): void
     {
-        // Invoke the `cLogError()` it uses more detailed logging depending on set configuration
-        cLogError($this->getMessage());
+        // TODO Don't use `$this->getLoggerInstance()->error()` at the moment,
+        //      invoke the `cLogError()` it uses more detailed logging depending on set configuration.
+        //$this->getLoggerInstance()->error($message ?: $this->getMessage())
+        cLogError($message ?: $this->getMessage());
     }
 
+    /**
+     * @throws cInvalidArgumentException
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    private function getLoggerInstance(): cLog
+    {
+        if (!self::$_logger instanceof cLog) {
+            // create a logger class and save it for all logging purposes
+            $cfg = cRegistry::getConfig();
+            $writer = cLogWriter::factory(
+                'file',
+                [
+                    'destination' => $cfg['path']['contenido_logs'] . $cfg['log_file_names']['exception_log'],
+                ]
+            );
+
+            self::$_logger = new cLog($writer);
+        }
+
+        return self::$_logger;
+    }
 }

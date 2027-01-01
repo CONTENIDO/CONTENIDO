@@ -71,10 +71,14 @@ class Pifa
     {
         try {
             return i18n($key, self::$name);
-        } catch (cException $e) {
-            error_log(sprintf(
-                'Plugin "%s" translation error: %s. Key: %s', self::$name, $e->getMessage(), $key)
-            );
+        } catch (cException $exception) {
+            $exception->log(sprintf(
+                    'Plugin "%s" translation error: %s. Key: %s',
+                    self::$name,
+                    $exception->getMessage(),
+                    $key
+            ));
+
             return $key;
         }
     }
@@ -175,7 +179,7 @@ class Pifa
         foreach ($handle as $file) {
             // skip files that don't match regex
             $matches = [];
-            $matchCount = preg_match('/^class\.pifa\.([^\.]+)\.php$/', $file, $matches);
+            $matchCount = preg_match('/^class\.pifa\.([^.]+)\.php$/', $file, $matches);
 
             // REGEX failure ... just call Mr. T!
             if ($matchCount === false) {

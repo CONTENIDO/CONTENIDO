@@ -62,14 +62,6 @@ cInclude('includes', 'functions.pathresolver.php');
 $backendPath = cRegistry::getBackendPath();
 $backendUrl = cRegistry::getBackendUrl();
 
-// Include cronjob-Emulator
-if ($cfg['use_pseudocron']) {
-    $currentWorkingDirectory = getcwd();
-    chdir($backendPath . $cfg['path']['cronjobs']);
-    cInclude('includes', 'pseudo-cron.inc.php');
-    chdir($currentWorkingDirectory);
-}
-
 // Initialize the database abstraction layer, the session, authentication and permissions handler
 if (cRegistry::getBackendSessionId()) {
     // Backend
@@ -86,6 +78,14 @@ if (cRegistry::getBackendSessionId()) {
         'auth' => 'cAuthHandlerFrontend',
         'perm' => 'cPermission'
     ]);
+}
+
+// Include cronjob-Emulator
+if ($cfg['use_pseudocron']) {
+    $currentWorkingDirectory = getcwd();
+    chdir($backendPath . $cfg['path']['cronjobs']);
+    cInclude('includes', 'pseudo-cron.inc.php');
+    chdir($currentWorkingDirectory);
 }
 
 // Include plugins & call hook after plugins are loaded
