@@ -1059,18 +1059,10 @@ if (
     }
 
     // Start date
-    if ($tmp_datestart == '0000-00-00 00:00:00') {
-        $page->set('s', 'STARTDATE', '');
-    } else {
-        $page->set('s', 'STARTDATE', $tmp_datestart);
-    }
+    $page->set('s', 'STARTDATE', cDate::isEmptyDate($tmp_datestart) ? '' : $tmp_datestart);
 
     // End date
-    if ($tmp_dateend == '0000-00-00 00:00:00') {
-        $page->set('s', 'ENDDATE', '');
-    } else {
-        $page->set('s', 'ENDDATE', $tmp_dateend);
-    }
+    $page->set('s', 'ENDDATE', cDate::isEmptyDate($tmp_dateend) ? '' : $tmp_dateend);
 
     // load the catlang for the category name
     $catlang = new cApiCategoryLanguage();
@@ -1431,7 +1423,7 @@ if (
     }
 
     if ($tmp_usetimemgmt == '1') {
-        if ($tmp_datestart == '0000-00-00 00:00:00' && $tmp_dateend == '0000-00-00 00:00:00') {
+        if (cDate::isEmptyDate($tmp_datestart) && cDate::isEmptyDate($tmp_dateend)) {
             $message = sprintf(i18n("Please fill in the start date and/or the end date!"));
             $notification->displayNotification("warning", $message);
         }

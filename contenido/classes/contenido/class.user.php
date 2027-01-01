@@ -176,7 +176,7 @@ class cApiUserCollection extends ItemCollection
     public function fetchSystemAdmins(bool $forceActive = false): array
     {
         $where = "`perms` LIKE '%sysadmin%'";
-        if ($forceActive === true) {
+        if ($forceActive) {
             $where .= " AND (`valid_from` <= NOW() OR `valid_from` = '0000-00-00 00:00:00')"
                 . " AND (`valid_to` >= NOW() OR `valid_to` = '0000-00-00 00:00:00')";
         }
@@ -189,12 +189,11 @@ class cApiUserCollection extends ItemCollection
     /**
      * Returns first found user in the system by username.
      *
-     * @param string $username
      * @param bool $forceActive [optional] Flag to search only for active user
      * @return ?cApiUser The found user or NULL
      * @throws cDbException|cException
      */
-    public function fetchUserByName(string $username, bool $forceActive = false)
+    public function fetchUserByName(string $username, bool $forceActive = false): ?cApiUser
     {
         $where = "`username` = '" . $this->escape($username) . "'";
         if ($forceActive) {
@@ -206,7 +205,7 @@ class cApiUserCollection extends ItemCollection
             return $item;
         }
 
-        return NULL;
+        return null;
     }
 
     /**

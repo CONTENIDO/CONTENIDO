@@ -36,16 +36,16 @@ class ArticleForumRightBottom extends cGuiPage
 
     protected function formatTimeString(string $timeStamp): array
     {
-        $nullString = '0';
-        if ($timeStamp === '0000-00-00 00:00:00') {
+        if (cDate::isEmptyDate($timeStamp)) {
             return [];
-        } else {
-            $ar = (date_parse($timeStamp));
-            // if elements are smaller than 2 digits add a '0' at front. e.g 2:10 -> 02:10
-            foreach (['day', 'month', 'minute', 'hour'] as $part) {
-                if (cString::getStringLength($ar[$part]) < 2) {
-                    $ar[$part] = $nullString . $ar[$part];
-                }
+        }
+
+        $nullString = '0';
+        $ar = (date_parse($timeStamp));
+        // if elements are smaller than 2 digits add a '0' at front. e.g 2:10 -> 02:10
+        foreach (['day', 'month', 'minute', 'hour'] as $part) {
+            if (cString::getStringLength($ar[$part]) < 2) {
+                $ar[$part] = $nullString . $ar[$part];
             }
         }
 
@@ -53,7 +53,7 @@ class ArticleForumRightBottom extends cGuiPage
     }
 
     /**
-     * this function returns an inactive link or an link with mail-to directive
+     * this function returns an inactive link or a link with mail-to directive
      * if the given mail address is valid
      */
     protected function checkValidEmail(string $emailAddr, string $realName): cHTMLLink

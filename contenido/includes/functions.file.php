@@ -101,7 +101,6 @@ function updateFileInformation($iIdClient, $sFilename, $sType, $sAuthor, $sDescr
             filename = '$sFilename' AND type = '$sType';";
     $db->query($sSql);
     if ($db->numRows() == 0) {
-        // $iNextId = $db->nextid('con_style_file_information');
         $sSql = "INSERT INTO `" . cDb::getTableName('file_information') . "` (
                     `idclient` ,
                     `type` ,
@@ -116,7 +115,7 @@ function updateFileInformation($iIdClient, $sFilename, $sType, $sAuthor, $sDescr
                     '$sType',
                     '$sFilenameNew',
                     NOW(),
-                    '0000-00-00 00:00:00',
+                    NOW(),
                     '$sAuthor',
                     '',
                     '$sDescription'

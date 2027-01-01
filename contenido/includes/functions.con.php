@@ -358,13 +358,7 @@ function conEditArt(
     $urlname = conGetUniqueArticleUrlname($idart, $idlang, $urlname, $idcatnew);
 
     $usetimemgmt = $timemgmt ? 1 : 0;
-    if (
-        $timemgmt == '1'
-        && (
-            ($datestart == '' && $dateend == '')
-            || ($datestart == '0000-00-00 00:00:00' && $dateend == '0000-00-00 00:00:00')
-        )
-    ) {
+    if ($timemgmt == '1' && cDate::isEmptyDate($datestart) && cDate::isEmptyDate($dateend)) {
         $usetimemgmt = 0;
     }
 
