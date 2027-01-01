@@ -22,7 +22,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cSetupInstaller extends cSetupMask
 {
-
     public function __construct(int $step)
     {
         parent::__construct("templates/setup/forms/installer.tpl", $step);

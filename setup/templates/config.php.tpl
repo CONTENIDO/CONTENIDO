@@ -64,7 +64,7 @@ $cfg['path']['wysiwyg_html']            = $cfg['path']['all_wysiwyg_html'] . $cf
 /* Section 2: Database settings
 * ----------------------------
 *
-* Database settings for MySQLi. Note that we don't support other databases.
+* Database settings for MySQLi extension. Note that we don't support other databases.
 */
 
 // (string) The prefix for all CONTENIDO system tables, usually 'con'
@@ -93,6 +93,7 @@ $cfg['db'] = [
     'haltBehavior'    => 'report', // (string) Feasible values are 'yes', 'no' or 'report'
     'haltMsgPrefix'   => isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] . ' ' : '',
     'enableProfiling' => false, // (bool) Flag to enable profiling
+    'logStatements'   => false, // (bool) Flag to log statements
 ];
 
 /* Section 3: UTF-8 flag

@@ -22,13 +22,10 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 abstract class cLogWriter
 {
-
     /**
      * Contains all options of the current writer instance.
-     *
-     * @var array
      */
-    protected $_options = [];
+    protected array $options;
 
     /**
      * Constructor to create an instance of this class.
@@ -73,9 +70,9 @@ abstract class cLogWriter
      *
      * @param array $options Array with options
      */
-    public function setOptions(array $options)
+    public function setOptions(array $options): void
     {
-        $this->_options = $options;
+        $this->options = $options;
     }
 
     /**
@@ -85,7 +82,7 @@ abstract class cLogWriter
      */
     public function getOptions(): array
     {
-        return $this->_options;
+        return $this->options;
     }
 
     /**
@@ -95,13 +92,13 @@ abstract class cLogWriter
      * @param mixed $value Value of the option
      * @param bool $force [optional] Flag to force setting the option value (optional, default: false)
      */
-    public function setOption(string $option, $value, bool $force = false)
+    public function setOption(string $option, $value, bool $force = false): void
     {
-        if (!$force && isset($this->_options[$option])) {
+        if (!$force && isset($this->options[$option])) {
             return;
         }
 
-        $this->_options[$option] = $value;
+        $this->options[$option] = $value;
     }
 
     /**
@@ -110,9 +107,9 @@ abstract class cLogWriter
      * @param string $option Name of the option
      * @return mixed Value of the option entry
      */
-    public function getOption(string $option)
+    public function getOption(string $option): mixed
     {
-        return $this->_options[$option];
+        return $this->options[$option];
     }
 
     /**
@@ -120,9 +117,9 @@ abstract class cLogWriter
      *
      * @param string $option Name of the option
      */
-    public function removeOption(string $option)
+    public function removeOption(string $option): void
     {
-        unset($this->_options[$option]);
+        unset($this->options[$option]);
     }
 
     /**

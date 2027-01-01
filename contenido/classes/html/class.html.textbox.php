@@ -31,7 +31,7 @@ class cHTMLTextbox extends cHTMLFormElement
      * If no additional parameters are specified, the default width is 20 units.
      *
      * @param string $name Name of the element
-     * @param string $value [optional] Initial value of the box
+     * @param string|int $value [optional] Initial value of the box
      * @param int $width [optional] Width of the text box
      * @param int $maxLength [optional] Maximum input length of the box
      * @param string $id [optional] ID of the element
@@ -97,7 +97,7 @@ class cHTMLTextbox extends cHTMLFormElement
     /**
      * Sets the initial value of the text box.
      *
-     * @param string $value Initial value
+     * @param string|int $value Initial value
      */
     public function setValue($value): self
     {

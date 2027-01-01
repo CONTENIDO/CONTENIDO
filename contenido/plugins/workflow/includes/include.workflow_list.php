@@ -14,39 +14,37 @@
 
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
-/**
- * @var array $cfg
- */
-
 $requestIdWorkflow = cSecurity::toInteger($_GET['idworkflow'] ?? '0');
 
 $page = new cGuiPage('workflow_list', 'workflow');
 $page->addStyle('workflow.css');
 $workflows = new Workflows();
-$client = cRegistry::getClientId();
-$lang = cRegistry::getLanguageId();
+
+$cfg = cRegistry::getConfig();
+$clientId = cRegistry::getClientId();
+$languageId = cRegistry::getLanguageId();
 $delTitle = i18n('Delete workflow', 'workflow');
 
 $page->addScript('parameterCollector.js');
 
 $ui = new cGuiMenu();
-$workflows->select("idclient = '$client' AND idlang = '$lang'");
+$workflows->select("idclient = '$clientId' AND idlang = '$languageId'");
 
 while ($workflow = $workflows->next()) {
-    $wfid = cSecurity::toInteger($workflow->getField('idworkflow'));
-    $wfname = preg_replace("/\"/", '', ($workflow->getField('name')));
-    $wfdescription = preg_replace("/\"/", '', ($workflow->getField('description')));
+    $wfId = cSecurity::toInteger($workflow->getField('idworkflow'));
+    $wfName = preg_replace("/\"/", '', ($workflow->getField('name')));
+    $wfDescription = preg_replace("/\"/", '', ($workflow->getField('description')));
 
-    $ui->setId($wfid, $wfid);
-    $ui->setTitle($wfid, $wfname);
+    $ui->setId($wfId, $wfId);
+    $ui->setTitle($wfId, $wfName);
 
     // Create the link to show/edit the workflow
     $link = new cHTMLLink();
     $link->setClass('show_item')
         ->setLink('javascript:void(0)')
-        ->setAlt($wfdescription)
+        ->setAlt($wfDescription)
         ->setAttribute('data-action', 'workflow_show');
-    $ui->setLink($wfid, $link);
+    $ui->setLink($wfId, $link);
 
     // Delete recipient
     $image = new cHTMLImage($cfg['path']['images'] . 'delete.gif');
@@ -57,10 +55,10 @@ while ($workflow = $workflows->next()) {
         ->setAlt($delTitle)
         ->setAttribute('data-action', 'workflow_delete')
         ->setContent($image->render());
-    $ui->setActions($wfid, 'delete', $delete->render());
+    $ui->setActions($wfId, 'delete', $delete->render());
 
-    if ($wfid == $requestIdWorkflow) {
-        $ui->setMarked($wfid);
+    if ($wfId == $requestIdWorkflow) {
+        $ui->setMarked($wfId);
     }
 }
 

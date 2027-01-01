@@ -91,13 +91,13 @@ $sTemp = '';
 
 if ($requestGetStep == 'createRoot') { // create new root item
     $form = piContentAllocationBuildContentAllocationForm(
-        $requestGetStep, 'store', $action, $frame, $sess->id, $area, 'treeItemPost[parentid]', 'root', ''
+        $requestGetStep, 'store', $action, $frame, $sess->getId(), $area, 'treeItemPost[parentid]', 'root', ''
     );
     $oDiv->setClass('mgb10 pd5 border_b3');
     $oDiv->updateAttributes(['style' => 'width: 400px;']);
     $oDiv->setContent($form);
 } else {
-    $oDiv->setContent('<a class="con_func_button addfunction" href="main.php?action=' . $action . '&step=createRoot&frame=' . $frame . '&area=' . $area . '&contenido=' . $sess->id . '">' . i18n("Create new tree", 'content_allocation') . '</a>');
+    $oDiv->setContent('<a class="con_func_button addfunction" href="main.php?action=' . $action . '&step=createRoot&frame=' . $frame . '&area=' . $area . '&contenido=' . $sess->getId() . '">' . i18n("Create new tree", 'content_allocation') . '</a>');
 }
 
 $treeDiv = new cHTMLDiv();
@@ -111,7 +111,7 @@ $js = '
 <script type="text/javascript">
 // Function for deleting categories
 function piContentAllocationDeleteCategory(idpica_alloc) {
-    var url = "main.php?area=' . $area . '&action=' . $action . '&step=deleteItem&idpica_alloc=" + idpica_alloc + "&frame=' . $frame . '&contenido=' . $sess->id . '";
+    var url = "main.php?area=' . $area . '&action=' . $action . '&step=deleteItem&idpica_alloc=" + idpica_alloc + "&frame=' . $frame . '&contenido=' . $sess->getId() . '";
     window.location.href = url;
 }
 </script>';

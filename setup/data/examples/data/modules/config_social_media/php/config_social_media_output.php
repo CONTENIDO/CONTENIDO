@@ -41,10 +41,10 @@ if (cRegistry::isBackendEditMode()) {
     ];
 
     // use smarty template to output header text
-    $tpl = cSmartyFrontend::getInstance();
-    $tpl->assign('label', mi18n("LABEL_SOCIAL_MEDIA"));
-    $tpl->assign('items', $items);
-    $tpl->display('get.tpl');
+    $template = cSmartyFrontend::getInstance();
+    $template->assign('label', mi18n("LABEL_SOCIAL_MEDIA"));
+    $template->assign('items', $items);
+    $template->display('get.tpl');
 }
 
 ?>

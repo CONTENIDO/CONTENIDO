@@ -152,11 +152,13 @@ function conEditFirstTime(
         ];
         $oArtLang = $oArtLangColl->create($parameters);
         $lastArticleLanguageId = $oArtLang->get('idartlang');
-        $availableTags = conGetAvailableMetaTagTypes();
-        foreach ($availableTags as $key => $value) {
-            // TODO $value is an entry from `con_meta_tag_type` table, and it has no `name` field!
-            $tmpValue = isset($value['name']) && isset($_POST['META' . $value['name']]) ? $_POST['META' . $value['name']] : '';
-            conSetMetaValue($lastArticleLanguageId, $key, $tmpValue);
+        $metaTypeService = new cMetaTypeService();
+        foreach ($metaTypeService->getAll() as $metaType) {
+            conSetMetaValue(
+                $lastArticleLanguageId,
+                $metaType->getId(),
+                $metaType->get('metatype') && $_POST['META' . $metaType->get('metatype')] ?? ''
+            );
         }
     }
 
@@ -448,7 +450,7 @@ function conEditArt(
             if ($changefreq != "nothing") {
                 $artLang->set('changefreq', $changefreq);
             }
-            $artLang->set('published', date('Y-m-d H:i:s', strtotime($published)));
+            $artLang->set('published', date('Y-m-d H:i:s', strtotime((string) $published)));
 
             // If the user has right for makeonline, update some properties.
             if (
@@ -546,7 +548,7 @@ function conEditArt(
             if ($changefreq != "nothing") {
                 $artLang->set('changefreq', $changefreq);
             }
-            $artLang->set('published', date('Y-m-d H:i:s', strtotime($published)));
+            $artLang->set('published', date('Y-m-d H:i:s', strtotime((string) $published)));
 
             // If the user has right for makeonline, update some properties.
             if (
@@ -893,7 +895,7 @@ function conMakeCatOnline($idcat, $lang, $visible)
  *
  * @param int $idcat Category id
  * @param int $lang Language id
- * @param bool $public Public status of the article to set
+ * @param int $public Public status of the article to set
  * @throws cDbException|cException|cInvalidArgumentException
  */
 function conMakePublic($idcat, $lang, $public)
@@ -1674,7 +1676,7 @@ function conFlagOnOffline()
 /**
  * Move articles for the time management function
  *
- * @throws cDbException|cInvalidArgumentException
+ * @throws cDbException
  */
 function conMoveArticles()
 {
@@ -2109,7 +2111,7 @@ function conSyncArticle($articleId, $srcLanguageId, $dstLanguageId)
  * @param int $idcat
  * @param int $idlang
  * @param cDb $db Not used!
- * @throws cDbException|cInvalidArgumentException
+ * @throws cDbException
  */
 function isStartArticle($idartlang, $idcat, $idlang, $db = NULL): bool
 {
@@ -2126,7 +2128,7 @@ function isStartArticle($idartlang, $idcat, $idlang, $db = NULL): bool
  * @param int $idart Article ID
  * @param cDb $db Not used!
  * @return int[] Flat array which contains all category id's
- * @throws cDbException|cInvalidArgumentException
+ * @throws cDbException
  */
 function conGetCategoryAssignments($idart, $db = NULL): array
 {
@@ -2157,7 +2159,7 @@ function conGetCategoryAssignments($idart, $db = NULL): array
  * @param int $lang
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function conRemoveOldCategoryArticle($idcat, $idart, $idartlang, $client, $lang)
+function conRemoveOldCategoryArticle($idcat, $idart, $idartlang, $client, $lang): void
 {
     $idcat = cSecurity::toInteger($idcat);
     $idart = cSecurity::toInteger($idart);
@@ -2244,7 +2246,7 @@ function conGetUniqueArticleUrlname($idart, $idlang, $urlname, array $idcats): s
     // check for uniqueness
     while (!conIsArticleUrlnameUnique($idart, $idlang, $uniqueUrlname, $idcats)) {
         // append five random chars to original urlname
-        $uniqueUrlname = $urlname . ' ' . substr(md5(time()), 0, 5);
+        $uniqueUrlname = $urlname . ' ' . substr(md5((string) time()), 0, 5);
     }
 
     return $uniqueUrlname;
@@ -2300,7 +2302,7 @@ function conIsArticleUrlnameUnique($idart, $idlang, $urlname, array $idcats): bo
  * @param int|int[] $categoryArticleId
  * @since CONTENIDO 4.10.2
  */
-function conClearClientCode(int $clientId, $categoryArticleId)
+function conClearClientCode(int $clientId, array|int $categoryArticleId): void
 {
     $cfgClient = cRegistry::getClientConfig();
 

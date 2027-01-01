@@ -124,10 +124,6 @@ $oSettingsRow = new cGuiFoldingRow("d64baf0a-aea9-47b3-8490-54a00fce02b5", i18n(
 $oTpl->set('s', 'SETTINGSLINK', $sLink);
 
 // HTML Newsletter: Template and newsletter category
-// Note, that in PHP 5 it is not possible to have a truely working copy of an
-// object
-// so, we are filling two almost identical objects with the same data ("clone"
-// may work, but is not available in PHP4 ...)
 $oSelHTMLTemplateIDCat = new cHTMLSelectElement('selHTMLTemplateCat');
 
 $oSelHTMLNewsletterIDCat = new cHTMLSelectElement('selHTMLNewsletterCat');
@@ -247,7 +243,7 @@ $sContent = '
     <form target="left_bottom" onsubmit="append_registered_parameters(this);" id="htmlnewsletter" name="htmlnewsletter" method="get" action="main.php?1">
         <input type="hidden" name="area" value="' . $area . '">
         <input type="hidden" name="frame" value="2">
-        <input type="hidden" name="contenido" value="' . $sess->id . '">
+        <input type="hidden" name="contenido" value="' . $sess->getId() . '">
         <input type="hidden" name="elemperpage" value="' . $requestElemPerPage . '">
         <input type="hidden" name="sortby" value="' . $requestSortBy . '">
         <input type="hidden" name="sortorder" value="' . $requestSortOrder . '">
@@ -334,7 +330,7 @@ $sContent = '
     <form target="left_bottom" onsubmit="reloadLeftBottomAndTransportFormVars(this);" id="newsletter_listoptionsform" name="newsletter_listoptionsform" method="get" action="">
         <input type="hidden" name="area" value="news">
         <input type="hidden" name="frame" value="2">
-        <input type="hidden" name="contenido" value="' . $sess->id . '">
+        <input type="hidden" name="contenido" value="' . $sess->getId() . '">
         <table>
             <tr>
                 <td class="col_1"><label for="' . $oSelItemsPerPage->getID() . '">' . i18n("Items / page", 'newsletter') . '</label></td>
@@ -389,7 +385,7 @@ $oPagerLink->setCustom('searchin', 'name');
 $oPagerLink->setCustom('frame', "2");
 $oPagerLink->setCustom('area', 'news');
 $oPagerLink->enableAutomaticParameterAppend();
-$oPagerLink->setCustom('contenido', $sess->id);
+$oPagerLink->setCustom('contenido', $sess->getId());
 
 $sLink = "pagerlink";
 $oTpl->set('s', 'PAGINGLINK', $sLink);
@@ -546,7 +542,7 @@ $sContent = '
     <form target="left_bottom" onsubmit="reloadLeftBottomAndTransportFormVars(this);" id="dispatch_listoptionsform" name="dispatch_listoptionsform" method="get" action="">
         <input type="hidden" name="area" value="news_jobs">
         <input type="hidden" name="frame" value="2">
-        <input type="hidden" name="contenido" value="' . $sess->id . '">
+        <input type="hidden" name="contenido" value="' . $sess->getId() . '">
         <table>
             <tr>
                 <td class="col_1"><label for="' . $oSelAuthor->getID() . '">' . i18n("Author", 'newsletter') . '</label></td>
@@ -603,7 +599,7 @@ $oPagerLink->setCustom('searchin', '--all--');
 $oPagerLink->setCustom('frame', "2"); // HIER!!! Stimmt das?
 $oPagerLink->setCustom('area', 'news_jobs');
 $oPagerLink->enableAutomaticParameterAppend();
-$oPagerLink->setCustom('contenido', $sess->id);
+$oPagerLink->setCustom('contenido', $sess->getId());
 
 $sLink = "pagerlinkdisp";
 $oTpl->set('s', 'PAGINGLINKDISP', $sLink);
@@ -713,7 +709,7 @@ $sContent = '
     <form target="left_bottom" onsubmit="purgetimeframe = document.options.txtPurgeTimeframe.value; append_registered_parameters(this);" id="options" name="options" method="get" action="main.php?1">
         <input type="hidden" name="area" value="recipients">
         <input type="hidden" name="frame" value="2">
-        <input type="hidden" name="contenido" value="' . $sess->id . '">
+        <input type="hidden" name="contenido" value="' . $sess->getId() . '">
         <input type="hidden" name="elemperpage" value="' . $requestElemPerPage . '">
         <input type="hidden" name="sortby" value="' . $requestSortBy . '">
         <input type="hidden" name="sortorder" value="' . $requestSortOrder . '">
@@ -821,7 +817,7 @@ $sContent = '
     <form target="left_bottom" onsubmit="reloadLeftBottomAndTransportFormVars(this);" id="recipients_listoptionsform" name="recipients_listoptionsform" method="get" action="">
         <input type="hidden" name="area" value="recipients">
         <input type="hidden" name="frame" value="2">
-        <input type="hidden" name="contenido" value="' . $sess->id . '">
+        <input type="hidden" name="contenido" value="' . $sess->getId() . '">
         <table>
             <tr>
                 <td class="col_1"><label for="' . $oSelItemsPerPage->getID() . '">' . i18n("Items / page", 'newsletter') . '</label></td>
@@ -877,7 +873,7 @@ $oPagerLink->setCustom('searchin', '--all--');
 $oPagerLink->setCustom('frame', "2");
 $oPagerLink->setCustom('area', 'recipients');
 $oPagerLink->enableAutomaticParameterAppend();
-$oPagerLink->setCustom('contenido', $sess->id);
+$oPagerLink->setCustom('contenido', $sess->getId());
 
 // To template
 $sLink = "pagingrec";
@@ -1000,7 +996,7 @@ $sContent = '
     <form target="left_bottom" onsubmit="reloadLeftBottomAndTransportFormVars(this);" id="groups_listoptionsform" name="groups_listoptionsform" method="get" action="">
         <input type="hidden" name="area" value="recipientgroups">
         <input type="hidden" name="frame" value="2">
-        <input type="hidden" name="contenido" value="' . $sess->id . '">
+        <input type="hidden" name="contenido" value="' . $sess->getId() . '">
         <table>
             <tr>
                 <td class="col_1"><label for="' . $oSelItemsPerPage->getID() . '">' . i18n("Items / page", 'newsletter') . '</label></td>
@@ -1051,7 +1047,7 @@ $oPagerLink->setCustom('searchin', '--all--');
 $oPagerLink->setCustom('frame', "2");
 $oPagerLink->setCustom('area', 'recipientgroups');
 $oPagerLink->enableAutomaticParameterAppend();
-$oPagerLink->setCustom('contenido', $sess->id);
+$oPagerLink->setCustom('contenido', $sess->getId());
 
 // To template
 $sLink = "paginggroup";
@@ -1080,4 +1076,4 @@ $sContainer = '<div id="' . $sContainerId . '">
 $oTpl->set('s', 'CRECIPIENTGROUP', $sContainer);
 $oTpl->set('s', 'ID_CRECIPIENTGROUP', $sContainerId);
 
-$oTpl->generate($cfg['templates']['newsletter_newsletter_left_top']);
+$oTpl->display($cfg['templates']['newsletter_newsletter_left_top']);

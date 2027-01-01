@@ -13,7 +13,7 @@
  * @link       https://www.contenido.org
  */
 
-$tpl = cSmartyFrontend::getInstance();
+$template = cSmartyFrontend::getInstance();
 
 $urlLabel = mi18n("URL");
 $automaticURLLabel = mi18n("AUTOMATIC_URL_LABEL");
@@ -60,54 +60,54 @@ if ($currentArticleUrl == '1') {
 
 //if backend mode set some values and display config tpl
 if (cRegistry::isBackendEditMode()) {
-    $tpl->assign('url', $url);
-    $tpl->assign('size', $size);
-    $tpl->assign('counter', $counter);
-    $tpl->assign('urlLabel', $urlLabel);
-    $tpl->assign('lookLabel', $lookLabel);
-    $tpl->assign('normalLabel', $normalLabel);
-    $tpl->assign('smallLabel', $smallLabel);
-    $tpl->assign('mediumLabel', $mediumLabel);
-    $tpl->assign('tallLabel', $tallLabel);
-    $tpl->assign('displayCounterLabel', $displayCounterLabel);
-    $tpl->assign('save', $saveLabel);
-    $tpl->assign('label_overview', $label_overview);
-    $tpl->assign('automaticURLLabel', $automaticURLLabel);
-    $tpl->assign('currentArticleUrl', $currentArticleUrl);
+    $template->assign('url', $url);
+    $template->assign('size', $size);
+    $template->assign('counter', $counter);
+    $template->assign('urlLabel', $urlLabel);
+    $template->assign('lookLabel', $lookLabel);
+    $template->assign('normalLabel', $normalLabel);
+    $template->assign('smallLabel', $smallLabel);
+    $template->assign('mediumLabel', $mediumLabel);
+    $template->assign('tallLabel', $tallLabel);
+    $template->assign('displayCounterLabel', $displayCounterLabel);
+    $template->assign('save', $saveLabel);
+    $template->assign('label_overview', $label_overview);
+    $template->assign('automaticURLLabel', $automaticURLLabel);
+    $template->assign('currentArticleUrl', $currentArticleUrl);
 
-    $tpl->assign('urlHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("URL_HELP"))));
-    $tpl->assign('normalHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("NORMAL_HELP"))));
-    $tpl->assign('smallHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("SMALL_HELP"))));
-    $tpl->assign('mediumHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("MEDIUM_HELP"))));
-    $tpl->assign('tallHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("TALL_HELP"))));
-    $tpl->assign('counterHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("COUNTER_HELP"))));
+    $template->assign('urlHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("URL_HELP"))));
+    $template->assign('normalHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("NORMAL_HELP"))));
+    $template->assign('smallHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("SMALL_HELP"))));
+    $template->assign('mediumHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("MEDIUM_HELP"))));
+    $template->assign('tallHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("TALL_HELP"))));
+    $template->assign('counterHelp', new cGuiBackendHelpbox(conHtmlSpecialChars(mi18n("COUNTER_HELP"))));
 
-    $tpl->display('google_plus_config_view.tpl');
+    $template->display('google_plus_config_view.tpl');
 } else {
 
     if ($size == 'standard') {
-        $tpl->assign('LAYOUT', '');
+        $template->assign('LAYOUT', '');
     } else {
-        $tpl->assign('LAYOUT', ' size="' . conHtmlSpecialChars($size) . '"');
+        $template->assign('LAYOUT', ' size="' . conHtmlSpecialChars($size) . '"');
     }
 
     if ($counter) {
-        $tpl->assign('SHOW_COUNT', '');
+        $template->assign('SHOW_COUNT', '');
     } else {
-        $tpl->assign('SHOW_COUNT', ' annotation="none"');
+        $template->assign('SHOW_COUNT', ' annotation="none"');
     }
 
     if ($url != '') {
-        $tpl->assign('URL', ' href="' . urlencode($url) . '"');
+        $template->assign('URL', ' href="' . urlencode($url) . '"');
     } else {
-        $tpl->assign('URL', '');
+        $template->assign('URL', '');
     }
 
     $langObj = new cApiLanguage($idlang);
     $locale = $langObj->getProperty('language', 'code');
 
-    $tpl->assign('LOCALE', $locale);
-    $tpl->display('google_plus.tpl');
+    $template->assign('LOCALE', $locale);
+    $template->display('google_plus.tpl');
 }
 
 ?>

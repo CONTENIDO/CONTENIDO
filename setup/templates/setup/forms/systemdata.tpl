@@ -73,7 +73,7 @@
             </table>
         </td>
         <td class="column-2">
-            <div>
+            <div class="setupNavigation">
                 {BACK}{NEXT}
             </div>
         </td>

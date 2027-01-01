@@ -24,25 +24,20 @@ class cDebugHidden implements cDebugInterface
 {
 
     use cDebugVisibleTrait;
-    
-    /**
-     * Singleton instance
-     *
-     * @var cDebugHidden
-     */
-    private static $_instance;
+
+    /** Singleton instance */
+    private static ?cDebugHidden $instance = null;
 
     /**
      * Return singleton instance.
-     *
-     * @return cDebugHidden
      */
-    static public function getInstance(): cDebugInterface
+    static public function getInstance(): static
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+
+        return self::$instance;
     }
 
     /**
@@ -53,65 +48,57 @@ class cDebugHidden implements cDebugInterface
     }
 
     /**
-     * Writes a line.
-     *
-     * @param string $sText
-     * @see cDebugInterface::out()
+     * @inheritDoc
      */
-    public function out($sText)
+    public function out(string $message): void
     {
-        echo "\n" . implode("\n", ['<!-- dbg', $sText, '-->']) . "\n";
+        echo "\n" . implode("\n", ['<!-- dbg', $message, '-->']) . "\n";
     }
 
     /**
-     * Outputs contents of passed variable in a preformatted, readable way
+     * Outputs contents of passed variable in a preformatted, readable way.
      *
-     * @param mixed $mVariable
-     *         The variable to be displayed
-     * @param string $sVariableDescription [optional]
-     *         The variable's name or description
-     * @param bool $bExit [optional]
-     *         If set to true, your app will die() after output of current var
+     * @inheritDoc
      */
-    public function show($mVariable, $sVariableDescription = '', $bExit = false)
+    public function show(mixed $var, string $label = '', bool $exit = false): void
     {
         $out = ['<!-- dbg -->', '<!--'];
-        if (!empty($sVariableDescription)) {
-            $out[] = 'Description: ' . $sVariableDescription;
+        if (!empty($label)) {
+            $out[] = 'Description: ' . $label;
         }
 
-        $out[] = conHtmlSpecialChars($this->_preparePlainDumpValue($mVariable));
+        $out[] = conHtmlSpecialChars($this->preparePlainDumpValue($var));
         $out[] = '-->';
         $out[] = '<!-- /dbg -->';
 
         echo "\n" . implode("\n", $out) . "\n";
 
-        if ($bExit === true) {
+        if ($exit) {
             die();
         }
     }
 
     /**
-     * Interface implementation
-     *
-     * @param mixed $mVariable
-     * @param string $sVariableDescription [optional]
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function add($mVariable, $sVariableDescription = '')
+    public function add(mixed $var, string $label = ''): void
     {
     }
 
     /**
-     * Interface implementation
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function reset()
+    public function reset(): void
     {
     }
 
     /**
-     * Interface implementation
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function showAll()
+    public function showAll(): void
     {
     }
 

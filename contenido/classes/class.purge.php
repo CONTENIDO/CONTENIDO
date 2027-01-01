@@ -22,19 +22,24 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cSystemPurge
 {
+    private cPermission $permission;
+
+    private array $cfg;
+
+    private array $cfgClient;
 
     /**
-     * @var array These directories should not be deleted.
+     * @var string[] These directories should not be deleted.
      */
-    private $_dirsExcluded = [
+    private array $dirsExcluded = [
         'code',
         'templates_c'
     ];
 
     /**
-     * @var array These directories and the included files should not be cleared.
+     * @var string[] These directories and the included files should not be cleared.
      */
-    private $_dirsExcludedWithFiles = [
+    private array $dirsExcludedWithFiles = [
         '.',
         '..',
         '.svn',
@@ -46,16 +51,16 @@ class cSystemPurge
     ];
 
     /**
-     * @var array
+     * @var string[]
      */
-    private $_logFileTypes = [
+    private array $logFileTypes = [
         'txt'
     ];
 
     /**
-     * @var array
+     * @var string[]
      */
-    private $_cronjobFileTypes = [
+    private array $cronjobFileTypes = [
         'job'
     ];
 
@@ -64,15 +69,23 @@ class cSystemPurge
      */
     public function __construct()
     {
+        $this->permission = cRegistry::getPerm();
+        $this->cfg = cRegistry::getConfig();
+        $this->cfgClient = cRegistry::getClientConfig();
+
         // check and set the system directories to exclude from purge
         $dirsToExcludeWithFiles = getSystemProperty('system', 'purge-dirstoexclude-withfiles');
         $aDirsToExcludeWithFiles = array_map('trim', explode(',', $dirsToExcludeWithFiles));
         if (count($aDirsToExcludeWithFiles) < 1 || empty($aDirsToExcludeWithFiles[0])) {
-            $aDirsToExcludeWithFiles = $this->_dirsExcludedWithFiles;
-            setSystemProperty('system', 'purge-dirstoexclude-withfiles', implode(',', $aDirsToExcludeWithFiles));
+            $aDirsToExcludeWithFiles = $this->dirsExcludedWithFiles;
+            setSystemProperty(
+                'system',
+                'purge-dirstoexclude-withfiles',
+                implode(',', $aDirsToExcludeWithFiles)
+            );
         }
 
-        $this->_dirsExcludedWithFiles = $aDirsToExcludeWithFiles;
+        $this->dirsExcludedWithFiles = $aDirsToExcludeWithFiles;
     }
 
     /**
@@ -82,9 +95,6 @@ class cSystemPurge
      */
     public function resetClientConCode(int $clientId): bool
     {
-        global $currentuser;
-
-        $perm = cRegistry::getPerm();
         $clientCfg = cRegistry::getClientConfig($clientId);
         $codePath = $clientCfg['code']['path'];
 
@@ -92,7 +102,7 @@ class cSystemPurge
             return false;
         }
 
-        if ($perm->isClientAdmin($clientId, $currentuser) === false && $perm->isSysadmin($currentuser) === false) {
+        if (!$this->permission->isClientAdmin($clientId) && !$this->permission->isSysadmin()) {
             return false;
         }
 
@@ -117,14 +127,11 @@ class cSystemPurge
      */
     public function resetClientConCatArt(int $clientId): bool
     {
-        global $currentuser;
-
-        $perm = cRegistry::getPerm();
         $db = cRegistry::getDb();
 
-        if ($perm->isClientAdmin($clientId, $currentuser) || $perm->isSysadmin($currentuser)) {
-            $db->query('
-                UPDATE
+        if ($this->permission->isClientAdmin($clientId) || $this->permission->isSysadmin()) {
+            $db->query(
+                'UPDATE
                     ' . cDb::getTableName('cat_art') . ' cca,
                     ' . cDb::getTableName('cat') . ' cc,
                     ' . cDb::getTableName('art') . ' ca
@@ -134,7 +141,8 @@ class cSystemPurge
                     cc.idcat = cca.idcat
                     AND ca.idart = cca.idart
                     AND cc.idclient = ' . $clientId . '
-                    AND ca.idclient = ' . $clientId);
+                    AND ca.idclient = ' . $clientId
+            );
 
             return $db->getErrorMessage() == '';
         } else {
@@ -149,12 +157,9 @@ class cSystemPurge
      */
     public function resetConInuse(): bool
     {
-        global $currentuser;
-
-        $perm = cRegistry::getPerm();
         $db = cRegistry::getDb();
 
-        if ($perm->isSysadmin($currentuser)) {
+        if ($this->permission->isSysadmin()) {
             $db->query('DELETE FROM `%s`', cDb::getTableName('inuse'));
 
             return $db->getErrorMessage() == '';
@@ -170,13 +175,8 @@ class cSystemPurge
      */
     public function clearClientCache(int $clientId): bool
     {
-        global $currentuser;
-
-        $perm = cRegistry::getPerm();
-        $cfgClient = cRegistry::getClientConfig();
-
-        if ($perm->isClientAdmin($clientId, $currentuser) || $perm->isSysadmin($currentuser)) {
-            $cacheDir = $cfgClient[$clientId]['cache']['path'];
+        if ($this->permission->isClientAdmin($clientId) || $this->permission->isSysadmin()) {
+            $cacheDir = $this->cfgClient[$clientId]['cache']['path'];
             if (cDirHandler::exists($cacheDir)) {
                 return $this->clearDir($cacheDir, $cacheDir);
             }
@@ -193,13 +193,8 @@ class cSystemPurge
      */
     public function clearClientHistory(int $clientId, bool $keep, int $fileNumber): bool
     {
-        global $currentuser;
-
-        $perm = cRegistry::getPerm();
-        $cfgClient = cRegistry::getClientConfig();
-
-        if ($perm->isClientAdmin($clientId, $currentuser) || $perm->isSysadmin($currentuser)) {
-            $versionDir = $cfgClient[$clientId]['version']['path'];
+        if ($this->permission->isClientAdmin($clientId) || $this->permission->isSysadmin()) {
+            $versionDir = $this->cfgClient[$clientId]['version']['path'];
             if (cDirHandler::exists($versionDir)) {
                 $tmpFile = [];
                 $this->clearDir($versionDir, $versionDir, $keep, $tmpFile);
@@ -213,7 +208,10 @@ class cSystemPurge
                         $countDelete = ($count <= $fileNumber) ? 0 : ($count - $fileNumber);
                         // delete the files
                         for ($i = 0; $i < $countDelete; $i++) {
-                            if (cFileHandler::exists($tmpFile[$sKey][$i]) && cFileHandler::writeable($tmpFile[$sKey][$i])) {
+                            if (
+                                cFileHandler::exists($tmpFile[$sKey][$i])
+                                && cFileHandler::writeable($tmpFile[$sKey][$i])
+                            ) {
                                 unlink($tmpFile[$sKey][$i]);
                             }
                         }
@@ -235,11 +233,7 @@ class cSystemPurge
      */
     public function clearClientContentVersioning(int $clientId): bool
     {
-        global $currentuser;
-
-        $perm = cRegistry::getPerm();
-
-        if ($perm->isClientAdmin($clientId, $currentuser) || $perm->isSysadmin($currentuser)) {
+        if ($this->permission->isClientAdmin($clientId) || $this->permission->isSysadmin()) {
             $artLangVersionColl = new cApiArticleLanguageVersionCollection();
             $artLangVersionColl->deleteByWhereClause('idartlangversion != 0');
 
@@ -262,15 +256,10 @@ class cSystemPurge
      */
     public function clearClientLog(int $clientId): bool
     {
-        global $currentuser;
-
-        $perm = cRegistry::getPerm();
-        $cfgClient = cRegistry::getClientConfig();
-
-        if ($perm->isClientAdmin($clientId, $currentuser) || $perm->isSysadmin($currentuser)) {
-            $logDir = $cfgClient[$clientId]['log']['path'];
+        if ($this->permission->isClientAdmin($clientId) || $this->permission->isSysadmin()) {
+            $logDir = $this->cfgClient[$clientId]['log']['path'];
             if (cDirHandler::exists($logDir)) {
-                return $this->emptyFile($logDir, $this->_logFileTypes);
+                return $this->emptyFile($logDir, $this->logFileTypes);
             }
             return false;
         } else {
@@ -285,15 +274,10 @@ class cSystemPurge
      */
     public function clearConLog(): bool
     {
-        global $currentuser;
-
-        $perm = cRegistry::getPerm();
-        $cfg = cRegistry::getConfig();
-
-        $logDir = $cfg['path']['contenido_logs'];
-        if ($perm->isSysadmin($currentuser)) {
+        $logDir = $this->cfg['path']['contenido_logs'];
+        if ($this->permission->isSysadmin()) {
             if (cDirHandler::exists($logDir)) {
-                return $this->emptyFile($logDir, $this->_logFileTypes);
+                return $this->emptyFile($logDir, $this->logFileTypes);
             }
             return false;
         } else {
@@ -308,15 +292,10 @@ class cSystemPurge
      */
     public function clearConCronjob(): bool
     {
-        global $currentuser;
-
-        $perm = cRegistry::getPerm();
-        $cfg = cRegistry::getConfig();
-
-        $cronjobDir = $cfg['path']['contenido_cronlog'];
-        if ($perm->isSysadmin($currentuser)) {
+        $cronjobDir = $this->cfg['path']['contenido_cronlog'];
+        if ($this->permission->isSysadmin()) {
             if (cDirHandler::exists($cronjobDir)) {
-                return $this->emptyFile($cronjobDir, $this->_cronjobFileTypes);
+                return $this->emptyFile($cronjobDir, $this->cronjobFileTypes);
             }
             return false;
         } else {
@@ -331,13 +310,8 @@ class cSystemPurge
      */
     public function clearConCache(): bool
     {
-        global $currentuser;
-
-        $perm = cRegistry::getPerm();
-        $cfg = cRegistry::getConfig();
-
-        $cacheDir = $cfg['path']['contenido_cache'];
-        if ($perm->isSysadmin($currentuser)) {
+        $cacheDir = $this->cfg['path']['contenido_cache'];
+        if ($this->permission->isSysadmin()) {
             if (cDirHandler::exists($cacheDir)) {
                 return $this->clearDir($cacheDir, $cacheDir);
             }
@@ -356,7 +330,6 @@ class cSystemPurge
      */
     public function clearArticleCache(int $articleLanguageId)
     {
-        $cfgClient = cRegistry::getClientConfig();
         $client = cRegistry::getClientId();
 
         $artLang = new cApiArticleLanguage($articleLanguageId);
@@ -368,9 +341,14 @@ class cSystemPurge
         $catArtColl = new cApiCategoryArticleCollection();
         $catArtColl->select('idart=' . $idart);
         while ($item = $catArtColl->next()) {
-            $filename = $cfgClient[$client]['code']['path'] . $clientId . '.' . $idlang . '.' . $item->get('idcatart') . '.php';
-            if (cFileHandler::exists($filename)) {
-                cFileHandler::remove($filename);
+            $codeFile = sprintf(
+                '%s.%s.%s.php',
+                $this->cfgClient[$client]['code']['path'] . $clientId,
+                $idlang,
+                $item->get('idcatart')
+            );
+            if (cFileHandler::exists($codeFile)) {
+                cFileHandler::remove($codeFile);
             }
         }
     }
@@ -381,7 +359,6 @@ class cSystemPurge
      * @param string $tmpDirPath Root directory not deleted
      * @param bool $keep [optional]
      * @param array $tmpFileList [optional] Files are temporarily saved
-     * @return bool
      * @throws cInvalidArgumentException
      */
     public function clearDir(string $dirPath, string $tmpDirPath, bool $keep = false, array &$tmpFileList = []): bool
@@ -390,7 +367,7 @@ class cSystemPurge
             $bCanDelete = false;
             $tmp = str_replace(['/', '..'], '', $dirPath);
             foreach ($handle as $file) {
-                if (!in_array($file, $this->_dirsExcludedWithFiles)) {
+                if (!in_array($file, $this->dirsExcludedWithFiles)) {
                     $filePath = $dirPath . '/' . $file;
                     $filePath = str_replace('//', '/', $filePath);
                     if (cDirHandler::exists($filePath)) {
@@ -419,19 +396,23 @@ class cSystemPurge
                 $bCanDelete = true;
                 $dirContent = cDirHandler::read($dirPath);
                 foreach ($dirContent as $sContent) {
-                    if (in_array($sContent, $this->_dirsExcludedWithFiles)
-                        || in_array($dirContent, $this->_dirsExcluded)) {
+                    if (
+                        in_array($sContent, $this->dirsExcludedWithFiles)
+                        || in_array($dirContent, $this->dirsExcluded)
+                    ) {
                         $bCanDelete = false;
                         break;
                     }
                 }
-                if (true === $bCanDelete
-                    && in_array($dirName, $this->_dirsExcluded)) {
+                if (
+                    $bCanDelete
+                    && in_array($dirName, $this->dirsExcluded)
+                ) {
                     $bCanDelete = false;
                 }
             }
             // reserved files or folders, do not delete
-            if (true === $bCanDelete) {
+            if ($bCanDelete) {
                 cDirHandler::remove($dirPath);
             }
 
@@ -481,9 +462,7 @@ class cSystemPurge
      */
     public function getClientDir(int $clientId): string
     {
-        $cfgClient = cRegistry::getClientConfig();
-
-        return $cfgClient[$clientId]['path']['frontend'];
+        return $this->cfgClient[$clientId]['path']['frontend'];
     }
 
     /**
@@ -492,7 +471,7 @@ class cSystemPurge
     public function setLogFileTypes(array $types)
     {
         foreach ($types as $type) {
-            $this->_logFileTypes[] = $type;
+            $this->logFileTypes[] = $type;
         }
     }
 
@@ -502,8 +481,7 @@ class cSystemPurge
     public function setCronjobFileTypes(array $types)
     {
         foreach ($types as $type) {
-            $this->_cronjobFileTypes[] = $type;
+            $this->cronjobFileTypes[] = $type;
         }
     }
-
 }

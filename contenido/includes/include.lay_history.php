@@ -63,14 +63,14 @@ $requestLayName = $_POST['layname'] ?? '';
 
 // Truncate history action
 if (!$readOnly && $requestAction === 'history_truncate') {
-    $oVersion = new cVersionLayout($idlay, $cfg, $cfgClient, $db, $client, $area, $frame);
+    $oVersion = new cVersionLayout((int) $idlay, $cfg, $cfgClient, $db, $client, $area, (int) $frame);
     $bDeleteFile = $oVersion->deleteFile();
     unset($oVersion);
 }
 
 // Save action
 if (!$readOnly && $requestLaySend && $requestLayName != '' && $requestLayCode != '' && (int)$idlay > 0) {
-    $oVersion = new cVersionLayout($idlay, $cfg, $cfgClient, $db, $client, $area, $frame);
+    $oVersion = new cVersionLayout((int) $idlay, $cfg, $cfgClient, $db, $client, $area, (int) $frame);
     $sLayoutName = $requestLayName;
     $sLayoutCode = $requestLayCode;
     $sLayoutDescription = $_POST['laydesc'] ?? '';
@@ -144,7 +144,13 @@ $oForm->setActionButton('apply', 'images/but_ok' . ($readOnly ? '_off' : '') . '
 $oForm->unsetActionButton('submit');
 
 // Render and handle history area
-$oCodeMirrorOutput = new CodeMirror('IdLaycode', 'php', cString::getPartOfString(cString::toLowerCase($belang), 0, 2), true, $cfg, !$bInUse);
+$oCodeMirrorOutput = new CodeMirror(
+    'IdLaycode',
+    'php',
+    cRegistry::getBackendLanguageCode(),
+    true,
+    !$bInUse
+);
 if ($readOnly) {
     $oCodeMirrorOutput->setProperty('readOnly', 'true');
 }

@@ -12,93 +12,65 @@
  * @link       https://www.contenido.org
  */
 
-if (!defined('CON_FRAMEWORK')) {
-    define('CON_FRAMEWORK', true);
-}
+require_once __DIR__ . '/index.php';
 
-global $cfg, $client;
+$cronjobRunner = new cCronjobRunner();
 
-// CONTENIDO path
-$contenidoPath = str_replace('\\', '/', realpath(__DIR__ . '/../')) . '/';
+$cronjobRunner->run(function () {
+    // Get all clients
+    $clientColl = new cApiClientCollection();
+    $clientColl->select();
 
-// CONTENIDO startup process
-include_once($contenidoPath . 'includes/startup.php');
+    foreach ($clientColl->getItemsArray() as $clientItem) {
+        $_clientId = (int) $clientItem->get('idclient');
+        $currentDate = time();
 
-$area = cRegistry::getArea();
-$oldclient = $client;
-
-if (!isRunningFromWeb() || function_exists('runJob') || $area == 'cronjobs') {
-    $db = cRegistry::getDb();
-
-    $sql = 'SELECT idclient FROM '.cDb::getTableName('clients');
-    $db->query($sql);
-
-    $clients = [];
-    $clientNames = [];
-
-    while ($db->nextRecord()) {
-        $clients[] = $db->f('idclient');
-    }
-
-    foreach ($clients as $client) {
-        $mydate = time();
-
-        $props = new cApiPropertyCollection();
-        $props->select(sprintf(
+        // Get all todo reminder properties in the past for current client
+        $propertyColl = new cApiPropertyCollection();
+        $propertyColl->select(sprintf(
             "`itemtype` = 'idcommunication' AND `type` = 'todo' AND `name` = 'reminderdate' AND "
-                . " `value` < %d AND `value` != 0 AND `idclient` = %d",
-            $mydate,
-            $client
+            . "`value` < %d AND `value` != 0 AND `idclient` = %d",
+            $currentDate,
+            $_clientId
         ));
 
-        $pastreminders = [];
+        $todoItem = new TODOItem();
 
-        while ($prop = $props->next()) {
-            $pastreminders[] = $prop->get('itemid');
-        }
+        while ($propertyItem = $propertyColl->next()) {
+            $todoItem->loadByPrimaryKey($propertyItem->get('itemid'));
 
-        $todoitem = new TODOItem();
+            if ((int) $todoItem->get('idclient') !== $_clientId) {
+                continue;
+            }
 
-        foreach ($pastreminders as $reminder) {
-            $todoitem->loadByPrimaryKey($reminder);
-
-            if ($todoitem->get('idclient') == $client) {
-                // Check if email noti is active
-                if (
-                    $todoitem->getProperty('todo', 'emailnoti') == 1
-                    && $todoitem->getProperty('todo', 'emailnoti-sent') == 0
-                ) {
-                    $user = new cApiUser($todoitem->get('recipient'));
-                    $realname = $user->get('realname');
-
-                    $client = $todoitem->get('idclient');
-                    if (!isset($clientNames[$client])) {
-                        $clientNames[$client] = cRegistry::getClient()->get('name');
-                        if ($clientNames[$client] == '') {
-                            $clientNames[$client] = i18n("No client");
-                        }
-                    }
-                    $clientname = $clientNames[$client];
-
-                    $todoitem->setProperty('todo', 'emailnoti-sent', '1');
-                    $todoitem->setProperty('todo', 'emailnoti', '0');
-
-                    $message = i18n("Hello %s,\n\nyou've got a new reminder for the client '%s' at\n%s:\n\n%s");
-                    $path = cRegistry::getBackendUrl();
-                    $message = sprintf($message, $realname, $clientname, $path, $todoitem->get('message'));
-
-                    $mailer = new cMailer();
-                    $mailer->sendMail(
-                        getEffectiveSetting('system', 'mail_sender', 'info@contenido.org'),
-                        $user->get('email'),
-                        $todoitem->get('subject'), $message
-                    );
+            // Check if email notification is active
+            if (
+                $todoItem->getProperty('todo', 'emailnoti') == 1
+                && $todoItem->getProperty('todo', 'emailnoti-sent') == 0
+            ) {
+                $user = new cApiUser($todoItem->get('recipient'));
+                $realname = $user->get('realname');
+                $clientName = (string) $clientItem->get('name');
+                if ($clientName == '') {
+                    $clientName = i18n("No client");
                 }
 
-                $todoitem->setProperty('todo', 'reminderdate', '0');
+                $todoItem->setProperty('todo', 'emailnoti-sent', '1');
+                $todoItem->setProperty('todo', 'emailnoti', '0');
+
+                $message = i18n("Hello %s,\n\nyou've got a new reminder for the client '%s' at\n%s:\n\n%s");
+                $path = cRegistry::getBackendUrl();
+                $message = sprintf($message, $realname, $clientName, $path, $todoItem->get('message'));
+
+                $mailer = new cMailer();
+                $mailer->sendMail(
+                    getEffectiveSetting('system', 'mail_sender', 'info@contenido.org'),
+                    $user->get('email'),
+                    $todoItem->get('subject'), $message
+                );
             }
+
+            $todoItem->setProperty('todo', 'reminderdate', '0');
         }
     }
-}
-
-$client = $oldclient;
+});

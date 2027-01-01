@@ -65,8 +65,6 @@ class TODOCollection extends cApiCommunicationCollection
      * @param string $notibackend
      * @param string $recipient
      *
-     * @return cApiCommunication
-     *
      * @throws cDbException|cException|cInvalidArgumentException
      */
     public function createItem(
@@ -104,7 +102,6 @@ class TODOCollection extends cApiCommunicationCollection
     }
 
     /**
-     * @return array
      * @throws cException
      */
     public function getStatusTypes(): array
@@ -119,7 +116,6 @@ class TODOCollection extends cApiCommunicationCollection
     }
 
     /**
-     * @return array
      * @throws cException
      */
     public function getPriorityTypes(): array

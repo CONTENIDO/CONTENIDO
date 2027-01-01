@@ -44,4 +44,4 @@ if ($perm->have_perm_area_action('tpl_edit', 'tpl_new')) {
     $tpl->set('s', 'ACTION', '<a class="con_func_button addfunction_disabled" href="#">' . i18n("No permission to create templates") . '</a>');
 }
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['left_top']);

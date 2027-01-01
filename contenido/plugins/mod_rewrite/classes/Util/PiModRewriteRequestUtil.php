@@ -48,7 +48,7 @@ class PiModRewriteRequestUtil
      * </code>
      * @return mixed Cleaned data
      */
-    public static function cleanup(&$data, ?array $options = NULL)
+    public static function cleanup(mixed &$data, ?array $options = null): mixed
     {
         if (!PiModRewriteUtil::arrayValue($options, 'filter')) {
             $options['filter'] = ['trim', 'strip_tags', 'stripslashes'];
@@ -82,7 +82,7 @@ class PiModRewriteRequestUtil
      * @param mixed $default Default value to return
      * @return mixed The value
      */
-    public static function getRequest(string $key, $default = NULL)
+    public static function getRequest(string $key, mixed $default = null): mixed
     {
         $cache = cRegistry::getAppVar('pluginModRewriteRequestCache', []);
         if (!isset($cache)) {
@@ -111,16 +111,15 @@ class PiModRewriteRequestUtil
      * - Return from $_POST, if found
      *
      * @param mixed $default The default value
-     * @return mixed
      */
-    public static function getRequestParam(string $key, $default = NULL)
+    public static function getRequestParam(string $key, mixed $default = null): mixed
     {
         if (isset($_GET[$key])) {
             return $_GET[$key];
         } elseif (isset($_POST[$key])) {
             return $_POST[$key];
-        } else {
-            return $default;
         }
+
+        return $default;
     }
 }

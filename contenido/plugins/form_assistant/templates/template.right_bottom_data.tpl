@@ -27,7 +27,7 @@
                 {/if}
                 {foreach from=$fields item=field}
                     {* skip columns that don't store data into DB *}
-                    {if NULL eq $field->getDbDataType()}{continue}{/if}
+                    {if null eq $field->getDbDataType()}{continue}{/if}
                     {assign var=columnName value=$field->get('column_name')}
                     {if 0 eq $columnName|count_characters}
                         <th class="no_wrap">&nbsp;</th>
@@ -52,7 +52,7 @@
                         {/if}
                         {foreach from=$fields item=field}
                             {* skip columns that dont store data into DB *}
-                            {if NULL eq $field->getDbDataType()}{continue}{/if}
+                            {if null eq $field->getDbDataType()}{continue}{/if}
                             {assign var=columnName value=$field->get('column_name')}
                             {assign var=columnData value=$row.$columnName}
                             {if 0 eq $columnData|default:''|count_characters}

@@ -24,16 +24,9 @@ plugin_include('repository', 'custom/FrontendNavigation.php');
  */
 class pApiContentAllocationComplexList extends pApiTree
 {
+    protected bool $isIdSetter = true;
 
-    /**
-     * @var bool
-     */
-    protected $_idSetter = true;
-
-    /**
-     * @var array
-     */
-    protected $_load = [];
+    protected array $load = [];
 
     /**
      * pApiContentAllocationComplexList constructor
@@ -48,10 +41,10 @@ class pApiContentAllocationComplexList extends pApiTree
     /**
      * Builds a render tree
      */
-    protected function _buildRenderTree(array $tree): string
+    protected function buildRenderTree(array $tree): string
     {
-        $oldIdSetter = $this->_idSetter;
-        $this->_idSetter = false;
+        $oldIdSetter = $this->isIdSetter;
+        $this->isIdSetter = false;
 
         $result = '';
 
@@ -60,7 +53,7 @@ class pApiContentAllocationComplexList extends pApiTree
         $levelElms = count($tree);
         $cnt = 1;
         foreach ($tree as $item_tmp) {
-            if (in_array($item_tmp['idpica_alloc'], $this->_load)) {
+            if (in_array($item_tmp['idpica_alloc'], $this->load)) {
                 $checked = ' checked="checked"';
             } else {
                 $checked = '';
@@ -84,7 +77,7 @@ class pApiContentAllocationComplexList extends pApiTree
             $result .= $item;
 
             if (count($item_tmp['children'])) {
-                $children = $this->_buildRenderTree($item_tmp['children']);
+                $children = $this->buildRenderTree($item_tmp['children']);
                 $result .= "\n<ul>" . $children . "</li>";
             } else {
                 $result .= "\n</li>";
@@ -93,19 +86,17 @@ class pApiContentAllocationComplexList extends pApiTree
 
         if ($oldIdSetter === true) {
             return "\n<ul id=\"finder\">" . $result . "\n</ul>";
-        } else {
-            return $result . "\n</ul>";
         }
+
+        return $result . "\n</ul>";
     }
 
     /**
      * Set method for load
-     *
-     * @param array $load
      */
-    public function setChecked(array $load)
+    public function setChecked(array $load): void
     {
-        $this->_load = $load;
+        $this->load = $load;
     }
 
     /**
@@ -120,7 +111,7 @@ class pApiContentAllocationComplexList extends pApiTree
             return null;
         }
 
-        $tree = $this->_buildRenderTree($tree);
+        $tree = $this->buildRenderTree($tree);
 
         return $return ? $tree : null;
     }

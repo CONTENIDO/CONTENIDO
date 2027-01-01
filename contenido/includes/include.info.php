@@ -27,4 +27,4 @@ $message = sprintf(i18n("You can find many information and a community forum on 
 
 $tpl->set('s', 'VERSION', CON_VERSION);
 $tpl->set('s', 'PORTAL', $message);
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['info']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['info']);

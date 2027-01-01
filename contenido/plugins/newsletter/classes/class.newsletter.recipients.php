@@ -28,16 +28,16 @@ class NewsletterRecipientCollection extends ItemCollection
     use cItemCollectionIdsByClientIdAndLanguageIdTrait;
 
     /**
-     * @var string Client id foreign key field name
+     * Client id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkClientIdName = 'idclient';
+    private string $fkClientIdName = 'idclient';
 
     /**
-     * @var string Language id foreign key field name
+     * Language id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkLanguageIdName = 'idlang';
+    private string $fkLanguageIdName = 'idlang';
 
     /**
      * Constructor Function
@@ -77,7 +77,7 @@ class NewsletterRecipientCollection extends ItemCollection
         if ($this->next()) {
             // 0: Deactivate 'confirmed'
             return $this->create(
-                $email . '_' . cString::getPartOfString(md5(rand()), 0, 10),
+                $email . '_' . cRandomizer::getBytes(10),
                 $name,
                 0,
                 $joinId,
@@ -90,7 +90,7 @@ class NewsletterRecipientCollection extends ItemCollection
         $oItem->set('name', $name);
         $oItem->set('email', $email);
         // Generating UID, 30 characters
-        $oItem->set('hash', cString::getPartOfString(md5(rand()), 0, 17) . uniqid());
+        $oItem->set('hash', cRandomizer::getBytes(30));
         $oItem->set('confirmed', $confirmed);
         $oItem->set('news_type', $newsType);
 
@@ -223,7 +223,7 @@ class NewsletterRecipientCollection extends ItemCollection
         $iUpdated = $this->count();
         while ($oItem = $this->next()) {
             // Generating UID, 30 characters
-            $oItem->set('hash', cString::getPartOfString(md5(rand()), 0, 17) . uniqid());
+            $oItem->set('hash', cRandomizer::getBytes(30));
             $oItem->store();
         }
 

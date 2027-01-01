@@ -12,30 +12,16 @@
  * @link       https://www.contenido.org
  */
 
-if (!defined('CON_FRAMEWORK')) {
-    define('CON_FRAMEWORK', true);
-}
+require_once __DIR__ . '/index.php';
 
-global $cfg;
+$cronjobRunner = new cCronjobRunner();
 
-// CONTENIDO path
-$contenidoPath = str_replace('\\', '/', realpath(__DIR__ . '/../')) . '/';
-
-// CONTENIDO startup process
-include_once($contenidoPath . 'includes/startup.php');
-
-$area = cRegistry::getArea();
-
-// @todo Do we really need this include here?
-require_once(cRegistry::getBackendPath() . $cfg['path']['includes'] . 'pseudo-cron.inc.php');
-
-if (!isRunningFromWeb() || function_exists('runJob') || $area == 'cronjobs') {
+$cronjobRunner->run(function () {
     $db = cRegistry::getDb();
 
     $sSql = "UPDATE " . cDb::getTableName('frontendusers') . "
             SET active = 0
             WHERE (valid_to < NOW() AND valid_to != '0000-00-00 00:00:00')
             OR (valid_from > NOW() AND valid_from != '0000-00-00 00:00:00')";
-    //echo $sSql;
     $db->query($sSql);
-}
+});

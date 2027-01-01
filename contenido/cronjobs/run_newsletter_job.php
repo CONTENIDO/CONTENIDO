@@ -12,45 +12,14 @@
  * @link       https://www.contenido.org
  */
 
-if (!defined('CON_FRAMEWORK')) {
-    define('CON_FRAMEWORK', true);
-}
+require_once __DIR__ . '/index.php';
 
-global $cfg;
+$cronjobRunner = new cCronjobRunner();
 
-// CONTENIDO path
-$contenidoPath = str_replace('\\', '/', realpath(__DIR__ . '/../')) . '/';
-
-// CONTENIDO startup process
-include_once($contenidoPath . 'includes/startup.php');
-
-$area = cRegistry::getArea();
-
-if (class_exists('NewsletterJobCollection') && (!isRunningFromWeb() || function_exists('runJob') || $area == 'cronjobs')) {
-    $oJobs = new NewsletterJobCollection();
-    $oJobs->setWhere('status', 1);
-    $oJobs->setWhere('use_cronjob', 1);
-    $oJobs->setLimit('0', '1'); // Load only one job at a time
-    $oJobs->setOrder('created DESC'); // Newest job will be run first
-    $oJobs->query();
-
-    if ($oJob = $oJobs->next()) {
-        // Active jobs found, run job
-        $oJob->runJob();
-    } else {
-        // Nothing to do, check dead jobs
-        $oJobs->resetQuery();
-        $oJobs->setWhere('status', 2);
-        $oJobs->setWhere('use_cronjob', 1);
-        $oJobs->setLimit('0', '1'); // Load only one job at a time
-        $oJobs->setOrder('created DESC'); // Newest job will be run first
-        $oJobs->query();
-
-        if ($oJob = $oJobs->next()) {
-            // Maybe hanging jobs found, run job
-            $oJob->runJob();
-        }
+$cronjobRunner->run(function () {
+    $cfg = cRegistry::getConfig();
+    if ($cfg['debug']['disable_plugins'] === false) {
+        // Include the cronjob script from plugin
+        plugin_include('newsletter', 'cronjobs/run_newsletter_job.php');
     }
-}
-
-?>
+});

@@ -23,20 +23,14 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 abstract class cUriBuilder
 {
 
-    /**
-     * Holds final value of built URL.
-     *
-     * @var string
-     */
-    protected $sUrl; // needed in this context
+    /** Holds final value of built URL. */
+    protected string $url = '';
 
     /**
      * Holds URL that is used as base for an absolute path
      * E.g. https://contenido.org/
-     *
-     * @var string
      */
-    protected $sHttpBasePath; // needed in this context
+    protected string $httpBasePath = '';
 
     /**
      * Implementation of Singleton.
@@ -54,23 +48,21 @@ abstract class cUriBuilder
     /**
      * Set http base path.
      * E.g. https://contenido.org/
-     *
-     * @param string $sBasePath
      */
-    public function setHttpBasePath($sBasePath)
+    public function setHttpBasePath(string $httpBasePath): static
     {
-        $this->sHttpBasePath = (string)$sBasePath;
+        $this->httpBasePath = $httpBasePath;
+
+        return $this;
     }
 
     /**
      * Return http base path.
      * E.g. https://contenido.org/
-     *
-     * @return string
      */
-    public function getHttpBasePath()
+    public function getHttpBasePath(): string
     {
-        return $this->sHttpBasePath;
+        return $this->httpBasePath;
     }
 
     /**
@@ -79,20 +71,18 @@ abstract class cUriBuilder
      * Index keys of $aParams will be used as "a", corresponding values
      * as "1" in this sample.
      *
-     * @param array $aParams
-     * @param bool $bUseAbsolutePath [optional]
+     * @param array $params The parameter array to append to the url.
+     * @param bool $useAbsolutePath Flag to use the absolute path.
      * @throws cInvalidArgumentException
      */
-    abstract public function buildUrl(array $aParams, $bUseAbsolutePath = false);
+    abstract public function buildUrl(array $params, bool $useAbsolutePath = false): void;
 
     /**
      * Return built URL.
-     *
-     * @return string
      */
-    public function getUrl()
+    public function getUrl(): string
     {
-        return (string)$this->sUrl;
+        return $this->url;
     }
 
 }

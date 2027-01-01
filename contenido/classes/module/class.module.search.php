@@ -24,57 +24,34 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cModuleSearch extends cModuleHandler
 {
-    /**
-     * @var cDb
-     */
-    protected $db;
+    protected cDb $db;
 
-    /**
-     * @var int Items/Element per page.
-     */
-    protected $elementPerPage;
+    /** Items/Element per page. */
+    protected int $elementPerPage;
 
-    /**
-     * @var string Order by clause
-     */
-    protected $orderBy = '';
+    /** Order by clause */
+    protected string $orderBy = '';
 
-    /**
-     * Sort order.
-     *
-     * @var string
-     */
-    protected $sortOrder = '';
+    /** Sort order. */
+    protected string $sortOrder = '';
 
-    /**
-     * @var string Filter string.
-     */
-    protected $filter = '';
+    /** Filter string. */
+    protected string $filter = '';
 
-    /**
-     * @var string Where should be searched (all, description, type, input, output).
-     */
-    protected $searchIn = '';
+    /** Where should be searched (all, description, type, input, output). */
+    protected string $searchIn = '';
 
-    /**
-     * @var int Selected page.
-     */
-    protected $selectedPage = 1;
+    /** Selected page. */
+    protected int $selectedPage = 1;
 
-    /**
-     * @var int Page
-     */
-    protected $page = 1;
+    /** Page */
+    protected int $page = 1;
 
-    /**
-     * @var array Search result list.
-     */
-    protected $searchResult = [];
+    /** Search result list. */
+    protected array $searchResult = [];
 
-    /**
-     * @var string Database table name.
-     */
-    protected $tableName = '';
+    /** Database table name. */
+    protected string $tableName = '';
 
     /**
      * Constructor to create an instance of this class.
@@ -87,11 +64,11 @@ class cModuleSearch extends cModuleHandler
         parent::__construct();
 
         $this->elementPerPage = cSecurity::toInteger($searchOptions['elementPerPage']);
-        $this->orderBy = $searchOptions['orderBy'];
-        $this->sortOrder = $searchOptions['sortOrder'];
-        $this->moduleType = $searchOptions['moduleType'];
-        $this->filter = $searchOptions['filter'];
-        $this->searchIn = $searchOptions['searchIn'];
+        $this->orderBy = (string) $searchOptions['orderBy'];
+        $this->sortOrder = (string) $searchOptions['sortOrder'];
+        $this->moduleType = (string) $searchOptions['moduleType'];
+        $this->filter = (string) $searchOptions['filter'];
+        $this->searchIn = (string) $searchOptions['searchIn'];
         $this->selectedPage = cSecurity::toInteger($searchOptions['selectedPage']);
         $this->clientId = cSecurity::toInteger(
             !empty($searchOptions['client']) ? $searchOptions['client'] : cRegistry::getClientId()

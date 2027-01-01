@@ -60,9 +60,8 @@ class cStringMultiByteWrapper
      * @param ?string $encoding
      *         - give a string to use a specific encoding
      *         - give null to use the encoding of the current language
-     * @return bool|string
      */
-    protected static function _getEncoding(?string $encoding = null)
+    protected static function _getEncoding(?string $encoding = null): bool|string
     {
         if (!is_string($encoding)) {
             $encoding = mb_internal_encoding();
@@ -173,7 +172,7 @@ class cStringMultiByteWrapper
      * @param string $to The mail addresses being sent to (multiple recipients comma separated)
      * @param string $subject The subject of the mail
      * @param string $message The message of the mail
-     * @param string|string[] $additional_headers [Optional]
+     * @param string|string[]|null $additional_headers [Optional]
      * @param ?string $additional_parameter [Optional]
      * @return bool true or false
      * @link https://www.php.net/manual/en/function.mb-send-mail.php
@@ -182,7 +181,7 @@ class cStringMultiByteWrapper
         string $to,
         string $subject,
         string $message,
-        $additional_headers = null,
+        array|string|null $additional_headers = null,
         ?string $additional_parameter = null
     ): bool {
         if (self::_functionExists('mb_send_mail')) {
@@ -200,8 +199,12 @@ class cStringMultiByteWrapper
      * @return int|false Returns the numeric position of the first occurrence of needle in the haystack string
      * @link https://www.php.net/manual/en/function.mb-strpos.php
      */
-    public static function findFirstPos(string $haystack, string $needle, int $offset = 0, ?string $encoding = null)
-    {
+    public static function findFirstPos(
+        string $haystack,
+        string $needle,
+        int $offset = 0,
+        ?string $encoding = null
+    ): bool|int {
         if (self::_functionExists('mb_strpos')) {
             $result = mb_strpos($haystack, $needle, $offset, self::_getEncoding($encoding));
         } else {
@@ -217,8 +220,12 @@ class cStringMultiByteWrapper
      * @return int|false Returns the numeric position of the last occurrence of needle in the haystack string
      * @link https://www.php.net/manual/en/function.mb-strrpos.php
      */
-    public static function findLastPos(string $haystack, string $needle, int $offset = 0, ?string $encoding = null)
-    {
+    public static function findLastPos(
+        string $haystack,
+        string $needle,
+        int $offset = 0,
+        ?string $encoding = null
+    ): bool|int {
         if (self::_functionExists('mb_strrpos')) {
             $result = mb_strrpos($haystack, $needle, $offset, self::_getEncoding($encoding));
         } else {
@@ -234,8 +241,12 @@ class cStringMultiByteWrapper
      * @return int|false Returns the numeric position of the first occurrence of needle in the haystack string
      * @link https://www.php.net/manual/en/function.mb-stripos.php
      */
-    public static function findFirstPosCI(string $haystack, string $needle, int $offset = 0, ?string $encoding = null)
-    {
+    public static function findFirstPosCI(
+        string $haystack,
+        string $needle,
+        int $offset = 0,
+        ?string $encoding = null
+    ): bool|int {
         if (self::_functionExists('mb_stripos')) {
             $result = mb_stripos($haystack, $needle, $offset, self::_getEncoding($encoding));
         } else {
@@ -251,8 +262,12 @@ class cStringMultiByteWrapper
      * @return int|false Returns the numeric position of the last occurrence of needle in the haystack string
      * @link https://www.php.net/manual/en/function.mb-strripos.php
      */
-    public static function findLastPosCI(string $haystack, string $needle, int $offset = 0, ?string $encoding = null)
-    {
+    public static function findLastPosCI(
+        string $haystack,
+        string $needle,
+        int $offset = 0,
+        ?string $encoding = null
+    ): bool|int {
         if (self::_functionExists('mb_strripos')) {
             $result = mb_strripos($haystack, $needle, $offset, self::_getEncoding($encoding));
         } else {
@@ -273,7 +288,7 @@ class cStringMultiByteWrapper
         string $needle,
         bool $before_needle = false,
         ?string $encoding = null
-    ) {
+    ): bool|string {
         if (self::_functionExists('mb_stristr')) {
             $result = mb_stristr($haystack, $needle, $before_needle, self::_getEncoding($encoding));
         } else {
@@ -294,7 +309,7 @@ class cStringMultiByteWrapper
         string $needle,
         bool $part = false,
         ?string $encoding = null
-    ) {
+    ): bool|string|null {
         if (self::_functionExists('mb_strrchr')) {
             $result = mb_strrchr($haystack, $needle, $part, self::_getEncoding($encoding));
         } elseif (!$part) {
@@ -310,8 +325,7 @@ class cStringMultiByteWrapper
      * Make a string's first character uppercase.
      *
      * @param string $string The input string.
-     * @param string|null $encoding The string encoding.
-     * @return string
+     * @param ?string $encoding The string encoding.
      * @link https://www.php.net/manual/en/function.mb-ucfirst.php
      * @since CONTENIDO 4.10.2
      */
@@ -329,11 +343,28 @@ class cStringMultiByteWrapper
      *
      * @param string[] $regs
      * @link https://www.php.net/manual/en/function.mb-ereg.php
+     * @deprecated [2026-12-30] Since CONTENIDO 4.11.0-alpha, use {@see cStringMultiByteWrapper::pregMatch()}. Note that you may need to adapt the pattern, the PCRE regex syntax has slight differences!
      */
     public static function ereg(string $pattern, string $string, array &$regs = []): bool
     {
-        // TODO provide fallback multibyte extension is missing
+        cDeprecated("The method ereg() is deprecated since CONTENIDO 4.11.0-alpha, use cStringMultiByteWrapper::pregMatch(). Note that you may need to adapt the pattern, the PCRE regex syntax has slight differences!");
         return mb_ereg($pattern, $string, $regs);
+    }
+
+    /**
+     * Perform a regular expression match.
+     *
+     * @link https://www.php.net/manual/en/function.preg-match.php
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function pregMatch(
+        string $pattern,
+        string $string,
+        array &$matches = [],
+        int $flags = 0,
+        int $offset = 0
+    ): int|false {
+        return preg_match($pattern, $string, $matches, $flags, $offset);
     }
 
     /**
@@ -342,10 +373,11 @@ class cStringMultiByteWrapper
      * @param string[] $regs
      * @return int Returns the byte length of the matched string if a match for pattern was found in string
      * @link https://www.php.net/manual/en/function.mb-eregi.php
+     * @deprecated [2026-12-30] Since CONTENIDO 4.11.0-alpha, use {@see cStringMultiByteWrapper::pregMatch()}. Note that you may need to adapt the pattern, the PCRE regex syntax has slight differences! Use also the i modifier for case case-insensitivity.
      */
     public static function eregi(string $pattern, string $string, array &$regs = []): int
     {
-        // TODO provide fallback multibyte extension is missing
+        cDeprecated("The method eregi() is deprecated since CONTENIDO 4.11.0-alpha, use cStringMultiByteWrapper::pregMatch(). Note that you may need to adapt the pattern, the PCRE regex syntax has slight differences! Use also the i modifier for case case-insensitivity.");
         return mb_eregi($pattern, $string, $regs);
     }
 
@@ -354,11 +386,32 @@ class cStringMultiByteWrapper
      *
      * @return false|null|string Returns the byte length of the matched string if a match for pattern was found in string
      * @link https://www.php.net/manual/en/function.mb-ereg-replace.php
+     * @deprecated [2026-12-30] Since CONTENIDO 4.11.0-alpha, use {@see cStringMultiByteWrapper::pregReplace()}. Note that you may need to adapt the pattern, the PCRE regex syntax has slight differences!
      */
-    public static function ereg_replace(string $pattern, string $replacement, string $string, ?string $option = 'msr')
-    {
-        // TODO provide fallback multibyte extension is missing
+    public static function ereg_replace(
+        string $pattern,
+        string $replacement,
+        string $string,
+        ?string $option = 'msr'
+    ): bool|string|null {
+        cDeprecated("The method ereg_replace() is deprecated since CONTENIDO 4.11.0-alpha, use cStringMultiByteWrapper::pregReplace(). Note that you may need to adapt the pattern, the PCRE regex syntax has slight differences!");
         return mb_ereg_replace($pattern, $replacement, $string, $option);
+    }
+
+    /**
+     * Perform a regular expression search and replace.
+     *
+     * @link https://www.php.net/manual/en/function.preg-replace.php
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public static function pregReplace(
+        string|array $pattern,
+        string|array $replacement,
+        string|array $subject,
+        int $limit = -1,
+        ?int &$count = null
+    ): string|array|null {
+        return preg_replace($pattern, $replacement, $subject, $limit, $count);
     }
 
     /**
@@ -366,27 +419,49 @@ class cStringMultiByteWrapper
      *
      * @return false|null|string Returns the byte length of the matched string if a match for pattern was found in string
      * @link https://www.php.net/manual/en/function.mb-eregi-replace.php
+     * @deprecated [2026-12-30] Since CONTENIDO 4.11.0-alpha, use {@see cStringMultiByteWrapper::pregReplace()}. Note that you may need to adapt the pattern, the PCRE regex syntax has slight differences! Use also the i modifier for case case-insensitivity.
      */
-    public static function eregi_replace(string $pattern, string $replacement, string $string, ?string $option = 'msr')
-    {
-        // TODO provide fallback multibyte extension is missing
+    public static function eregi_replace(
+        string $pattern,
+        string $replacement,
+        string $string,
+        ?string $option = 'msr'
+    ): bool|string|null {
+        cDeprecated("The method eregi() is deprecated since CONTENIDO 4.11.0-alpha, use cStringMultiByteWrapper::pregReplace(). Note that you may need to adapt the pattern, the PCRE regex syntax has slight differences! Use also the i modifier for case case-insensitivity.");
         return mb_eregi_replace($pattern, $replacement, $string, $option);
     }
 
     /**
      * Split string using regular expression
      *
+     * The pattern uses PCRE syntax without delimiters and is evaluated as UTF-8.
+     *
      * @return string[] The result as an array
-     * @link https://www.php.net/manual/en/function.mb-split.php
+     * @throws RuntimeException If the pattern cannot be evaluated
      */
     public static function split(string $pattern, string $string, int $limit = -1): array
     {
-        // TODO provide fallback multibyte extension is missing
-        return mb_split($pattern, $string, $limit);
+        $regexPattern = '';
+        $backslashCount = 0;
+        for ($i = 0, $length = strlen($pattern); $i < $length; $i++) {
+            $character = $pattern[$i];
+            if ($character === '~' && $backslashCount % 2 === 0) {
+                $regexPattern .= '\\';
+            }
+            $regexPattern .= $character;
+            $backslashCount = $character === '\\' ? $backslashCount + 1 : 0;
+        }
+
+        $result = preg_split('~' . $regexPattern . '~u', $string, $limit);
+        if ($result === false) {
+            throw new RuntimeException('Unable to split string: ' . preg_last_error_msg());
+        }
+
+        return $result;
     }
 
     /**
-     * Convert character encoding.
+     * Convert character encoding by using mb_convert_encoding().
      *
      * @return string|false
      * @link https://www.php.net/manual/en/function.mb-convert-encoding.php
@@ -396,23 +471,12 @@ class cStringMultiByteWrapper
         string $string,
         ?string $toEncoding = null,
         ?string $fromEncoding = null
-    ) {
+    ): bool|string {
         if (empty($string)) {
             return $string;
         }
         if (!$toEncoding) {
             $toEncoding = cRegistry::getEncoding();
-        }
-
-        // Omit the third parameter with `null` values for all PHP 7 versions, PHP 7 will fall back to 'default_charset'.
-        // Otherwise, this may cause problems if 'mbstring.internal_encoding' is not set.
-        // @phpVersion >= 7.0.0 && < 8.0.0
-        if (
-            !$fromEncoding
-            && version_compare(PHP_VERSION, '7.0.0', '>=')
-            && version_compare(PHP_VERSION, '8.0.0', '<')
-        ) {
-            return mb_convert_encoding($string, self::_getEncoding($toEncoding));
         }
 
         return mb_convert_encoding($string, self::_getEncoding($toEncoding), $fromEncoding);

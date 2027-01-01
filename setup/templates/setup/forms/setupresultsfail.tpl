@@ -8,7 +8,7 @@
     <tr class="row-2">
         <td class="column-1">&nbsp;</td>
         <td class="column-2">
-            <div>
+            <div class="setupNavigation">
                 {BACK}{NEXT}
             </div>
         </td>

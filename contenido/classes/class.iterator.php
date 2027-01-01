@@ -33,14 +33,19 @@ class cIterator
 {
 
     /**
-     * @var array Holds the items to iterate.
+     * Holds the items to iterate.
      */
-    protected $array;
+    protected array $array;
 
     /**
-     * @var array Holds the keys of the array which should be iterated
+     * Holds the keys of the array which should be iterated
      */
-    protected $keys;
+    protected array $keys;
+
+    /**
+     * To track the position.
+     */
+    protected int $position = 0;
 
     /**
      * Constructor to create an instance of this class.
@@ -58,31 +63,32 @@ class cIterator
 
     /**
      * Resets the iterator to the first element.
-     *
-     * This function moves the iterator to the first element
+     * This function moves the iterator to the first element.
      */
-    public function reset()
+    public function reset(): void
     {
         $this->keys = array_keys($this->array);
+        $this->position = 0;
     }
 
     /**
      * Returns the next item in the iterator.
-     *
      * This function returns the item, or false if no items are left.
      *
      * @return mixed|false Item or false if no items are left
      */
-    public function next()
+    public function next(): mixed
     {
-        $key = array_shift($this->keys);
+        if (!array_key_exists($this->position, $this->keys)) {
+            return false;
+        }
+
+        $key = $this->keys[$this->position++];
         return $this->array[$key] ?? false;
     }
 
     /**
      * Returns the number of items in the iterator.
-     *
-     * @return int Number of items
      */
     public function count(): int
     {

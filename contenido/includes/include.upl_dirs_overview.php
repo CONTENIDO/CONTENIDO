@@ -167,6 +167,7 @@ $rootTreeItem->getExpandedList($uplExpandedList);
 
 $currentuser->setUserProperty('system', 'upl_expandstate', serialize($uplExpandedList));
 
+/** @var TreeItem[] $objects */
 $objects = [];
 $rootTreeItem->traverse($objects);
 unset($objects[0]);
@@ -362,6 +363,7 @@ $rootTreeItem->getExpandedList($uplDbfsExpandedList);
 
 $currentuser->setUserProperty('system', 'upl_dbfs_expandstate', serialize($uplDbfsExpandedList));
 
+/** @var TreeItem[] $objects */
 $objects = [];
 $rootTreeItem->traverse($objects);
 
@@ -461,4 +463,4 @@ $tpl->set('s', 'DELETE_MESSAGE', i18n("Do you really want to delete the followin
 
 chdir(cRegistry::getBackendPath());
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['upl_dirs_overview']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['upl_dirs_overview']);

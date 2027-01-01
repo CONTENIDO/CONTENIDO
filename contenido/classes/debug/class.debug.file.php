@@ -17,51 +17,28 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 /**
  * Debug object to write info to a file.
  * In case you cannot output directly to screen when debugging a live system,
- * this object writes
- * the info to a file located in /data/logs/debug.log.
+ * this object writes the info to a file located in /data/logs/$cfg['log_file_names']['debug_log'].
  *
  * @package    Core
  * @subpackage Debug
  */
 class cDebugFile implements cDebugInterface
 {
+    /** Singleton instance */
+    private static ?cDebugFile $instance = null;
 
-    /**
-     * Singleton instance
-     *
-     * @var cDebugFile
-     */
-    private static $_instance;
-
-    /**
-     *
-     * @var string
-     */
-    private $_sPathToLogs;
-
-    /**
-     *
-     * @var string
-     */
-    private $_sFileName;
-
-    /**
-     *
-     * @var string
-     */
-    private $_sPathToFile;
+    private string $file;
 
     /**
      * Return singleton instance.
-     *
-     * @return cDebugFile
      */
-    public static function getInstance(): cDebugInterface
+    public static function getInstance(): static
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+
+        return self::$instance;
     }
 
     /**
@@ -72,78 +49,68 @@ class cDebugFile implements cDebugInterface
     private function __construct()
     {
         $cfg = cRegistry::getConfig();
-        $this->_sPathToLogs = $cfg['path']['contenido_logs'];
-        $this->_sFileName = 'debug.log';
-        $this->_sPathToFile = $this->_sPathToLogs . $this->_sFileName;
+        $this->file = $cfg['path']['contenido_logs'] . $cfg['log_file_names']['debug_log'];
     }
 
     /**
-     * Writes a line.
-     *
-     * @param string $sText
-     *
+     * @inheritDoc
      * @throws cInvalidArgumentException
-     * @see cDebugInterface::out()
      */
-    public function out($sText)
+    public function out(string $message): void
     {
-        $sDate = date('Y-m-d H:i:s');
-        $sText = $this->_indentLines($sText);
-        cFileHandler::write($this->_sPathToFile, $sDate . ": " . $sText . "\n", true);
+        $date = date('Y-m-d H:i:s');
+        $message = $this->indentLines($message);
+        cFileHandler::write($this->file, $date . ": " . $message . "\n", true);
     }
 
     /**
-     * Outputs contents of passed variable in a preformatted, readable way
+     * Outputs contents of passed variable in a preformatted, readable way.
      *
-     * @param mixed $mVariable The variable to be displayed
-     * @param string $sVariableDescription [optional] The variable's name or description
-     * @param bool $bExit [optional] If set to true, your app will die() after output of current var
+     * @inheritDoc
      * @throws cInvalidArgumentException
      */
-    public function show($mVariable, $sVariableDescription = '', $bExit = false)
+    public function show(mixed $var, string $label = '', bool $exit = false): void
     {
-        if (cFileHandler::writeable($this->_sPathToFile)) {
-            $sDate = date('Y-m-d H:i:s');
-            $content = '#################### ' . $sDate . ' ####################' . "\n"
-                . $sVariableDescription . "\n"
-                . print_r($mVariable, true) . "\n"
-                . '#################### /' . $sDate . ' ###################' . "\n\n";
-            cFileHandler::write($this->_sPathToFile, $content, true);
+        if (cFileHandler::writeable($this->file)) {
+            $date = date('Y-m-d H:i:s');
+            $content = '#################### ' . $date . ' ####################' . "\n"
+                . $label . "\n"
+                . print_r($var, true) . "\n"
+                . '#################### /' . $date . ' ###################' . "\n\n";
+            cFileHandler::write($this->file, $content, true);
         }
     }
 
     /**
-     * Interface implementation
-     *
-     * @param mixed $mVariable
-     * @param string $sVariableDescription [optional]
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function add($mVariable, $sVariableDescription = '')
+    public function add(mixed $var, string $label = ''): void
     {
     }
 
     /**
-     * Interface implementation
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function reset()
+    public function reset(): void
     {
     }
 
     /**
-     * Interface implementation
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function showAll()
+    public function showAll(): void
     {
     }
 
     /**
      * Indents each line of the message by the defined spaces.
      *
-     * @param mixed $message
-     * @param int $spaces
      * @return string The indented message
      */
-    protected function _indentLines($message, int $spaces = 4): string
+    protected function indentLines(mixed $message, int $spaces = 4): string
     {
         if (is_string($message) && !empty($message)) {
             $prefix = str_pad(' ', $spaces);

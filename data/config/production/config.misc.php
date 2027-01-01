@@ -79,6 +79,20 @@ $cfg['frontend']['session'] = [
     'cookie_samesite' =>  $cfg['cookie']['samesite'] ?? null,
 ];
 
+// @since CONTENIDO 4.10.2
+// (array) Associative list of log file names being used by CONTENIDO
+$cfg['log_file_names'] = [
+    'contenido_log' => 'contenido.txt',
+    'cronjob_runner_log' => 'cronjob_runner.txt',
+    'db_statements_log' => 'db_statements.txt',
+    'debug_log' => 'debug.txt',
+    'deprecated_log' => 'deprecated.txt',
+    'error_log' => 'errorlog.txt',
+    'exception_log' => 'exception.txt',
+    'security_log' => 'security.txt',
+    'setup_log' => 'setuplog.txt',
+];
+
 // (bool) Use Pseudo-Cron?
 $cfg['use_pseudocron'] = true;
 
@@ -87,6 +101,9 @@ $cfg['debug']['log_exceptions'] = false;
 
 // (bool) Whether all cErrorExceptions should be logged. If disabled exceptions of type error will not be logged.
 $cfg['debug']['log_error_exceptions'] = true;
+
+// (bool) Flag to log cronjob runner actions (info, error, exception), see `cCronjobRunner`
+$cfg['debug']['log_cronjob_runner_actions'] = false;
 
 // (bool) If you want to measure function timing set this to true
 $cfg['debug']['functiontiming'] = false;
@@ -118,8 +135,17 @@ $cfg['debug']['log_stacktraces'] = true;
 // (bool) Whether SAPI details (request uri with get parameter or cli script with arguments) should be logged. If disabled, the request details is not logged with the corresponding entry in log file.
 $cfg['debug']['log_sapi_details'] = true;
 
+// (bool) Whether frontend details (client id, language, id, article id, module id, container id, etc,) should be logged. If enabled, the size of logged data my increase, use it with care.
+$cfg['debug']['log_frontend_details'] = false;
+
 // (bool) If true, use the field 'urlname' for resolving. 'name' otherwise
 $cfg['urlpathresolve'] = false;
+
+// (bool) If enabled, CONTENIDO will register a globar error handler.
+$cfg['register_global_error_handler'] = false;
+
+// (bool) If enabled, CONTENIDO will register a shutdown handler.
+$cfg['register_shutdown_handler'] = false;
 
 // (array) The available charsets
 $cfg['AvailableCharsets'] = [
@@ -187,7 +213,7 @@ $cfg['default_perms']['directory'] = 0775;
 // (int) octal value (with a leading zero!) for use in chmod
 $cfg['default_perms']['file'] = 0664;
 
-// (bool) Use heap table to accelerate statitics (off by default)
+// (bool) Use heap table to accelerate statistics (off by default)
 $cfg['statistics_heap_table'] = false;
 
 
@@ -209,7 +235,7 @@ $cfg['php_settings']['display_startup_errors'] = false;
 $cfg['php_settings']['log_errors'] = true;
 
 // (string) Path to log file
-$cfg['php_settings']['error_log'] = $cfg['path']['contenido_logs'] . 'errorlog.txt';
+$cfg['php_settings']['error_log'] = $cfg['path']['contenido_logs'] . $cfg['log_file_names']['error_log'];
 
 // (string) valid PHP timezone https://php.net/manual/en/timezones.php
 $cfg['php_settings']['date.timezone'] = '';
@@ -388,7 +414,7 @@ $cfg['properties']['properties']['itemtypes'] = [
 /* Validators settings
  * -----------------------------------------------------------------------------
  * Configuration of CONTENIDO validators.
- * Each validator can be configured thru CONTENIDO $cfg configuration variable.
+ * Each validator can be configured through CONTENIDO $cfg configuration variable.
  */
 
 // E-Mail validator settings
@@ -513,7 +539,7 @@ $cfg['client_template']['default_extension'] = 'html';
 $cfg['system_log']['number_of_lines'] = 100;
 
 // Allowed log file names
-$cfg['system_log']['allowed_filenames'] = ['deprecatedlog.txt', 'errorlog.txt', 'exception.txt', 'security.txt', 'setuplog.txt'];
+$cfg['system_log']['allowed_filenames'] = array_values($cfg['log_file_names']);
 
 // Default memory limit in bytes in case of not determining it via the PHP setting memory_limit
 $cfg['system_log']['default_memory_limit'] = 67108864; // 67108864 = 64 MB

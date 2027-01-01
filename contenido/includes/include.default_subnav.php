@@ -25,7 +25,7 @@ $sess = cRegistry::getSession();
 // In some cases dont print menue
 if (isset($dont_print_subnav) && $dont_print_subnav == 1) {
     $tpl->reset();
-    $tpl->generate($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
+    $tpl->display($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
     return;
 }
 
@@ -126,11 +126,11 @@ if ($db->numRows() == 0) {
 if (!$bVirgin || $bMenuless) {
     $tpl->set('s', 'CLASS', $bMenuless ? 'menuless' : '');
 
-    $sTpl = $tpl->generate($cfg['path']['templates'] . $cfg['templates']['subnav'], true);
+    $sTpl = $tpl->fetch($cfg['path']['templates'] . $cfg['templates']['subnav']);
 
     echo $sTpl;
 } else {
     // Is loading from main.php
     $tpl->reset();
-    $tpl->generate($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
+    $tpl->display($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
 }

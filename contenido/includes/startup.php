@@ -25,9 +25,16 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 
 global $cfg, $cfgClient, $errsite_idcat, $errsite_idart;
 
-/* Initial PHP error handling settings.
- * NOTE: They will be overwritten below...
+// region PHP_SETTINGS
+/**
+ * Initial PHP session settings.
+ * NOTES:
+ * - They will be overwritten below in {@see cBootstrapPhpSettings::initialize()}.
+ * - When you change these values by custom configuration, the length of the session ID
+ *   may differ from 32 characters. As this length was a criteria for session ID validity in
+ *   previous versions of CONTENIDO, changes may affect your scripts.
  */
+
 // Don't display errors
 @ini_set('display_errors', false);
 
@@ -37,17 +44,12 @@ global $cfg, $cfgClient, $errsite_idcat, $errsite_idart;
 // Report all errors except warnings
 error_reporting(E_ALL ^ E_NOTICE);
 
-/* Initial PHP session settings.
- * NOTE: When you change these values by custom configuration, the length of the session ID
- * may differ from 32 characters. As this length was a criteria for session ID validity in
- * previous versions of CONTENIDO, changes may affect your scripts.
- */
-
 // Set session hash function to SHA-1
 @ini_set('session.hash_function', 1);
 
 // Set 5 bits per character
 @ini_set('session.hash_bits_per_character', 5);
+// endregion PHP_SETTINGS
 
 include_once(__DIR__ . '/defines.php');
 
@@ -141,27 +143,6 @@ if (cFileHandler::exists($cfg['path']['contenido_config'] . 'config.local.php'))
     require_once($cfg['path']['contenido_config'] . 'config.local.php');
 }
 
-// Takeover configured PHP settings
-if ($cfg['php_settings'] && is_array($cfg['php_settings'])) {
-    foreach ($cfg['php_settings'] as $settingName => $value) {
-        // date.timezone is handled separately
-        if ($settingName !== 'date.timezone') {
-            @ini_set($settingName, $value);
-        }
-    }
-}
-error_reporting($cfg['php_error_reporting']);
-
-// force date.timezone setting
-$timezoneCfg = $cfg['php_settings']['date.timezone'];
-if (!empty($timezoneCfg) && ini_get('date.timezone') !== $timezoneCfg) {
-    // if the timezone setting from the cfg differs from the php.ini setting, set timezone from CFG
-    date_default_timezone_set($timezoneCfg);
-} elseif (empty($timezoneCfg) && (ini_get('date.timezone') === '' || ini_get('date.timezone') === false)) {
-    // if there are no timezone settings, set UTC timezone
-    date_default_timezone_set('UTC');
-}
-
 $backendPath = cRegistry::getBackendPath();
 
 // Various base API functions
@@ -170,6 +151,9 @@ require_once($backendPath . $cfg['path']['includes'] . 'api/functions.api.genera
 // Initialization of autoloader
 require_once($backendPath . $cfg['path']['classes'] . 'class.autoload.php');
 cAutoload::initialize($cfg);
+
+cBootstrapPhpSettings::initialize($cfg);
+cBootstrapErrorHandler::register($cfg);
 
 // Generate arrays for available login languages
 // Author: Martin Horwath

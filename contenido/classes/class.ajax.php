@@ -158,7 +158,7 @@ class cAjaxRequest
 
                             $cfg = cRegistry::getConfig();
                             $string = '<div class="inuse_info">'
-                                . $template->generate($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_lay_mod'], true)
+                                . $template->fetch($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_lay_mod'])
                                 . '</div>';
                         } else {
                             $string = i18n('No data found!');
@@ -188,7 +188,7 @@ class cAjaxRequest
 
                         $cfg = cRegistry::getConfig();
                         $string = '<div class="inuse_info">'
-                            . $template->generate($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_lay_mod'], true)
+                            . $template->fetch($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_lay_mod'])
                             . '</div>';
                     } else {
                         $string = i18n('No data found!');
@@ -220,7 +220,7 @@ class cAjaxRequest
                         $template->set('s', 'HEAD_ID', i18n('idcat'));
                         $template->set('s', 'HEAD_LANG', i18n('idlang'));
                         $template->set('s', 'HEAD_NAME', i18n('Name'));
-                        $response = $template->generate($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_tpl'], true);
+                        $response = $template->fetch($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_tpl']);
                     }
 
                     $template->reset();
@@ -236,7 +236,7 @@ class cAjaxRequest
                         $template->set('s', 'HEAD_ID', i18n('idart'));
                         $template->set('s', 'HEAD_LANG', i18n('idlang'));
                         $template->set('s', 'HEAD_NAME', i18n('Name'));
-                        $response .= $template->generate($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_tpl'], true);
+                        $response .= $template->fetch($backendPath . $cfg['path']['templates'] . $cfg['templates']['inuse_tpl']);
                     }
 
                     $string = '<div class="inuse_info" >' . $response . '</div>';
@@ -451,9 +451,8 @@ class cAjaxRequest
                 // only sysadmins can do this
                 if (cRegistry::getPerm()->have_perm()) {
                     $newOrder = cSecurity::toInteger($_POST['neworder'] ?? '0');
-                    $pluginColl = new PimPluginCollection();
-                    $pluginColl->select();
-                    if ($newOrder <= 0 || $newOrder > $pluginColl->count()) {
+                    $pimPluginColl = new PimPluginCollection();
+                    if ($newOrder <= 0 || $newOrder > $pimPluginColl->countAll()) {
                         $string = 'order must be > 0 and <= number of plugins';
                         break;
                     }

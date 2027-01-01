@@ -296,7 +296,7 @@ class cGuiNavigation
             }
 
             // generate a sub menu item.
-            $t_sub .= $sub->generate($cfg['path']['templates'] . $cfg['templates']['submenu'], true);
+            $t_sub .= $sub->fetch($cfg['path']['templates'] . $cfg['templates']['submenu']);
         }
 
         if ($numSubMenus == 0) {
@@ -401,7 +401,7 @@ class cGuiNavigation
         }
         $main->set('s', 'FOOTER_JS', $footerJs);
 
-        $main->generate($cfg['path']['templates'] . $cfg['templates']['header']);
+        $main->display($cfg['path']['templates'] . $cfg['templates']['header']);
     }
 
     /**

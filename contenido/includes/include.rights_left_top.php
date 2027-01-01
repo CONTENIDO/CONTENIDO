@@ -73,7 +73,7 @@ foreach ($limit as $key => $value) {
     $tpl2->next();
 }
 
-$select = $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true);
+$select = $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']);
 
 $tpl->set('s', 'ACTION', '');
 
@@ -121,7 +121,9 @@ $tplFilter->set('s', 'ITEMS_PER_PAGE', $oSelectItemsPerPage->render());
 $tplFilter->set('s', 'SORT_BY', $oSelectSortBy->render());
 $tplFilter->set('s', 'SORT_ORDER', $oSelectSortOrder->render());
 $tplFilter->set('s', 'FILTER_USER', $oTextboxFilter->render());
-$oListOptionRow->setContentData($tplFilter->generate($cfg['path']['templates'] . $cfg['templates']['rights_left_top_filter'], true));
+$oListOptionRow->setContentData(
+    $tplFilter->fetch($cfg['path']['templates'] . $cfg['templates']['rights_left_top_filter'])
+);
 $tpl->set('s', 'LISTOPTIONS', $oListOptionRow->render());
 
 /*
@@ -141,7 +143,7 @@ $oPagerLink->setCustom('sortorder', $sortorder);
 $oPagerLink->setCustom('frame', 2);
 $oPagerLink->setCustom('area', $area);
 $oPagerLink->enableAutomaticParameterAppend();
-$oPagerLink->setCustom('contenido', $sess->id);
+$oPagerLink->setCustom('contenido', $sess->getId());
 
 $pagerID = "pager";
 $oPager = new cGuiObjectPager("44b41691-0dd4-443c-a594-66a8164e25fd", $iItemCount, $elemPerPage, $page, $oPagerLink, "page", $pagerID);
@@ -150,4 +152,4 @@ $tpl->set('s', 'PAGINGLINK', $pagerID);
 $tpl->set('s', 'PAGING', $oPager->render());
 
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['rights_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['rights_left_top']);

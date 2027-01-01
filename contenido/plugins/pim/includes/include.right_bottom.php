@@ -115,12 +115,11 @@ $tempTplPath = PimPluginHelper::getPluginsFolderPath() . 'pim/templates';
 $installedPluginFoldernames = [];
 
 // get all installed plugins
-$oItem = new PimPluginCollection();
-$oItem->select(NULL, NULL, 'executionorder');
+$pimPluginColl = new PimPluginCollection();
+$allPimPlugins = $pimPluginColl->fetchAll(true);
 $pluginsInstalled = '';
 
-while ($plugin = $oItem->next()) {
-
+foreach ($allPimPlugins as $plugin) {
     // initialization new template class
     $pagePlugins = new cTemplate();
 
@@ -131,7 +130,7 @@ while ($plugin = $oItem->next()) {
     $navSubView->setPluginFoldername($plugin->get('folder'));
 
     // display plugin dependencies
-    $pagePlugins->set('s', 'DEPENDENCIES', $pluginDependenciesView->getPluginDependenciesInstalled($idplugin));
+    $pagePlugins->set('s', 'DEPENDENCIES', $pluginDependenciesView->getPluginDependenciesInstalled($plugin));
 
     // display navigation entries
     $pagePlugins->set('s', 'NAVSUB', $navSubView->getNavSubentries());
@@ -183,7 +182,7 @@ while ($plugin = $oItem->next()) {
     // put foldername into array installedPluginFoldernames
     $installedPluginFoldernames[] = $plugin->get('folder');
 
-    $pluginsInstalled .= $pagePlugins->generate($tempTplPath . '/template.pim_plugins_installed.html', true);
+    $pluginsInstalled .= $pagePlugins->fetch($tempTplPath . '/template.pim_plugins_installed.html');
 }
 
 $pluginsExtracted = '';
@@ -243,7 +242,7 @@ if (cDirHandler::exists($cfg['path']['plugins'])) {
                 }
 
                 $pagePlugins->set('s', 'IDPLUGIN', $i++);
-                $pluginsExtracted .= $pagePlugins->generate($tempTplPath . '/template.pim_plugins_extracted.html', true);
+                $pluginsExtracted .= $pagePlugins->fetch($tempTplPath . '/template.pim_plugins_extracted.html');
             }
         }
     }
@@ -278,7 +277,7 @@ $page->set('s', 'LANG_REMOVE_PLUGIN_CONFIRMATION', i18n('Are you sure you want t
 $page->set('s', 'LANG_SELECTION_UNINSTALL_SQL_INFO', i18n('With the selection `execute plugin_uninstall.sql` any database tables/entries of the plugin will be removed from the database.', 'pim'));
 
 // Set information about installed plugins
-$page->set('s', 'INSTALLED_PLUGINS', $oItem->count());
+$page->set('s', 'INSTALLED_PLUGINS', count($allPimPlugins));
 $page->set('s', 'PLUGINS_INSTALLED', $pluginsInstalled);
 $page->set('s', 'PLUGINS_EXTRACTED', $pluginsExtracted);
 

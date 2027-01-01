@@ -90,7 +90,7 @@ if (!cSecurity::isPositiveInteger($lang ?? 0)) {
 // call http encoding header sending function
 sendEncodingHeader($db, $cfg, $lang);
 
-$perm->load_permissions();
+$perm->loadPermissions();
 
 $tpl = new cTemplate();
 $nav = new cGuiNavigation();

@@ -45,7 +45,7 @@ class PiModRewriteDatabaseUtil
      * @param string $query Query to execute
      * @return array|false|null Associative array including recordset or `null`.
      */
-    public static function queryAndNextRecord(string $query)
+    public static function queryAndNextRecord(string $query): bool|array|null
     {
         try {
             /** @var ?cDb $db */

@@ -74,7 +74,7 @@ function frontendusers_valid_to_display(): string
  */
 function frontendusers_valid_to_wantedVariables(): array
 {
-    return (['valid_to']);
+    return ['valid_to'];
 }
 
 /**

@@ -90,4 +90,4 @@ $tpl->set('s', 'GENERIC_MENU', $menu->render(false));
 $tpl->set('s', 'DELETE_MESSAGE', i18n("Do you really want to delete the following client:<br><br>%s<br>"));
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['client_menu']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['client_menu']);

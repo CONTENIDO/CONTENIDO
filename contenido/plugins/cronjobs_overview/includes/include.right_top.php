@@ -17,4 +17,4 @@
  */
 
 $tpl = new cTemplate();
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);

@@ -16,7 +16,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 
 /**
  * Debug object to not output info at all.
- * Note: Be careful when using $bExit = true as this will NOT cause a die() in
+ * Note: Be careful when using $exit = true as this will NOT cause a die() in
  * this object!
  *
  * @package    Core
@@ -24,25 +24,19 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cDebugDevNull implements cDebugInterface
 {
-
-    /**
-     * Singleton instance
-     *
-     * @var cDebugDevNull
-     */
-    private static $_instance;
+    /** Singleton instance */
+    private static ?cDebugDevNull $instance = null;
 
     /**
      * Return singleton instance.
-     *
-     * @return cDebugDevNull
      */
-    public static function getInstance(): cDebugInterface
+    public static function getInstance(): static
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+
+        return self::$instance;
     }
 
     /**
@@ -53,51 +47,42 @@ class cDebugDevNull implements cDebugInterface
     }
 
     /**
-     * Writes a line.
-     * This method does nothing!
-     *
-     * @param string $sText
-     * @see cDebugInterface::out()
+     * @inheritDoc
      */
-    public function out($sText)
+    public function out(string $message): void
     {
     }
 
     /**
      * Outputs contents of passed variable to /dev/null
      *
-     * @param mixed $mVariable
-     *         The variable to be displayed
-     * @param string $sVariableDescription [optional]
-     *         The variable's name or description
-     * @param bool $bExit [optional]
-     *         If set to true, your app will NOT die() after output of current var
+     * @inheritDoc
      */
-    public function show($mVariable, $sVariableDescription = '', $bExit = false)
+    public function show(mixed $var, string $label = '', bool $exit = false): void
     {
     }
 
     /**
-     * Interface implementation
-     *
-     * @param mixed $mVariable
-     * @param string $sVariableDescription [optional]
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function add($mVariable, $sVariableDescription = '')
+    public function add(mixed $var, string $label = ''): void
     {
     }
 
     /**
-     * Interface implementation
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function reset()
+    public function reset(): void
     {
     }
 
     /**
-     * Interface implementation
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function showAll()
+    public function showAll(): void
     {
     }
 

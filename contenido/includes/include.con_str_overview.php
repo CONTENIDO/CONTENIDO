@@ -237,7 +237,7 @@ function showTree(int $iIdcat, array &$aWholelist): string
             }
         }
     }
-    return $tpl->generate($cfg['path']['templates'] . 'template.con_str_overview.list.html', 1);
+    return $tpl->fetch($cfg['path']['templates'] . 'template.con_str_overview.list.html');
 }
 
 $db2 = cRegistry::getDb();
@@ -495,7 +495,7 @@ while ($chainEntry = $cecIterator->next()) {
             ? '<img src="images/spacer.gif" width="11" alt="" height="11">'
             : $listItem['expandcollapseimage'];
         $image = empty($listItem['image']) ? '<img src="images/spacer.gif" alt="">' : $listItem['image'];
-        $id = empty($listItem['id']) ? rand() : $listItem['id'];
+        $id = empty($listItem['id']) ? cRandomizer::nextInt() : $listItem['id'];
         $mmark = ($listItem['markable'] ?? false) ? $markscript : '';
     }
 }
@@ -664,4 +664,4 @@ $tpl->set('s', 'AJAXURL', cRegistry::getBackendUrl() . 'ajaxmain.php');
 $tpl->set('s', 'WHOLELIST', implode(', ', $aWholelist));
 $tpl->set('s', 'EXPANDEDLIST', implode(', ', $conexpandedList[$client]));
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['con_str_overview']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['con_str_overview']);

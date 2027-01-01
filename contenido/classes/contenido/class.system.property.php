@@ -81,7 +81,6 @@ class cApiSystemPropertyCollection extends ItemCollection
      * @param string $name
      * @param string $value
      * @param int $id System property id
-     * @return ?cApiSystemProperty
      * @throws cDbException|cException|cInvalidArgumentException
      */
     public function setTypeNameValueById($type, $name, $value, $id): ?cApiSystemProperty
@@ -169,11 +168,8 @@ class cApiSystemPropertyCollection extends ItemCollection
         }
 
         $this->select('', '', $this->escape($orderBy));
-        $props = [];
-        while ($property = $this->next()) {
-            $props[] = clone $property;
-        }
-        return $props;
+
+        return $this->getItemsArray();
     }
 
     /**
@@ -227,11 +223,8 @@ class cApiSystemPropertyCollection extends ItemCollection
         }
 
         $this->select($this->db->prepare("`type` = '%s'", $type));
-        $props = [];
-        while ($property = $this->next()) {
-            $props[] = clone $property;
-        }
-        return $props;
+
+        return $this->getItemsArray();
     }
 
     /**

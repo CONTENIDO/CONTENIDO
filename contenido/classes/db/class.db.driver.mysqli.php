@@ -61,6 +61,9 @@ class cDbDriverMysqli extends cDbDriverAbstract
         254 => 'enum'
     ];
 
+    /** Whether a database transaction is currently active. */
+    private bool $isInTransaction = false;
+
     /**
      * @inheritdoc
      */
@@ -91,10 +94,9 @@ class cDbDriverMysqli extends cDbDriverAbstract
         }
 
         // set existing option flags
-        if (isset($connectConfig['options']) && is_array($connectConfig['options'])) {
-            foreach ($connectConfig['options'] as $optKey => $optVal) {
-                mysqli_options($dbHandler, $optKey, $optVal);
-            }
+        $options = $this->prepareOptionFlags($connectConfig['options'] ?? []);
+        foreach ($options as $optKey => $optVal) {
+            mysqli_options($dbHandler, $optKey, $optVal);
         }
 
         if (cString::findFirstPos($connectConfig['host'], ':') !== false) {
@@ -191,7 +193,11 @@ class cDbDriverMysqli extends cDbDriverAbstract
         $updateList = cString::getPartOfString($updateList, 0, -2);
         $whereList = cString::getPartOfString($whereList, 0, -5);
 
-        return sprintf('UPDATE `%s` SET %s WHERE %s', $tableName, $updateList, $whereList);
+        return sprintf(implode(' ', [
+            'UPDATE `%s`',
+            'SET %s',
+            'WHERE %s'
+        ]), $tableName, $updateList, $whereList);
     }
 
     /**
@@ -209,6 +215,62 @@ class cDbDriverMysqli extends cDbDriverAbstract
         $this->_handler->setErrorMessage($this->getErrorMessage());
 
         return $queryId !== false;
+    }
+
+    /**
+     * @inheritDoc
+     * @since CONTENIDO 4.10.2
+     */
+    public function beginTransaction(): bool
+    {
+        /** @var mysqli $linkId */
+        $linkId = $this->_handler->getLinkId();
+
+        $result = mysqli_begin_transaction($linkId);
+        $this->isInTransaction = $result;
+
+        return $result;
+    }
+
+    /**
+     * @inheritDoc
+     * @since CONTENIDO 4.10.2
+     */
+    public function inTransaction(): bool
+    {
+        return $this->isInTransaction;
+    }
+
+    /**
+     * @inheritDoc
+     * @since CONTENIDO 4.10.2
+     */
+    public function commit(): bool
+    {
+        /** @var mysqli $linkId */
+        $linkId = $this->_handler->getLinkId();
+
+        $result = mysqli_commit($linkId);
+        $this->isInTransaction = !$result;
+
+        return $result;
+    }
+
+    /**
+     * @inheritDoc
+     * @since CONTENIDO 4.10.2
+     */
+    public function rollBack(): bool
+    {
+        /** @var mysqli $linkId */
+        $linkId = $this->_handler->getLinkId();
+
+        $result = mysqli_rollback($linkId);
+        if ($result) {
+            $this->isInTransaction = false;
+        }
+
+        return $result;
     }
 
     /**
@@ -231,13 +293,13 @@ class cDbDriverMysqli extends cDbDriverAbstract
      * @inheritdoc
      * @return false|null|object|stdClass
      */
-    public function getResultObject(?string $className = NULL)
+    public function getResultObject(?string $className = null)
     {
-        $result = NULL;
+        $result = null;
         $queryId = $this->_handler->getQueryId();
 
         if ($queryId) {
-            $result = $className == NULL
+            $result = $className === null
                 ? mysqli_fetch_object($queryId)
                 : mysqli_fetch_object($queryId, $className);
         }
@@ -275,14 +337,23 @@ class cDbDriverMysqli extends cDbDriverAbstract
 
     /**
      * @inheritdoc
-     * @return void|cDbDriverMysqli If aggregated handler has no query id, this object is returned,
-     *         otherwise void.
-     * @todo check if $this should be returned
+     * @since CONTENIDO 4.10.2
      */
-    public function free()
+    public function getLastInsertedId(): int|string|null
+    {
+        /** @var mysqli $linkId */
+        $linkId = $this->_handler->getLinkId();
+
+        return ($linkId) ? mysqli_insert_id($linkId) : null;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function free(): void
     {
         if (!is_object($this->_handler->getQueryId())) {
-            return $this;
+            return;
         }
 
         mysqli_free_result($this->_handler->getQueryId());
@@ -292,7 +363,7 @@ class cDbDriverMysqli extends cDbDriverAbstract
     /**
      * @inheritdoc
      */
-    public function escape($string)
+    public function escape(mixed $string): mixed
     {
         if (is_string($string)) {
             /** @var mysqli $linkId */
@@ -473,11 +544,37 @@ class cDbDriverMysqli extends cDbDriverAbstract
     /**
      * @inheritdoc
      */
-    public function disconnect()
+    public function disconnect(): void
     {
         /** @var mysqli $linkId */
         $linkId = $this->_handler->getLinkId();
         mysqli_close($linkId);
+    }
+
+    protected function prepareOptionFlags(mixed $options): array
+    {
+        if (!isset($options) || !is_array($options)) {
+            return [];
+        }
+
+        foreach ($options as $optKey => $optVal) {
+            if ($optKey === MYSQLI_INIT_COMMAND) {
+                // Merge multiple entries for initialization commands `["SET a = '1'", "SET a = '2'"]`
+                // to one command `"SET a = '1', b = '2'"`.
+                if (is_array($optVal)) {
+                    $optVal = implode(
+                        ', ',
+                        array_map(
+                            fn($item) => str_replace('SET ', '', rtrim($item, ';')),
+                            $optVal)
+                    );
+                    $optVal = sprintf('SET %s', $optVal);
+                }
+            }
+            $options[$optKey] = $optVal;
+        }
+
+        return $options;
     }
 
 }

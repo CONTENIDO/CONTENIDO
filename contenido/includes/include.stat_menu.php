@@ -73,4 +73,4 @@ foreach ($availableYears as $yearIterator) {
 }
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['stat_menu']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['stat_menu']);

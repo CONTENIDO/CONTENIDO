@@ -23,15 +23,9 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cArticleContentHelper
 {
+    protected ?cDb $_db = null;
 
     /**
-     * @var ?cDb
-     */
-    protected $_db = null;
-
-    /**
-     * Constructor.
-     *
      * @param ?cDb $db Database instance
      */
     public function __construct(?cDb $db = null)

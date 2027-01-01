@@ -26,62 +26,39 @@ cInclude('includes', 'functions.encoding.php');
  */
 abstract class cSearchBaseAbstract
 {
+    /** Database instance. */
+    protected cDb $db;
 
-    /**
-     * CONTENIDO database object.
-     *
-     * @var cDb
-     */
-    protected $oDB;
+    /** CONTENIDO configuration data. */
+    protected array $cfg;
 
-    /**
-     * CONTENIDO configuration data.
-     *
-     * @var array
-     */
-    protected $cfg;
+    /** Language id of a client. */
+    protected int $lang;
 
-    /**
-     * Language id of a client.
-     *
-     * @var int
-     */
-    protected $lang;
-
-    /**
-     * Client id.
-     *
-     * @var int
-     */
-    protected $client;
-
-    /**
-     * Database instance.
-     *
-     * @var cDb
-     */
-    protected $db;
+    /** Client id. */
+    protected int $client;
 
     /**
      * @deprecated [2023-02-13] Since CONTENIDO 4.10.2, debug flag is no longer needed since 05/2015.
+     *      Handle this with {@see cDebug}.
      */
-    protected $bDebug;
+    protected bool $bDebug;
 
     /**
      * Constructor to create an instance of this class.
      *
-     * Initialises some properties.
+     * Initializes some properties.
      *
      * @param ?cDb $db CONTENIDO database object
-     * @param bool $bDebug Flag to enable debugging (no longer needed, deprecated since CONTENIDO 4.10.2)
+     * @param bool $bDebug Flag to enable debugging, deprecated since CONTENIDO 4.10.2, see {@link bDebug}
      */
-    protected function __construct(?cDb $db = NULL, $bDebug = false)
+    protected function __construct(?cDb $db = null, bool $bDebug = false)
     {
         $this->cfg = cRegistry::getConfig();
         $this->lang = cRegistry::getLanguageId();
         $this->client = cRegistry::getClientId();
         $this->bDebug = $bDebug;
-        $this->db = isset($db) ? $db : cRegistry::getDb();
+        $this->db = $db ?? cRegistry::getDb();
     }
 
     /**
@@ -91,7 +68,7 @@ abstract class cSearchBaseAbstract
      * @param mixed $var The variable to dump
      * @throws cInvalidArgumentException
      */
-    protected function _debug($msg, $var)
+    protected function _debug(string $msg, mixed $var): void
     {
         $dump = $msg . ': ';
         if (is_array($var) || is_object($var)) {
@@ -101,5 +78,4 @@ abstract class cSearchBaseAbstract
         }
         cDebug::out($dump);
     }
-
 }

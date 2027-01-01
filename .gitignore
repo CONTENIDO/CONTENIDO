@@ -16,7 +16,7 @@
 cms/cache/*
 cms/css/*
 !cms/css/.gitignore
-cms/data/config/production/*.local.php
+cms/data/config/*/*.local.php
 cms/data/layouts
 cms/data/logs/*
 cms/data/modules
@@ -42,14 +42,10 @@ contenido/includes/config.php
 !contenido/**/.keep
 
 data/cache/*
-data/config/production/*.local.php
-data/config/production/config.clients.php
-data/config/production/config.php
-data/config/production/config.wysiwyg_tinymce4.php
-data/config/test/*.local.php
-data/config/test/config.clients.php
-data/config/test/config.php
-data/config/test/config.wysiwyg_tinymce4.php
+data/config/*/*.local.php
+data/config/*/config.clients.php
+data/config/*/config.php
+data/config/*/config.wysiwyg_tinymce4.php
 data/cronlog/*.job
 data/logs/*
 !data/**/.keep

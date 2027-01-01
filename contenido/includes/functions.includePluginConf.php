@@ -14,9 +14,7 @@
 
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
-/**
- * @var array $cfg
- */
+$cfg = cRegistry::getConfig();
 
 $plugins = [];
 $pluginFolder = cRegistry::getBackendPath() . $cfg['path']['plugins'];
@@ -27,13 +25,8 @@ if ($cfg['debug']['disable_plugins'] === false) {
     include_once($pluginFolder . 'pim/includes/config.plugin.php');
 
     // Load all active plugins
-    $pluginColl = new PimPluginCollection();
-    $pluginColl->setWhere('active', 1);
-    $pluginColl->setOrder('executionorder ASC');
-    $pluginColl->query();
-
-    while ($plugin = $pluginColl->next()) {
-        $pluginName = $plugin->get('folder');
+    foreach ((new PimPluginCollection())->fetchAllActive() as $pimPlugin) {
+        $pluginName = $pimPlugin->get('folder');
 
         if (is_dir($pluginFolder . $pluginName . '/')) {
             $plugins[] = $pluginName;

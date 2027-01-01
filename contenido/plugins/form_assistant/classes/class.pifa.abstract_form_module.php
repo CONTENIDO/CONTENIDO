@@ -24,7 +24,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 abstract class PifaAbstractFormModule
 {
-
     /**
      * The HTTP GET request method.
      *
@@ -41,91 +40,79 @@ abstract class PifaAbstractFormModule
 
     /**
      * Array of settings as defined for a content type CMS_PIFAFORM.
-     *
-     * @var array
      */
-    protected $_settings = [];
+    protected array $settings = [];
 
     /**
      * The unique ID of the form to be displayed and processed by this module.
      * This ID is read from the given settings (pifaform_idform).
-     *
-     * @var int
      */
-    private $_idform = 0;
+    private int $idform;
 
     /**
      * The current template name to be used when displaying the form.
      * This name usually depends upon the request method to be used.
      * These names are read from the given settings.
-     *
-     * @var string
      */
-    private $_templateName = '';
+    private string $templateName = '';
 
-    /**
-     * @var cSmartyWrapper
-     */
-    private $_tpl = NULL;
+    private cSmartyFrontend $template;
 
     /**
      * @param ?array $settings as defined for cContentTypePifaForm
      *
      * @throws cException
      */
-    public function __construct(?array $settings = NULL)
+    public function __construct(?array $settings = null)
     {
-        $this->_settings = $settings ?? [];
-        $this->_idform = cSecurity::toInteger($this->getSetting('pifaform_idform'));
-        $this->_tpl = cSmartyFrontend::getInstance(true);
+        $this->settings = $settings ?? [];
+        $this->idform = cSecurity::toInteger($this->getSetting('pifaform_idform'));
+        $this->template = cSmartyFrontend::getInstance(true);
     }
 
     public function getSettings(): array
     {
-        return $this->_settings;
+        return $this->settings;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getSetting(string $key, $default = '')
+    public function getSetting(string $key, mixed $default = ''): mixed
     {
-        return $this->_settings[$key] ?? $default;
+        return $this->settings[$key] ?? $default;
     }
 
-    public function setSettings(array $_settings)
+    public function setSettings(array $settings): void
     {
-        $this->_settings = $_settings;
+        $this->settings = $settings;
     }
 
     public function getIdform(): int
     {
-        return $this->_idform;
+        return $this->idform;
     }
 
-    public function setIdform(int $idform)
+    public function setIdform(int $idform): void
     {
-        $this->_idform = $idform;
+        $this->idform = $idform;
     }
 
     public function getTemplateName(): string
     {
-        return $this->_templateName;
+        return $this->templateName;
     }
 
-    public function setTemplateName(string $templateName)
+    public function setTemplateName(string $templateName): void
     {
-        $this->_templateName = $templateName;
+        $this->templateName = $templateName;
     }
 
-    public function getTpl(): cSmartyWrapper
+    public function getTemplate(): cSmartyFrontend
     {
-        return $this->_tpl;
+        return $this->template;
     }
 
-    public function setTpl(cSmartyWrapper $tpl)
+    public function setTemplate(cSmartyFrontend $template): void
     {
-        $this->_tpl = $tpl;
+        $this->template = $template;
     }
 
     /**
@@ -138,10 +125,9 @@ abstract class PifaAbstractFormModule
     }
 
     /**
-     * @return ?string
-     * @throws PifaException|SmartyException
+     * @throws PifaException|\Smarty\Exception|cException
      */
-    public function render(bool $return = false)
+    public function render(bool $return = false): ?string
     {
         // dispatch request method
         switch ($this->_getRequestMethod()) {
@@ -174,15 +160,19 @@ abstract class PifaAbstractFormModule
         $clientConfig = cRegistry::getClientConfig(cRegistry::getClientId());
         $path = $clientConfig['template']['path'];
         if ($return) {
-            return $this->_tpl->fetch($path . $this->getTemplateName());
-        } else {
-            $this->_tpl->display($path . $this->getTemplateName());
-            return null;
+            return $this->template->fetch($path . $this->getTemplateName());
         }
+
+        $this->template->display($path . $this->getTemplateName());
+
+        return null;
     }
 
     /**
      * Handle GET request.
+     *
+     * @param array $values to be displayed in form
+     * @param array $errors to be displayed in form
      */
     abstract protected function doGet(array $values = [], array $errors = []);
 

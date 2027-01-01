@@ -21,19 +21,16 @@ plugin_include(Pifa::getName(), 'classes/class.pifa.external_options_datasource_
  */
 class ExampleOptionsDatasource extends PifaExternalOptionsDatasourceInterface
 {
-
     /**
      * Stores the options as associative array which maps values to labels.
-     *
-     * @var ?array
      */
-    protected $_options = NULL;
+    protected ?array $options = null;
 
     /**
      * Gets options from an external data source and return them as associative
      * array which maps values to labels.
      */
-    protected function _getData(): array
+    protected function getData(): array
     {
         return [
             'n/a' => mi18n("CHOOSE_OPTION"),
@@ -47,10 +44,11 @@ class ExampleOptionsDatasource extends PifaExternalOptionsDatasourceInterface
      */
     public function getOptionLabels(): array
     {
-        if (NULL === $this->_options) {
-            $this->_options = $this->_getData();
+        if ($this->options === null) {
+            $this->options = $this->getData();
         }
-        return array_values($this->_options);
+
+        return array_values($this->options);
     }
 
     /**
@@ -58,9 +56,10 @@ class ExampleOptionsDatasource extends PifaExternalOptionsDatasourceInterface
      */
     public function getOptionValues(): array
     {
-        if (NULL === $this->_options) {
-            $this->_options = $this->_getData();
+        if ($this->options === null) {
+            $this->options = $this->getData();
         }
-        return array_keys($this->_options);
+
+        return array_keys($this->options);
     }
 }

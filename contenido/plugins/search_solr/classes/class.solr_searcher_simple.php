@@ -22,7 +22,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class SolrSearcherSimple extends SolrSearcherAbstract
 {
-
     /**
      * @throws cException if search cannot be performed for empty search term
      */
@@ -59,7 +58,6 @@ class SolrSearcherSimple extends SolrSearcherAbstract
         // $solrClient->setServlet(SolrClient::SEARCH_SERVLET_TYPE,
         // $this->_servlet);
 
-        $results = NULL;
         try {
             $solrQueryResponse = @$solrClient->query($query);
             $response = $solrQueryResponse->getResponse();
@@ -73,6 +71,4 @@ class SolrSearcherSimple extends SolrSearcherAbstract
 
         return $response;
     }
-
 }
-

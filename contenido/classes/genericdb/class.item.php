@@ -356,6 +356,12 @@ abstract class Item extends cItemBaseAbstract
             return false;
         }
 
+        if (!array_key_exists($name, $this->values)) {
+            $this->lasterror = sprintf('Field "%s" not found', $name);
+            cError($this->lasterror);
+            return false;
+        }
+
         if ($safe) {
             return $this->outFilter($this->values[$name]);
         } else {
@@ -522,6 +528,7 @@ abstract class Item extends cItemBaseAbstract
 
     /**
      * Returns current item data as an associative array.
+     * TODO Function should return an empty array instead of `false`.
      *
      * @return array|false
      */
@@ -536,6 +543,7 @@ abstract class Item extends cItemBaseAbstract
         foreach ($this->values as $name => $value) {
             $return[$name] = $this->getField($name);
         }
+
         return $return;
     }
 
@@ -554,7 +562,7 @@ abstract class Item extends cItemBaseAbstract
      * Sets a custom property.
      *
      * @param string $type Specifies the type
-     * @param string $name Specifies the name
+     * @param string|int $name Specifies the name
      * @param mixed $value Specifies the value
      * @param int $clientId Id of client to set property for
      * @return bool
@@ -579,7 +587,7 @@ abstract class Item extends cItemBaseAbstract
      * Returns a custom property.
      *
      * @param string $type Specifies the type
-     * @param string $name Specifies the name
+     * @param string|int $name Specifies the name
      * @param int $clientId Id of client to set property for
      * @return mixed Value of the given property or false
      * @throws cDbException|cException
@@ -603,7 +611,7 @@ abstract class Item extends cItemBaseAbstract
      * Deletes a custom property.
      *
      * @param string $type Specifies the type
-     * @param string $name Specifies the name
+     * @param string|int $name Specifies the name
      * @param int $clientId Id of client to delete properties
      * @return bool
      * @throws cDbException|cInvalidArgumentException

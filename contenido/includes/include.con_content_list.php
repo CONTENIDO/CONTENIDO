@@ -39,19 +39,6 @@ cInclude('includes', 'functions.pathresolver.php');
 $idartlang = cSecurity::toInteger($_REQUEST['idartlang'] ?? '0');
 $idArtLangVersion = $_REQUEST['idArtLangVersion'] ?? '';
 
-$sess->register('encoding');
-
-// Initialize encodings
-if (!isset($encoding) || !is_array($encoding) || count($encoding) == 0) {
-    // Get encodings of all languages
-    $encoding = [];
-    $oLangColl = new cApiLanguageCollection();
-    $oLangColl->select('');
-    while ($oLang = $oLangColl->next()) {
-        $encoding[$oLang->get('idlang')] = $oLang->get('encoding');
-    }
-}
-
 $edit = 'true';
 $scripts = '';
 // export only these content types
@@ -796,9 +783,9 @@ $markSubItem = markSubMenuItem(4, true);
 
 // Replace vars in Script
 // Set urls to file browsers
-$page->set('s', 'IMAGE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=imagebrowser');
-$page->set('s', 'FILE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=filebrowser');
-$page->set('s', 'MEDIA', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=imagebrowser');
+$page->set('s', 'IMAGE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=imagebrowser');
+$page->set('s', 'FILE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=filebrowser');
+$page->set('s', 'MEDIA', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=imagebrowser');
 $page->set('s', 'FRONTEND', cRegistry::getFrontendUrl());
 
 // Add tiny options

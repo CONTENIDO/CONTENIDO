@@ -19,10 +19,10 @@ if (cRegistry::isBackendEditMode()) {
     $text = "CMS_HTML[1]";
 
     // use smarty template to output header text
-    $tpl = cSmartyFrontend::getInstance();
-    $tpl->assign('label', mi18n("LABEL_COPYRIGHT"));
-    $tpl->assign('text', $text);
-    $tpl->display('get.tpl');
+    $template = cSmartyFrontend::getInstance();
+    $template->assign('label', mi18n("LABEL_COPYRIGHT"));
+    $template->assign('text', $text);
+    $template->display('get.tpl');
 }
 
 ?>

@@ -29,16 +29,10 @@ cInclude('includes', 'functions.con.php');
  */
 class cModuleSynchronizer extends cModuleHandler
 {
+    /** The last id of the module that had changed or had added. */
+    private ?int $lastModuleId = null;
 
-    /**
-     * @var int The last id of the module that had changed or had added.
-     */
-    private $lastModuleId = 0;
-
-    /**
-     * @var cApiModuleCollection
-     */
-    private $moduleCollection;
+    private cApiModuleCollection $moduleCollection;
 
     /**
      * @inheritdoc
@@ -52,31 +46,26 @@ class cModuleSynchronizer extends cModuleHandler
     /**
      * This method inserts a new modul in $cfg['tab']['mod'] table if the name of the module doesn't exist.
      *
-     * @param string $oldModulName
-     * @param string $newModulName
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    private function _syncNameInDb(string $oldModulName, string $newModulName)
+    private function syncNameInDb(string $oldModulName, string $newModulName): void
     {
         // If the module doesn't exist in the $cfg['tab']['mod'] table.
-        if (!$this->_existsInTable($oldModulName)) {
+        if (!$this->existsInTable($oldModulName)) {
             // Add new module in db table
-            $this->_addModule($newModulName);
+            $this->addModule($newModulName);
         } elseif ($oldModulName != $newModulName) {
             // Update the name of the module
-            $this->_updateModuleNameInDb($oldModulName, $newModulName);
+            $this->updateModuleNameInDb($oldModulName, $newModulName);
         }
     }
 
     /**
      * Rename css, js and input/output file
      *
-     * @param string $dir
-     * @param string $oldModulName
-     * @param string $newModulName
      * TODO Almost similar to {@see cModuleHandler::renameModule()}, remove redundant logic!
      */
-    private function _renameFiles(string $dir, string $oldModulName, string $newModulName)
+    private function renameFiles(string $dir, string $oldModulName, string $newModulName): void
     {
         $moduleDir = $dir . $newModulName . '/';
         if (cFileHandler::exists($moduleDir . $this->directories['php'] . $oldModulName . '_input.php')) {
@@ -116,13 +105,13 @@ class cModuleSynchronizer extends cModuleHandler
      * @param string $dirNameNew New dir name
      * @return bool true on success or false on failure
      */
-    private function _renameFileAndDir(string $dir, string $dirNameOld, string $dirNameNew): bool
+    private function renameFileAndDir(string $dir, string $dirNameOld, string $dirNameNew): bool
     {
         if (!rename($dir . $dirNameOld, $dir . $dirNameNew)) {
             return false;
         } else {
             // Change names of the files
-            $this->_renameFiles($dir, $dirNameOld, $dirNameNew);
+            $this->renameFiles($dir, $dirNameOld, $dirNameNew);
         }
         return true;
     }
@@ -207,7 +196,7 @@ class cModuleSynchronizer extends cModuleHandler
                 $module->store(true);
             }
 
-            if (($moduleId = $this->_synchronizeFilesystemAndDb($module)) != 0) {
+            if (($moduleId = $this->synchronizeFilesystemAndDb($module)) != 0) {
                 $retIdMod = $moduleId;
             }
 
@@ -238,13 +227,13 @@ class cModuleSynchronizer extends cModuleHandler
      *
      * @param cApiModule $module The module instance
      * @return int Id of last update module
-     * @throws cDbException|cException|cInvalidArgumentException
+     * @throws cDbException|cException|cInvalidArgumentException|DOMException
      */
-    private function _synchronizeFilesystemAndDb(cApiModule $module): int
+    private function synchronizeFilesystemAndDb(cApiModule $module): int
     {
         $moduleId = cSecurity::toInteger($module->getId());
         $returnIdMod = 0;
-        $this->_initByModule($module);
+        $this->initByModule($module);
         // Module doesn't exist in filesystem
         if (!$this->modulePathExists()) {
             $returnIdMod = $moduleId;
@@ -292,7 +281,7 @@ class cModuleSynchronizer extends cModuleHandler
             $newFile = cString::cleanURLCharacters($file);
             // Dir is ok
             if ($newFile == $file) {
-                $this->_syncNameInDb($file, $newFile);
+                $this->syncNameInDb($file, $newFile);
                 continue;
             }
 
@@ -302,15 +291,15 @@ class cModuleSynchronizer extends cModuleHandler
                 $newDirName = $newFile . cString::getPartOfString(md5(time() . rand(0, time())), 0, 4);
 
                 // Rename
-                if ($this->_renameFileAndDir($dir, $file, $newDirName)) {
-                    $this->_syncNameInDb($file, $newDirName);
+                if ($this->renameFileAndDir($dir, $file, $newDirName)) {
+                    $this->syncNameInDb($file, $newDirName);
                 }
                 continue;
             }
 
             // Rename dir old
-            if ($this->_renameFileAndDir($dir, $file, $newFile)) {
-                $this->_syncNameInDb($file, $newFile);
+            if ($this->renameFileAndDir($dir, $file, $newFile)) {
+                $this->syncNameInDb($file, $newFile);
             }
         }
 
@@ -324,9 +313,9 @@ class cModuleSynchronizer extends cModuleHandler
      * @return bool True if the module exists in the db table, otherwise false.
      * @throws cDbException
      */
-    private function _existsInTable(string $alias): bool
+    private function existsInTable(string $alias): bool
     {
-        $id = $this->_getModuleIdByModuleAliasAndClientId($alias);
+        $id = $this->getModuleIdByModuleAliasAndClientId($alias);
         return $id > 0;
     }
 
@@ -337,9 +326,9 @@ class cModuleSynchronizer extends cModuleHandler
      * @param string $newName New module name
      * @throws cDbException
      */
-    private function _updateModuleNameInDb(string $oldName, string $newName)
+    private function updateModuleNameInDb(string $oldName, string $newName): void
     {
-        $moduleId = $this->_getModuleIdByModuleAliasAndClientId($oldName);
+        $moduleId = $this->getModuleIdByModuleAliasAndClientId($oldName);
 
         // If an entry was found
         if ($moduleId > 0) {
@@ -360,7 +349,7 @@ class cModuleSynchronizer extends cModuleHandler
      * @return int The id of module or 0
      * @throws cDbException
      */
-    private function _getModuleIdByModuleAliasAndClientId(string $alias): int
+    private function getModuleIdByModuleAliasAndClientId(string $alias): int
     {
         $where = $this->moduleCollection->prepare(
             "`idclient` = %d AND `alias` = '%s'",
@@ -378,7 +367,7 @@ class cModuleSynchronizer extends cModuleHandler
      * @param string $name Name of the new module
      * @throws cException|cInvalidArgumentException
      */
-    private function _addModule(string $name)
+    private function addModule(string $name): void
     {
         // initializing variables
         $client = cRegistry::getClientId();
@@ -424,7 +413,7 @@ class cModuleSynchronizer extends cModuleHandler
 
         // Save last module id
         if (is_object($mod)) {
-            $this->lastModuleId = $mod->get('idmod');
+            $this->lastModuleId = (int) $mod->get('idmod');
         }
     }
 
@@ -435,13 +424,12 @@ class cModuleSynchronizer extends cModuleHandler
      * @param int $moduleId Id of module
      * @throws cInvalidArgumentException|cException
      */
-    public function setLastModified($timestamp, $moduleId)
+    public function setLastModified(int $timestamp, int $moduleId): void
     {
-        $oMod = new cApiModule(cSecurity::toInteger($moduleId));
+        $oMod = new cApiModule($moduleId);
         if ($oMod->isLoaded()) {
-            $oMod->set('lastmodified', date('Y-m-d H:i:s', $timestamp));
+            $oMod->set('lastmodified', date('Y-m-d H:i:s', $timestamp > 0 ? $timestamp : null));
             $oMod->store(true);
         }
     }
-
 }

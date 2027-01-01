@@ -335,6 +335,4 @@ if ($new == true) {
 }
 $page->set('s', 'IDCLIENT', $idclient);
 
-// Generate template
-//$tpl->generate($cfg['path']['templates'] . $cfg['templates']['client_edit']);
 $page->render();

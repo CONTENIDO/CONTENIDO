@@ -24,28 +24,22 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cModuleFileTranslation extends cModuleHandler
 {
-
     /**
-     * @var string Name of the translation file.
+     * Name of the translation file.
+     * NOTE: Keep this public, it is used for upgrades from CONTENIDO 4.8.
      */
-    static $fileName = '';
+    static string $fileName = '';
 
-    /**
-     * @var array Translation array.
-     */
-    static $langArray = [];
+    /** Translation array. */
+    static array $langArray = [];
 
-    /**
-     * @var array Language info array.
-     */
-    private static $langInfo = [];
+    /** Language info array. */
+    private static array $langInfo = [];
 
-    /**
-     * @var int The id of the module.
-     */
-    static $savedIdMod = NULL;
+    /** The id of the module. */
+    static ?int $savedIdMod = null;
 
-    static $originalTranslationDivider = '=';
+    static string $originalTranslationDivider = '=';
 
     /**
      * Constructor to create an instance of this class.
@@ -53,21 +47,21 @@ class cModuleFileTranslation extends cModuleHandler
      * @param cApiModule|array|int $module The module instance or the module recordset array from the
      *      database or the id of the module
      * @param bool $static if true, it will load once the translation from a file
-     * @param int $overrideIdlang Use different language if not NULL
+     * @param ?int $overrideIdlang Use different language if not null
      * @throws cException|cInvalidArgumentException
      */
-    public function __construct($module = NULL, $static = false, $overrideIdlang = NULL)
+    public function __construct($module = null, bool $static = false, ?int $overrideIdlang = null)
     {
         parent::__construct($module);
 
         // $this->_debug = true;
 
-        if ($this->moduleId != NULL) {
+        if ($this->moduleId != null) {
             $this->modulePath = $this->getModulePath();
         }
 
         // override language if specified
-        if ($overrideIdlang != NULL) {
+        if ($overrideIdlang != null) {
             $this->languageId = $overrideIdlang;
         }
 
@@ -106,53 +100,11 @@ class cModuleFileTranslation extends cModuleHandler
     }
 
     /**
-     * Save the hole translations for an idmod and lang.
-     * For the upgrade/setup.
-     *
-     * @throws cDbException|cException
-     * @todo Remove this to setup routine (see cUpgradeJob_0002), it has nothing to do here!
+     * @deprecated [2026-12-30] Since CONTENIDO 4.11.0-alpha. No replacement is available; this method is retained for upgrades from CONTENIDO 4.8.
      */
-    public function saveTranslations()
+    public function saveTranslations(): void
     {
-        $db = cRegistry::getDb();
-
-        $oLangColl = new cApiLanguageCollection();
-        $languageIds = $oLangColl->getAllIds();
-        $languageIds = array_map('intval', $languageIds);
-        foreach ($languageIds as $languageId) {
-            $sql = 'SELECT * FROM `%s` WHERE `idlang` = %d AND `idmod` = %d';
-            $sql = $db->prepare($sql, cDb::getTableName('mod_translations'), $languageId, $this->moduleId);
-            $db->query($sql);
-
-            self::$fileName = $this->composeTranslationFileName($this->clientId, $languageId);
-
-            $translations = [];
-            while ($db->nextRecord()) {
-                $original = mb_convert_encoding(urldecode(cSecurity::unFilter($db->f('original'))), 'UTF-8');
-                $translation = mb_convert_encoding(urldecode(cSecurity::unFilter($db->f('translation'))), 'UTF-8');
-                $translations[$original] = $translation;
-            }
-
-            $text = $this->readInput();
-            if (!$text) {
-                $text = "";
-            }
-            $text .= $this->readOutput();
-
-            mb_ereg_search_init($text, 'mi18n\(["|\'](.*?)["|\']\)');
-            while (mb_ereg_search()) {
-                $translation = mb_ereg_search_getregs();
-                if (!isset($translations[$translation[1]])) {
-                    $translations[$translation[1]] = $translation[1];
-                }
-            }
-
-            if (count($translations) != 0) {
-                if (!$this->saveTranslationArray($translations)) {
-                    cWarning(__FILE__, __LINE__, 'Could not save translate idmod=' . $this->moduleId . ' !');
-                }
-            }
-        }
+        cDeprecated("The method saveTranslations() is deprecated since CONTENIDO 4.11.0-alpha. No replacement is available; this method is retained for upgrades from CONTENIDO 4.8.");
     }
 
     /**
@@ -188,7 +140,7 @@ class cModuleFileTranslation extends cModuleHandler
     {
         $retArray = [];
 
-        $string = $string . PHP_EOL;
+        $string .= PHP_EOL;
         $words = preg_split(
             '((\r\n)|(\r)|(\n))',
             cString::getPartOfString($string, 0, cString::getStringLength($string) - cString::getStringLength(PHP_EOL))
@@ -221,8 +173,9 @@ class cModuleFileTranslation extends cModuleHandler
      * @param int $clientId Client id to use
      * @param int $languageId Language id to use
      * @return string The file name like `lang_[language]_[COUNTRY].txt`, e.g. `lang_en_US.txt`
+     * @throws cDbException|cException
      */
-    private function composeTranslationFileName(int $clientId, int $languageId): string
+    public function composeTranslationFileName(int $clientId, int $languageId): string
     {
         // Compose the translation file name lang_[language]_[COUNTRY].txt
         $info = $this->getLanguageInfo($clientId, $languageId);
@@ -280,16 +233,12 @@ class cModuleFileTranslation extends cModuleHandler
 
         $escapedArray = [];
         foreach ($wordListArray as $key => $value) {
-            $newKey = cString::ereg_replace("=", "\\=", $key);
-            $newValue = cString::ereg_replace("=", "\\=", $value);
+            $newKey = cString::pregReplace('/=/', '\\=', $key);
+            $newValue = cString::pregReplace('/=/', '\\=', $value);
             $escapedArray[$newKey] = $newValue;
         }
 
-        if (cFileHandler::write($fileName, $this->serializeArray($escapedArray) . "\r\n") === false) {
-            return false;
-        } else {
-            return true;
-        }
+        return cFileHandler::write($fileName, $this->serializeArray($escapedArray) . "\r\n");
     }
 
     /**

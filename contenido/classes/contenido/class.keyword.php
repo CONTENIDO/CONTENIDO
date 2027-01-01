@@ -42,10 +42,13 @@ class cApiKeywordCollection extends ItemCollection
      * @param int $languageId
      * @return cApiKeyword
      * @throws cDbException|cException|cInvalidArgumentException
-     * @todo params w/ defaults should be relocated
      */
-    public function create($keyword, $exp = '', $auto, $self = '', $languageId)
+    public function create($keyword, $exp = '', $auto = null, $self = '', $languageId = null)
     {
+        if ($auto === null || $languageId === null) {
+            throw new cInvalidArgumentException('The auto and languageId arguments are required.');
+        }
+
         $item = $this->createNewItem();
 
         $item->set('keyword', $keyword);

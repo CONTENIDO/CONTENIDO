@@ -21,7 +21,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  *
  * @package    Core
  * @subpackage GenericDB@
- * @template Item
+ * @template TItem as Item
  */
 abstract class ItemCollection extends cItemBaseAbstract
 {
@@ -60,7 +60,7 @@ abstract class ItemCollection extends cItemBaseAbstract
     /**
      * Iterator object for the next() method
      *
-     * @var Item|object
+     * @var TItem|object
      */
     protected $_iteratorItem;
 
@@ -122,7 +122,7 @@ abstract class ItemCollection extends cItemBaseAbstract
     /**
      * Item class instance
      *
-     * @var Item|object
+     * @var TItem|object
      */
     protected $_itemClassInstance;
 
@@ -813,7 +813,7 @@ abstract class ItemCollection extends cItemBaseAbstract
      * Returns the key (table field to use for JOIN clause) for the
      * reverse join partner.
      *
-     * @param Item|object $joinPartnerObj Join partner instance
+     * @param TItem|object $joinPartnerObj Join partner instance
      * @param string $className Join partner class name
      * @return  string  Join partner key (table field)
      */
@@ -935,7 +935,7 @@ abstract class ItemCollection extends cItemBaseAbstract
     /**
      * Advances to the next item in the database.
      *
-     * @return Item|object|false Next object, or false if no more objects
+     * @return TItem|object|false Next object, or false if no more objects
      * @throws cDbException|cException
      */
     public function next()
@@ -971,7 +971,7 @@ abstract class ItemCollection extends cItemBaseAbstract
      *     // Do something with $myItem...
      * }
      * </code>
-     * @return \Generator|Item[]
+     * @return Generator Containing Item instances.
      * @throws cDbException|cException
      * @since CONTENIDO 4.10.2
      */
@@ -983,9 +983,21 @@ abstract class ItemCollection extends cItemBaseAbstract
     }
 
     /**
+     * Similar to {@see ItemCollection::getItems()} but it returns an array of Items instaed of a Generator.
+     *
+     * @return Item[]
+     * @throws cDbException|cException
+     * @since CONTENIDO 4.10.2
+     */
+    public function getItemsArray(): array
+    {
+        return iterator_to_array($this->getItems(), false);
+    }
+
+    /**
      * Fetches the result set related to current loaded primary key as an object.
      *
-     * @return Item|object
+     * @return TItem|object
      * @throws cException
      */
     public function fetchObject(string $className)
@@ -1141,7 +1153,7 @@ abstract class ItemCollection extends cItemBaseAbstract
      *    $results = [
      *        '123' => [
      *            'class' => (string) Class name in lower-case
-     *            'object' => (Item|object) The object instance
+     *            'object' => (TItem|object) The object instance
      *            'items' => (Item[]|object[]|null) Recursive structure
      *        ],
      *        ...
@@ -1169,9 +1181,7 @@ abstract class ItemCollection extends cItemBaseAbstract
     }
 
     /**
-     * Returns the amount of returned items
-     *
-     * @return int Number of rows
+     * Returns the number of rows from the last statement.
      */
     public function count(): int
     {
@@ -1179,10 +1189,28 @@ abstract class ItemCollection extends cItemBaseAbstract
     }
 
     /**
+     * Returns the number of all entries from the table.
+     *
+     * @throws cDbException
+     * @since CONTENIDO 4.10.2
+     */
+    public function countAll(): int
+    {
+        $sql = 'SELECT COUNT(*) AS cnt FROM `%s`';
+        $result = $this->db->query($sql, $this->table);
+        $this->_lastSQL = $sql;
+        if ($result) {
+            $this->db->nextRecord();
+            return cSecurity::toInteger($this->db->f('cnt'));
+        }
+        return 0;
+    }
+
+    /**
      * Loads a single record by its id.
      *
      * @param string|int $id The primary key of the item to load.
-     * @return Item|object The loaded item
+     * @return TItem|object The loaded item
      * @throws cException
      */
     public function fetchById($id)
@@ -1196,11 +1224,43 @@ abstract class ItemCollection extends cItemBaseAbstract
     }
 
     /**
+     * Loads multiple records by ids at once.
+     *
+     * @param string[]|int[] $ids The primary keys of the items to load.
+     * @return TItem[]|object[] The loaded item
+     * @throws cException
+     * @since CONTENIDO 4.10.2
+     */
+    public function fetchByIds(array $ids): array
+    {
+        $ids = array_map(function ($id) {
+            if (is_numeric($id)) {
+                return (int) $id;
+            } elseif (is_string($id)) {
+                return sprintf("'%s'", $this->escape($id));
+            } else {
+                return null;
+            }
+        }, $ids);
+        $ids = array_unique(array_filter($ids));
+
+        if (empty($ids)) {
+            return [];
+        }
+
+        $this->select(
+            $this->prepare('`%s` IN (%s)', $this->getPrimaryKeyName(), implode(',', $ids))
+        );
+
+        return $this->getItemsArray();
+    }
+
+    /**
      * Loads a single object from the database.
      *
      * @param mixed $mItem The primary key of the item to load or a recordset with item data
      *         (array) to inject to the item object.
-     * @return Item|object The newly created object
+     * @return TItem|object The newly created object
      * @throws cException If item class is not set
      */
     public function loadItem($mItem)
@@ -1212,10 +1272,7 @@ abstract class ItemCollection extends cItemBaseAbstract
             ));
         }
 
-        if (!is_object($this->_iteratorItem)) {
-            $this->_iteratorItem = new $this->_itemClass();
-        }
-        $obj = clone $this->_iteratorItem;
+        $obj = $this->getIteratorItemInstance();
 
         if (is_array($mItem)) {
             $obj->loadByRecordSet($mItem);
@@ -1227,11 +1284,26 @@ abstract class ItemCollection extends cItemBaseAbstract
     }
 
     /**
+     * Creates an empty item instance and returns it back.
+     *
+     * @return TItem|object The newly created object.
+     * @since CONTENIDO 4.10.2
+     */
+    protected function getIteratorItemInstance()
+    {
+        if (!is_object($this->_iteratorItem)) {
+            $this->_iteratorItem = new $this->_itemClass();
+        }
+
+        return clone $this->_iteratorItem;
+    }
+
+    /**
      * Creates a new item in the table and loads it afterward.
      *
-     * @param string|array $data [optional] Parameter for direct input of primary key value
+     * @param int|string|array $data [optional] Parameter for direct input of primary key value
      *      (string) or multiple column name - value pairs
-     * @return Item|object The newly created object
+     * @return TItem|object The newly created object
      * @throws cInvalidArgumentException|cDbException|cException
      */
     public function createNewItem($data = NULL)
@@ -1276,11 +1348,55 @@ abstract class ItemCollection extends cItemBaseAbstract
     }
 
     /**
+     * Inserts the passed item as a new entry in the database.
+     *
+     * Contrary to {@see ItemCollection::createNewItem()} this function accepts a previous set item instance,
+     * generates the database entry out of it, and sets the primary key value with the inserted id.
+     *
+     * @param TItem|object $item The instance of a Item class to save in the database.
+     * @since CONTENIDO 4.10.2
+     */
+    public function insertNewItem($item): bool
+    {
+        $data = $item->toArray(false);
+
+        $this->_executeCallbacks(self::CREATE_BEFORE, $this->_itemClass, $data);
+
+        $db = $this->_getSecondDBInstance();
+
+        // Prepare the primary key value and the data depending on the type of $data
+        if (array_key_exists($this->getPrimaryKeyName(), $data)) {
+            unset($data[$this->getPrimaryKeyName()]);
+        }
+
+        // Build the insert statement and execute it
+        $sql = $db->buildInsert($this->table, $data);
+        $db->query($sql);
+
+        if ($db->affectedRows() == 0) {
+            $this->_executeCallbacks(self::CREATE_FAILURE, $this->_itemClass, $data);
+
+            return false;
+        } else {
+            $lastInsertedId = $db->getDriver()->getLastInsertedId();
+            if ($lastInsertedId !== null) {
+                $data[$this->getPrimaryKeyName()] = $lastInsertedId;
+                $item->loadByRecordSet($data);
+                $this->_executeCallbacks(self::CREATE_SUCCESS, $this->_itemClass, $data);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Inserts a new item entry by using an existing item entry.
      *
-     * @param Item|object $srcItem Source Item instance to copy
+     * @param TItem|object $srcItem Source Item instance to copy
      * @param array $fieldsToOverwrite Associative list of fields to overwrite.
-     * @return Item|object|NULL
+     * @return TItem|object|NULL
      * @throws cDbException|cException
      * @throws cInvalidArgumentException If Item class doesn't match the defined _itemClass property
      *      or passed Item instance has no loaded recordset
@@ -1376,7 +1492,7 @@ abstract class ItemCollection extends cItemBaseAbstract
         return $this->getIdsByWhereClause($where);
     }
 
-     /**
+    /**
      * Returns all specified fields of the records in the table that match
      * the criteria in the provided WHERE clause.
      *
@@ -1407,18 +1523,25 @@ abstract class ItemCollection extends cItemBaseAbstract
         } else {
             // Escape fields
             $escapedFields = array_map([$db, 'escape'], $fields);
-            $fieldsSql = '`' . implode('`, `', $escapedFields) . '`';
+            $fieldsSql = sprintf('`%s`', implode('`, `', $escapedFields));
         }
 
-        $where = empty($where) ? '' : 'WHERE ' . $where;
-        $groupBy = empty($groupBy) ? '' : ' GROUP BY ' . $groupBy;
-        $orderBy = empty($orderBy) ? '' : ' ORDER BY ' . $orderBy;
-        $limit = empty($limit) ? '' : ' LIMIT ' . $limit;
+        $selectParts = array_filter([
+            // Enable line below to add the source as a prefix to the SQL comment
+            //sprintf("-- %s\n", __METHOD__),
+            'SELECT',
+            $fieldsSql,
+            'FROM',
+            sprintf('`%s`', $this->table),
+            empty($where) ? '' : sprintf(' WHERE %s', $where),
+            empty($groupBy) ? '' : sprintf(' GROUP BY %s', $groupBy),
+            empty($orderBy) ? '' : sprintf(' ORDER BY %s', $orderBy),
+            empty($limit) ? '' : sprintf(' LIMIT %s', $limit),
+        ]);
 
         // Get all fields
         $entries = [];
-        $sql = 'SELECT ' . $fieldsSql . ' FROM `' . $this->table . '`' . $where . $groupBy . $orderBy . $limit;
-        $db->query($sql);
+        $db->query(implode(' ', $selectParts));
         while ($db->nextRecord()) {
             $data = [];
             foreach ($fields as $field) {

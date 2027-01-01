@@ -44,4 +44,4 @@ if (cString::findFirstPos($auth->getPerms(), 'sysadmin') !== false) {
     $tpl->set('s', 'NEWCLIENT', '<a class="con_func_button addfunction_disabled" href="#">' . i18n("Only sysadmins can create clients") . '</a>');
 }
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['client_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['client_left_top']);

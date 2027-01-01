@@ -148,11 +148,11 @@ if ($art->getField('created')) {
     $col = new cApiInUseCollection();
 
     // Remove all own marks
-    $col->removeSessionMarks($sess->id);
+    $col->removeSessionMarks($sess->getId());
     $obj = $col->checkMark('article', $art->getField('idartlang'));
 
     if ($obj === false || $obj->get('userid') == $auth->getUserId()) {
-        $col->markInUse('article', $art->getField('idartlang'), $sess->id, $auth->getUserId());
+        $col->markInUse('article', $art->getField('idartlang'), $sess->getId(), $auth->getUserId());
         $disabled = '';
     } else {
         $vuser = new cApiUser($obj->get('userid'));
@@ -174,8 +174,7 @@ if ($art->getField('created')) {
         || $versioning->getState() == $versioning::STATE_SIMPLE && $articleType != 'version'
         || $versioning->getState() == $versioning::STATE_DISABLED) {
         $tpl->set('s', 'DISABLED', '');
-        $tpl->set('s', 'REASON', '')
-;
+        $tpl->set('s', 'REASON', '');
     } else {
         $disabled = 'disabled="disabled"';
         $tpl->set('s', 'DISABLED', ' ' . $disabled);
@@ -185,23 +184,21 @@ if ($art->getField('created')) {
         $tpl->set('s', 'IS_DATETIMEPICKER_DISABLED', 0);
         $tpl->set('s', 'BUTTONIMAGE', 'but_ok.gif');
         $tpl->set('s', 'BUTTONDISABLE', $disabled);
-        $tpl->set('s', 'REASON', '')
-;
+        $tpl->set('s', 'REASON', '');
     } else {
         $tpl->set('s', 'IS_DATETIMEPICKER_DISABLED', 1);
         $tpl->set('s', 'BUTTONIMAGE', 'but_ok_off.gif');
         $tpl->set('s', 'BUTTONDISABLE', $disabled);
-        $tpl->set('s', 'REASON', '')
-;
+        $tpl->set('s', 'REASON', '');
     }
 }
 
 // Assign head values to page
-$lang_short = cString::getPartOfString(cString::toLowerCase($belang), 0, 2);
+$languageCode = cRegistry::getBackendLanguageCode();
 $langscripts = '';
-if ($lang_short != 'en') {
-    $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $lang_short . '.js')) . "\n"
-        . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $lang_short . '.js'));
+if ($languageCode !== 'en') {
+    $langscripts = cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/timepicker-' . $languageCode . '.js')) . "\n"
+        . cHTMLScript::external(cAsset::backend('scripts/jquery/plugins/datepicker-' . $languageCode . '.js'));
 }
 $tpl->set('s', 'CAL_LANG', $langscripts);
 $tpl->set('s', 'DISPLAY_MENU', 1);
@@ -247,7 +244,6 @@ $tpl->set('s', 'PAGE_TITLE', conHtmlSpecialChars(cSecurity::unFilter(stripslashe
 $tpl->set('s', 'ALIAS', cSecurity::unFilter(stripslashes($art->getField('urlname'))));
 
 // Assign Meta-Tags elements
-$availableTags = conGetAvailableMetaTagTypes();
 $managedTypes = [
     'author',
     'description',
@@ -261,21 +257,26 @@ $managedTypes = [
 $metaPreview = [];
 
 // Set meta-tags values
-foreach ($availableTags as $key => $value) {
-    $contentMetaValue = conGetMetaValue($art->getField('idartlang'), $key, $art->getField('version'));
+$metaTypeService = new cMetaTypeService();
+foreach ($metaTypeService->getAll() as $metaType) {
+    $contentMetaValue = conGetMetaValue(
+        $art->getField('idartlang'),
+        $metaType->getId(),
+        $art->getField('version')
+    );
     $contentMetaValue = str_replace('"', '', $contentMetaValue);
 
     $metaPreview[] = [
-        'fieldname' => $value['fieldname'],
-        'name' => $value['metatype'],
+        'fieldname' => $metaType->get('fieldname'),
+        'name' => $metaType->get('metatype'),
         'content' => cSecurity::unFilter(stripslashes($contentMetaValue))
     ];
 
     // Set meta values to inputs
-    if (in_array($value['metatype'], $managedTypes)) {
-        if ($value['metatype'] == 'robots') {
-            if (conGetMetaValue($art->getField('idartlang'), $key) == '') {
-                conSetMetaValue($art->getField('idartlang'), $key, 'index, follow');
+    if (in_array($metaType->get('metatype'), $managedTypes)) {
+        if ($metaType->get('metatype') == 'robots') {
+            if (conGetMetaValue($art->getField('idartlang'), $metaType->getId()) == '') {
+                conSetMetaValue($art->getField('idartlang'), $metaType->getId(), 'index, follow');
 
                 $i = 0;
                 foreach ($metaPreview as $k => $metaRow) {
@@ -293,31 +294,34 @@ foreach ($availableTags as $key => $value) {
                 $tpl->set('s', cString::toUpperCase($instruction), 'checked');
             }
         } else {
-            $metaType = conHtmlSpecialChars(cSecurity::unFilter(stripslashes($contentMetaValue)));
-            $tpl->set('s', cString::toUpperCase($value['metatype']), str_replace('\\', '', $metaType));
+            $metaTypeValue = conHtmlSpecialChars(cSecurity::unFilter(stripslashes($contentMetaValue)));
+            $tpl->set(
+                's',
+                cString::toUpperCase($metaType->get('metatype')), str_replace('\\', '', $metaTypeValue)
+            );
         }
 
         continue;
     }
 
     // Create add and edit MetaTag form BLOCK
-    switch ($value['fieldtype']) {
+    switch ($metaType->get('fieldtype')) {
         case 'text':
             $element = '<input ' . $disabled . '
                             class="metaTag"
                             type="text"
-                            name="META' . $value['metatype'] . '"
-                            id="META' . $value['metatype'] . '"
+                            name="META' . $metaType->get('metatype') . '"
+                            id="META' . $metaType->get('metatype') . '"
                             size="24"
-                            maxlength=' . $value['maxlength'] . '
+                            maxlength=' . $metaType->get('maxlength') . '
                             value="' . conHtmlSpecialChars($contentMetaValue) . '">';
 
             break;
         case 'textarea':
             $element = '<textarea ' . $disabled . '
                             class="metaTag"
-                            name="META' . $value['metatype'] . '"
-                            id="META' . $value['metatype'] . '"
+                            name="META' . $metaType->get('metatype') . '"
+                            id="META' . $metaType->get('metatype') . '"
                             rows="3"
                         >' . cSecurity::unFilter(stripslashes($contentMetaValue)) . '</textarea>';
 
@@ -326,10 +330,10 @@ foreach ($availableTags as $key => $value) {
             $element = '<input ' . $disabled . '
                             class="metaTag datepickerTextbox"
                             type="text"
-                            name="META' . $value['metatype'] . '"
-                            id="META' . $value['metatype'] . '"
+                            name="META' . $metaType->get('metatype') . '"
+                            id="META' . $metaType->get('metatype') . '"
                             size="24"
-                            maxlength=' . $value['maxlength'] . '
+                            maxlength=' . $metaType->get('maxlength') . '
                             value="' . conHtmlSpecialChars($contentMetaValue) . '">';
 
             break;
@@ -339,7 +343,7 @@ foreach ($availableTags as $key => $value) {
     $tpl->set('d', 'ARTICLE_ID', $idart);
     $tpl->set('d', 'CAT_ID', $idcat);
     $tpl->set('d', 'METAFIELDTYPE', $element);
-    $tpl->set('d', 'METATITLE', $value['metatype'] . ':');
+    $tpl->set('d', 'METATITLE', $metaType->get('metatype') . ':');
 
     if ($versioning->getState() == $versioning::STATE_SIMPLE && $articleType == 'current'
         || $versioning->getState() == $versioning::STATE_ADVANCED && $articleType == 'editable'
@@ -351,7 +355,7 @@ foreach ($availableTags as $key => $value) {
             "Con.showConfirmation('" .
             i18n('Are you sure to delete this Meta tag?') . "' ,
                     function() {
-                        deleteMetaTag(" . $value['idmetatype'] . "," . $idart . "," . $idcat . "," . $art->getField('idartlang') . ");
+                        deleteMetaTag(" . $metaType->getId() . "," . $idart . "," . $idcat . "," . $art->getField('idartlang') . ");
                     }
             ); "
         );
@@ -614,11 +618,12 @@ $tpl2->set('s', 'METATITLE', i18n('New meta tag') . ' ' . $infoButton->render())
 $db->query("SHOW FIELDS FROM `%s`", cDb::getTableName('meta_type'));
 
 while ($db->nextRecord()) {
-    if ($db->f('Field') == 'idmetatype') {
+    $_field = $db->f('Field');
+    if ($_field == 'idmetatype') {
         continue;
     }
 
-    switch ($db->f('Field')) {
+    switch ($_field) {
         case 'fieldtype':
             $tpl2->set('d', 'METATITLE', i18n('Field Type'));
             break;
@@ -632,31 +637,26 @@ while ($db->nextRecord()) {
             $tpl2->set('d', 'METATITLE', i18n('Meta Attribute'));
             break;
         default:
-            $tpl2->set('d', 'METATITLE', i18n($db->f('Field')));
+            $tpl2->set('d', 'METATITLE', i18n($_field));
             break;
     }
 
-    if (is_array($result[$db->f('Field')])) {
-        $str = '<select id="META' . $db->f('Field') . '" name="META' . $db->f('Field') . '" ' . $disabled . '>';
-        foreach ($result[$db->f('Field')] as $item) {
-            $str .= '<option value="' . $item . '">' . $item . '</option>';
+    $_fieldKey = sprintf('META%s', $_field);
+
+    if (is_array($result[$_field])) {
+        $htmlElement = new cHTMLSelectElement($_fieldKey, '', $_fieldKey, !empty($disabled)); // $disabled: '' or 'disabled="disabled"'
+        foreach ($result[$_field] as $item) {
+            $htmlElement->appendOptionElement(new cHTMLOptionElement($item, $item));
         }
-        $str .= '<select>';
     } else {
-        $str = '<input
-                    type="text"
-                    ' . $disabled . '
-                    onblur="restoreOnBlur(this, \'' . $result[$db->f('Field')] . '\')"
-                    onfocus="clearOnFocus(this, \'' . $result[$db->f('Field')] . '\');"
-                    value="' . $result[$db->f('Field')] . '"
-                    maxlength="255"
-                    id="META' . $db->f('Field') . '"
-                    name="META' . $db->f('Field') . '"
-                    class="text_medium"
-                >';
+        $htmlElement = new cHTMLTextbox($_fieldKey, $result[$_field], 24, 255, $_fieldKey);
+        $htmlElement->setDisabled(!empty($disabled))
+            ->setClass('text_medium')
+            ->setEvent('onblur', "restoreOnBlur(this, '$result[$_field]');")
+            ->setEvent('onfocus', "clearOnFocus(this, '$result[$_field]');");
     }
 
-    $tpl2->set('d', 'METAFIELDTYPE', $str);
+    $tpl2->set('d', 'METAFIELDTYPE', $htmlElement->render());
     $tpl2->next();
 }
 
@@ -665,11 +665,11 @@ if (cPermission::checkSysadminPermission($auth->getPerms())) {
     // disable/grey out button if a non-editable version is selected
     if ($versioning->getState() == $versioning::STATE_SIMPLE && $articleType != 'current'
         || $versioning->getState() == $versioning::STATE_ADVANCED && $articleType != 'editable') {
-        $tpl->set('s', 'ADDMETABTN', '<img src="images/but_art_new_off.png" id="addMetaDisabled" alt="">');
+        $tpl->set('s', 'ADDMETABTN', '<img src="images/but_art_new_off.png" id="addMetaDisabled" title="">');
     } else {
-        $tpl->set('s', 'ADDMETABTN', '<img src="images/but_art_new.gif" id="addMeta" alt="">');
+        $tpl->set('s', 'ADDMETABTN', '<img src="images/but_art_new.gif" id="addMeta" title="' . i18n("New meta tag") . '">');
     }
-    $tpl->set('s', 'ADDNEWMETA', $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['con_meta_addnew'], true));
+    $tpl->set('s', 'ADDNEWMETA', $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['con_meta_addnew']));
 } else {
     $tpl->set('s', 'ADDMETABTN', '&nbsp;');
     $tpl->set('s', 'ADDNEWMETA', '&nbsp;');
@@ -695,12 +695,19 @@ foreach ($metaPreview as $metaRow) {
 }
 
 // render meta-tags preview
-$tpl->set('s', 'META_TAGS', $tpl2->generate($cfg['path']['templates'] . 'template.con_meta_edit_form_preview.html', true));
+$tpl->set('s', 'META_TAGS', $tpl2->fetch($cfg['path']['templates'] . 'template.con_meta_edit_form_preview.html'));
 
 // Assign bottom js values
 if (0 != $idart && 0 != $idcat) {
-    $script = 'artObj.setProperties("' . $idart . '", "' . $art->getField('idartlang') . '", "';
-    $script .= $idcat . '", "' . $idcatlang . '", "' . $idcatart . '", "' . $lang . '");';
+    $script = sprintf(
+        'artObj.setProperties(%d, %d, %d, %d, %d, %d);',
+        $idart,
+        $art->getField('idartlang'),
+        $idcat,
+        $idcatlang,
+        $idcatart,
+        $lang
+    );
 } else {
     $script = 'artObj.reset();';
 }
@@ -708,4 +715,4 @@ $tpl->set('s', 'DATAPUSH', $script);
 $tpl->set('s', 'PATH_TO_CALENDER_PIC', cRegistry::getBackendUrl() . $cfg['path']['images'] . 'calendar.gif');
 
 // Generate the template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['con_meta_edit_form']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['con_meta_edit_form']);

@@ -48,31 +48,20 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PiModRewriteUrlStackService
 {
+    /** Self-instance */
+    private static ?PiModRewriteUrlStackService $instance = null;
 
-    /**
-     * @var PiModRewriteUrlStackService Self-instance
-     */
-    private static $instance;
+    /** Database object */
+    private cDb $db;
 
-    /**
-     * @var cDb Database object
-     */
-    private $db;
+    /** Array for urls */
+    private array $urls = [];
 
-    /**
-     * @var array Array for urls
-     */
-    private $urls = [];
+    /** Url stack array */
+    private array $urlStack = [];
 
-    /**
-     * @var array Url stack array
-     */
-    private $urlStack = [];
-
-    /**
-     * @var array CONTENIDO related parameter array
-     */
-    private $conParams = [
+    /** CONTENIDO related parameter array */
+    private array $conParams = [
         'idcat' => 1,
         'idart' => 1,
         'lang' => 1,
@@ -81,10 +70,8 @@ class PiModRewriteUrlStackService
         'idartlang' => 1,
     ];
 
-    /**
-     * @var int Language id
-     */
-    private $languageId;
+    /** int Language id */
+    private int $languageId;
 
     /**
      * Constructor, sets some properties.
@@ -111,7 +98,7 @@ class PiModRewriteUrlStackService
      *
      * @param string $url Url, like front_content.php?idcat=123...
      */
-    public function add(string $url)
+    public function add(string $url): void
     {
         $url = PiModRewrite::urlPreClean($url);
         if (isset($this->urls[$url])) {
@@ -225,7 +212,7 @@ class PiModRewriteUrlStackService
      *
      * @throws cDbException|cInvalidArgumentException
      */
-    private function chunkSetPrettyUrlParts(string $stackId)
+    private function chunkSetPrettyUrlParts(string $stackId): void
     {
         // collect stack parameter to get urlpath, and the urlname of pretty url is to create
         $stack = array_filter($this->urlStack, function ($item) {

@@ -182,7 +182,7 @@ $headCode = cHTMLLinkTag::stylesheet($backendUrl . cAsset::backend('styles/jquer
 
 $form = '
     <form id="con_tpl_visedit" name="tpl_visedit" action="' . $backendUrl . 'main.php">
-    <input type="hidden" name="' . $sess->name . '" value="' . $sess->id . '"' . $sElemClosing . '>
+    <input type="hidden" name="' . $sess->name . '" value="' . $sess->getId() . '"' . $sElemClosing . '>
     <input type="hidden" name="idtpl" value="' . $idtpl . '"' . $sElemClosing . '>
     <input type="hidden" name="frame" value="' . $frame . '"' . $sElemClosing . '>
     <input type="hidden" name="area" value="' . $area . '"' . $sElemClosing . '>
@@ -200,7 +200,5 @@ $actionControl = new cHTMLDiv($saveButton, 'con_visedit_action_control');
 $code = preg_replace("/<\/head(.*)>/i", $headCode . '</head\\1>', $code);
 $code = preg_replace("/<body(.*)>/i", "<body\\1>" . $form . $actionControl, $code);
 $code = preg_replace("/<\/body(.*)>/i", '</form></body\\1>', $code);
-
-#mp_d(htmlspecialchars($code));
 
 eval("?>\n" . $code . "\n<?php\n");

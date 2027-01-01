@@ -35,120 +35,51 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cArticleOverviewHelper
 {
+    protected cDb $_db;
+
+    protected cAuth $_auth;
+
+    protected cPermission $_perm;
+
+    protected array $_articles;
+
+    protected int $_languageId;
+
+    protected int $_clientId;
+
+    protected int $_categoryId;
+
+    protected ?string $_databaseTime = null;
+
+    protected ?string $_textDirection = null;
+
+    protected ?array $_articleMarks = null;
+
+    protected ?array $_articleTemplateInfos = null;
+
+    protected ?array $_categoryTemplateInfos = null;
+
+    protected ?array $_articleInMultipleUse = null;
+
+    protected ?string $_categoryBreadcrumb = null;
+
+    protected ?bool $_hasArticleContentSyncPermission = null;
+
+    protected ?bool $_hasArticleEditContentPermission = null;
+
+    protected ?bool $_hasArticleEditPermission = null;
+
+    protected ?bool $_hasArticleLockPermission = null;
+
+    protected ?bool $_hasArticleMakeStartPermission = null;
+
+    protected ?bool $_hasArticleDuplicatePermission = null;
+
+    protected ?bool $_hasArticleMakeOnlinePermission = null;
+
+    protected ?bool $_hasArticleDeletePermission = null;
 
     /**
-     * @var cDb
-     */
-    protected $_db;
-
-    /**
-     * @var cAuth
-     */
-    protected $_auth;
-
-    /**
-     * @var cPermission
-     */
-    protected $_perm;
-
-    /**
-     * @var array
-     */
-    protected $_articles;
-
-    /**
-     * @var int
-     */
-    protected $_languageId;
-
-    /**
-     * @var int
-     */
-    protected $_clientId;
-
-    /**
-     * @var int
-     */
-    protected $_categoryId;
-
-    /**
-     * @var ?string
-     */
-    protected $_databaseTime;
-
-    /**
-     * @var ?string
-     */
-    protected $_textDirection;
-
-    /**
-     * @var ?array
-     */
-    protected $_articleMarks;
-
-    /**
-     * @var ?array
-     */
-    protected $_articleTemplateInfos;
-
-    /**
-     * @var ?array
-     */
-    protected $_categoryTemplateInfos;
-
-    /**
-     * @var ?array
-     */
-    protected $_articleInMultipleUse;
-
-    /**
-     * @var ?string
-     */
-    protected $_categoryBreadcrumb;
-
-    /**
-     * @var ?bool
-     */
-    protected $_hasArticleContentSyncPermission;
-
-    /**
-     * @var ?bool
-     */
-    protected $_hasArticleEditContentPermission;
-
-    /**
-     * @var ?bool
-     */
-    protected $_hasArticleEditPermission;
-
-    /**
-     * @var ?bool
-     */
-    protected $_hasArticleLockPermission;
-
-    /**
-     * @var ?bool
-     */
-    protected $_hasArticleMakeStartPermission;
-
-    /**
-     * @var ?bool
-     */
-    protected $_hasArticleDuplicatePermission;
-
-    /**
-     * @var ?bool
-     */
-    protected $_hasArticleMakeOnlinePermission;
-
-    /**
-     * @var ?bool
-     */
-    protected $_hasArticleDeletePermission;
-
-    /**
-     * Constructor.
-     *
      * @param cDb $db Database instance
      * @param cAuth $auth Auth instance
      * @param cPermission $perm Permission instance
@@ -158,9 +89,14 @@ class cArticleOverviewHelper
      * @param int $client Client id
      */
     public function __construct(
-        cDb $db, cAuth $auth, cPermission $perm, array $articles, int $idcat, int $lang, int $client
-    )
-    {
+        cDb $db,
+        cAuth $auth,
+        cPermission $perm,
+        array $articles,
+        int $idcat,
+        int $lang,
+        int $client
+    ) {
         $this->_db = $db;
         $this->_auth = $auth;
         $this->_perm = $perm;
@@ -172,10 +108,8 @@ class cArticleOverviewHelper
 
     /**
      * Articles list setter.
-     *
-     * @return void
      */
-    public function setArticles(array $articles)
+    public function setArticles(array $articles): void
     {
         $this->_articles = $articles;
     }
@@ -273,8 +207,8 @@ class cArticleOverviewHelper
     public function getArticleInUseUser(int $idartlang): ?cApiUser
     {
         if ($this->isArticleInUse($idartlang)) {
-            $userid = $this->_articleMarks[$idartlang];
-            return new cApiUser($userid);
+            $userid = $this->_articleMarks[$idartlang] ?? null;
+            return $userid ? new cApiUser($userid) : null;
         }
 
         return null;
@@ -284,10 +218,9 @@ class cArticleOverviewHelper
      * Returns the article template info array.
      *
      * @param int $idartlang Article language id
-     * @return array|mixed
      * @throws cDbException
      */
-    public function getArticleTemplateInfo(int $idartlang)
+    public function getArticleTemplateInfo(int $idartlang): array
     {
         $idartlang = cSecurity::toInteger($idartlang);
 
@@ -333,7 +266,7 @@ class cArticleOverviewHelper
             }
         }
 
-        return $tplInfo;
+        return (array) $tplInfo;
     }
 
     /**

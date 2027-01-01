@@ -118,9 +118,9 @@ class cApiTemplateCollection extends ItemCollection
      * @param int $clientId
      * @throws cDbException|cException
      */
-    public function selectDefaultTemplate($clientId): ?cApiTemplate
+    public function selectDefaultTemplate(int $clientId): ?cApiTemplate
     {
-        $this->select('`defaulttemplate` = 1 AND `idclient` = %d', $clientId);
+        $this->select('`defaulttemplate` = 1 AND `idclient` = %d', (string) $clientId);
         return (($item = $this->next()) instanceof cApiTemplate) ? $item : null;
     }
 
@@ -134,11 +134,8 @@ class cApiTemplateCollection extends ItemCollection
     public function fetchByIdLay($layoutId): array
     {
         $this->select(sprintf('`idlay` = %d', $layoutId));
-        $entries = [];
-        while ($entry = $this->next()) {
-            $entries[] = clone $entry;
-        }
-        return $entries;
+
+        return $this->getItemsArray();
     }
 
     /**

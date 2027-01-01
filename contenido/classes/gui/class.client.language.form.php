@@ -111,7 +111,6 @@ class cGuiClientLanguageForm
      * Renders this cGuiClientLanguageForm and either returns ist markup or echoes it immediately.
      *
      * @param bool $return If true, then return markup, else echo immediately
-     * @return ?string
      * @throws cDbException|cException|cInvalidArgumentException
      */
     public function render(bool $return = true): ?string

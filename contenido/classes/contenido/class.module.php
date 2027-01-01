@@ -583,6 +583,15 @@ class cApiModule extends Item
                 if ($value == '') {
                     $value = i18n('- Unnamed module -');
                 }
+                break;
+            case 'deletable':
+            case 'static':
+                $value = ($value == 1) ? 1 : 0;
+                break;
+            case 'idmod':
+            case 'idclient':
+                $value = cSecurity::toInteger($value);
+                break;
         }
 
         return $value;
@@ -894,6 +903,7 @@ class cApiModule extends Item
             case 'static':
                 $value = ($value == 1) ? 1 : 0;
                 break;
+            case 'idmod':
             case 'idclient':
                 $value = cSecurity::toInteger($value);
                 break;
@@ -966,7 +976,7 @@ class cApiModule extends Item
 
         foreach ($containerConfigurations as $key3 => $value3) {
             // Convert special characters and escape backslashes!
-            $tmp = conHtmlSpecialChars($value3);
+            $tmp = conHtmlSpecialChars(cSecurity::toString($value3));
             $tmp = str_replace('\\', '\\\\', $tmp);
 
             $CiCMS_Values[] = $CiCMS_Var . '[' . $key3 . '] = "' . $tmp . '";';

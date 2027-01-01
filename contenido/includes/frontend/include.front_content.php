@@ -101,17 +101,6 @@ $perm = cRegistry::getPerm();
 // $sess->register('cfgClient');
 // $sess->register('errsite_idcat');
 // $sess->register('errsite_idart');
-$sess->register('encoding');
-
-// get encodings of all languages
-if (!isset($encoding) || !is_array($encoding) || count($encoding) == 0) {
-    $oLangColl = new cApiLanguageCollection();
-    $oLangColl->select('');
-    $encoding = [];
-    while ($oLang = $oLangColl->next()) {
-        $encoding[$oLang->get('idlang')] = $oLang->get('encoding');
-    }
-}
 
 // Check frontend globals
 // TODO Should be outsourced into startup process but requires a better detection (frontend or backend)
@@ -149,7 +138,7 @@ if (!isset($lang)) {
     // __FRONTEND_PATH__/data/config/config.php use it, else use the first
     // language of this client
     if (isset($load_lang)) {
-        // load_client is set in __FRONTEND_PATH__/data/config/config.php
+        // load_lang is set in __FRONTEND_PATH__/data/config/config.php
         $lang = $load_lang;
     } else {
         $oClientLangColl = new cApiClientLanguageCollection();
@@ -175,7 +164,7 @@ if (!$idcat) {
 }
 
 // Send HTTP header with encoding
-header("Content-Type: text/html; charset={$encoding[$lang]}");
+header(sprintf('Content-Type: text/html; charset=%s', cRegistry::getEncoding($lang)));
 
 // If http global logout is set e.g. front_content.php?logout=true, log out the
 // current user.
@@ -254,7 +243,7 @@ if ($idcatart) {
             $tpl = new cTemplate();
             $tpl->set('s', 'ERROR_TITLE', "Fatal error");
             $tpl->set('s', 'ERROR_TEXT', "No start article for this category.");
-            $tpl->generate($errtpl);
+            $tpl->display($errtpl);
             exit();
         } else {
             header($errsite);
@@ -282,7 +271,7 @@ if ($idcatart) {
             $tpl = new cTemplate();
             $tpl->set('s', 'ERROR_TITLE', "Fatal error");
             $tpl->set('s', 'ERROR_TEXT', "No start article for this category.");
-            $tpl->generate($errtpl);
+            $tpl->display($errtpl);
             exit();
         } else {
             header($errsite);
@@ -324,7 +313,7 @@ if (!cRegistry::getBackendSessionId() && ($idartlang === false || $online != tru
             $tpl->set('s', 'CONTENIDO_PATH', $backendUrl);
             $tpl->set('s', 'ERROR_TITLE', i18n('Error page'));
             $tpl->set('s', 'ERROR_TEXT', i18n('Error article/category not found!'));
-            $tpl->generate($errtpl);
+            $tpl->display($errtpl);
         }
         exit();
     } else {
@@ -350,7 +339,7 @@ $inUse = false;
 $allow = false;
 $view = false;
 if ($contenido) {
-    $perm->load_permissions();
+    $perm->loadPermissions();
 
     // Change mode edit / view
     if (isset($changeview)) {
@@ -369,11 +358,20 @@ if ($contenido) {
         $col->removeItemMarks($overridetype, $overrideid);
     }
     // Remove all own marks
-    $col->removeSessionMarks($sess->id);
+    $col->removeSessionMarks($sess->getId());
     // If the override flag is set, override a specific cApiInUse
 
-    $inUseUrl = $backendUrl . "external/backendedit/front_content.php?changeview=edit&action=con_editart&idartlang=$idartlang&type=$type&typenr=$typenr&idart=$idart&idcat=$idcat&idcatart=$idcatart&client=$client&lang=$lang";
-    list($inUse, $message) = $col->checkAndMark('article', $idartlang, true, i18n('Article is in use by %s (%s)'), true, $inUseUrl);
+    $inUseUrl = $backendUrl . "external/backendedit/front_content.php?changeview=edit&action=con_editart"
+        . "&idartlang=$idartlang&type=$type&typenr=$typenr&idart=$idart&idcat=$idcat&idcatart=$idcatart"
+        . "&client=$client&lang=$lang";
+    list($inUse, $message) = $col->checkAndMark(
+        'article',
+        $idartlang,
+        true,
+        i18n('Article is in use by %s (%s)'),
+        true,
+        $inUseUrl
+    );
     $sHtmlInUse = '';
     $sHtmlInUseMessage = '';
 
@@ -408,15 +406,18 @@ if ($contenido) {
         unset($tpl);
 
         // get ids of modules inside container
-        $containerModules = conGetUsedModules($idtpl);
+        $containerModules = array_filter(conGetUsedModules($idtpl));
         $erroneousModules = [];
         foreach ($containerModules as $containerModule) {
-            $oModule = new cApiModule($containerModule);
-            if ($oModule->get('idmod') !== false
-                && ($oModule->get('error') !== 'none'
-                    || $oModule->get('error') === 'both')
+            $module = new cApiModule($containerModule);
+            if (
+                $module->getId()
+                && (
+                    $module->get('error') !== 'none'
+                    || $module->get('error') === 'both'
+                )
             ) {
-                $erroneousModules[] = $oModule->get('name');
+                $erroneousModules[] = $module->get('name');
             }
         }
 
@@ -424,7 +425,7 @@ if ($contenido) {
             $notification = new cGuiNotification();
             $modErrorMessage = i18n("The following modules are erroneous and are therefore not executed:<br>\n");
             foreach ($erroneousModules as $erroneousModule) {
-                $modErrorMessage .= "- " . $erroneousModule . "<br />\n";
+                $modErrorMessage .= sprintf("- %s<br />\n", $erroneousModule);
             }
             $inUse = true;
             $sHtmlInUseCss = cHTMLLinkTag::stylesheet($backendUrl . cAsset::backend('styles/inuse.css'));
@@ -435,7 +436,13 @@ if ($contenido) {
     // CEC to check if the user has permission to edit articles in this category
     // break at 'false', default value 'true'
     cApiCecHook::setBreakCondition(false, true);
-    $allow = cApiCecHook::executeWhileBreakCondition('Contenido.Frontend.AllowEdit', $lang, $idcat, $idart, $auth->getUserId());
+    $allow = cApiCecHook::executeWhileBreakCondition(
+        'Contenido.Frontend.AllowEdit',
+        $lang,
+        $idcat,
+        $idart,
+        $auth->getUserId()
+    );
 }
 
 // Set global db instance, some modules may still need this!
@@ -455,14 +462,15 @@ if ($contenido) {
 
 $catLangColl = new cApiCategoryLanguageCollection();
 $tplCfgData = $catLangColl->fetchIdTplCfgByArticleIdAndLanguageId(
-    cSecurity::toInteger($idart), cSecurity::toInteger($lang)
+    cSecurity::toInteger($idart),
+    cSecurity::toInteger($lang)
 );
 
 if (isset($tplCfgColl[0]) && $tplCfgColl[0] === 0 && !isset($_REQUEST['idart'])) {
     $tpl = new cTemplate();
     $tpl->set('s', 'ERROR_TITLE', $errorTitle);
     $tpl->set('s', 'ERROR_TEXT', $errorText);
-    $tpl->generate($errtpl);
+    $tpl->display($errtpl);
     exit();
 }
 
@@ -472,16 +480,20 @@ if ($language->get('active') != 1 && (!$contenido || $view != 'edit')) {
     $tpl = new cTemplate();
     $tpl->set('s', 'ERROR_TITLE', "Current language is not online");
     $tpl->set('s', 'ERROR_TEXT', "You try to view a page of a language, which is not online.");
-    $tpl->generate($errtpl);
+    $tpl->display($errtpl);
     exit();
 }
 
 // If mode is 'edit' and user has permission to edit articles in the current category
-if (!$inUse && $allow && $view == 'edit' && ($perm->have_perm_area_action_item('con_editcontent', 'con_editart', $idcat))) {
+if (
+    !$inUse
+    && $allow
+    && $view === 'edit'
+    && ($perm->have_perm_area_action_item('con_editcontent', 'con_editart', $idcat))
+) {
     cInclude('includes', 'functions.tpl.php');
     include($backendPath . $cfg['path']['includes'] . 'include.con_editcontent.php');
 } else {
-
     // Frontend view
     // Mark submenuitem 'Preview' in the CONTENIDO Backend
     // (Area: Contenido --> Articles --> Preview)
@@ -500,12 +512,22 @@ if (!$inUse && $allow && $view == 'edit' && ($perm->have_perm_area_action_item('
     if ($oCatArt == false) {
         $tpl = new cTemplate();
         $tpl->set('s', 'ERROR_TITLE', "Fatal error");
-        $tpl->set('s', 'ERROR_TEXT', "The URL of the page you have tried to visit seems to be wrong.");
-        $tpl->generate($errtpl);
+        $tpl->set(
+            's',
+            'ERROR_TEXT',
+            "The URL of the page you have tried to visit seems to be wrong."
+        );
+        $tpl->display($errtpl);
         exit();
     }
 
-    if (!cFileHandler::exists($cfgClient[$client]['code']['path'] . $client . "." . $lang . "." . $idcatart . ".php")) {
+    $codeFile = sprintf(
+        '%s.%s.%s.php',
+        $cfgClient[$client]['code']['path'] . $client,
+        $lang,
+        $idcatart
+    );
+    if (!cFileHandler::exists($codeFile)) {
         cInclude('includes', 'functions.tpl.php');
         cInclude('includes', 'functions.mod.php');
         conGenerateCode($idcat, $idart, $lang, $client);
@@ -517,7 +539,7 @@ if (!$inUse && $allow && $view == 'edit' && ($perm->have_perm_area_action_item('
         conGenerateCode($idcat, $idart, $lang, $client);
     }
 
-    $code = cFileHandler::read($cfgClient[$client]['code']['path'] . $client . "." . $lang . "." . $idcatart . ".php");
+    $code = cFileHandler::read($codeFile);
 
     // Add mark Script to code if user is in the backend
     if ($contenido && !empty($markscript)) {
@@ -551,7 +573,11 @@ if (!$inUse && $allow && $view == 'edit' && ($perm->have_perm_area_action_item('
                     $network = $range;
                 } else {
                     $network = cString::getPartOfString($range, 0, $slash);
-                    $netmask = cString::getPartOfString($range, $slash + 1, cString::getStringLength($range) - $slash - 1);
+                    $netmask = cString::getPartOfString(
+                        $range,
+                        $slash + 1,
+                        cString::getStringLength($range) - $slash - 1
+                    );
                 }
 
                 if (ipMatch($network, $netmask, $_SERVER['REMOTE_ADDR'])) {
@@ -567,7 +593,12 @@ if (!$inUse && $allow && $view == 'edit' && ($perm->have_perm_area_action_item('
                 // CEC to check category access
                 // break at 'true', default value 'false'
                 cApiCecHook::setBreakCondition(true, false);
-                $allow = cApiCecHook::executeWhileBreakCondition('Contenido.Frontend.CategoryAccess', $lang, $idcat, $auth->getUserId());
+                $allow = cApiCecHook::executeWhileBreakCondition(
+                    'Contenido.Frontend.CategoryAccess',
+                    $lang,
+                    $idcat,
+                    $auth->getUserId()
+                );
                 if (!$allow) {
                     $auth->restart();
                 }
@@ -576,11 +607,20 @@ if (!$inUse && $allow && $view == 'edit' && ($perm->have_perm_area_action_item('
             // CEC to check category access
             // break at 'true', default value 'false'
             cApiCecHook::setBreakCondition(true, false);
-            $allow = cApiCecHook::executeWhileBreakCondition('Contenido.Frontend.CategoryAccess', $lang, $idcat, $auth->getUserId());
+            $allow = cApiCecHook::executeWhileBreakCondition(
+                'Contenido.Frontend.CategoryAccess',
+                $lang,
+                $idcat,
+                $auth->getUserId()
+            );
 
             // In backendeditmode also check if logged in backenduser has
             // permission to view preview of page
-            if (!$allow && $contenido && $perm->have_perm_area_action_item('con_editcontent', 'con_editart', $idcat)) {
+            if (
+                !$allow
+                && $contenido
+                && $perm->have_perm_area_action_item('con_editcontent', 'con_editart', $idcat)
+            ) {
                 $allow = true;
             }
 
@@ -625,11 +665,24 @@ if (!$inUse && $allow && $view == 'edit' && ($perm->have_perm_area_action_item('
         $dateStart = $oArtLang->get('datestart');
         $dateEnd = $oArtLang->get('dateend');
 
-        if ($dateStart != '0000-00-00 00:00:00' && $dateEnd != '0000-00-00 00:00:00' && (strtotime($dateStart) <= time() || strtotime($dateEnd) > time()) && strtotime($dateStart) < strtotime($dateEnd)) {
+        if (
+            $dateStart !== '0000-00-00 00:00:00'
+            && $dateEnd !== '0000-00-00 00:00:00'
+            && (strtotime($dateStart) <= time() || strtotime($dateEnd) > time())
+            && strtotime($dateStart) < strtotime($dateEnd)
+        ) {
             $online = 1;
-        } elseif ($dateStart != '0000-00-00 00:00:00' && $dateEnd == '0000-00-00 00:00:00' && strtotime($dateStart) <= time()) {
+        } elseif (
+            $dateStart !== '0000-00-00 00:00:00'
+            && $dateEnd === '0000-00-00 00:00:00'
+            && strtotime($dateStart) <= time()
+        ) {
             $online = 1;
-        } elseif ($dateStart == '0000-00-00 00:00:00' && $dateEnd != '0000-00-00 00:00:00' && strtotime($dateEnd) > time()) {
+        } elseif (
+            $dateStart === '0000-00-00 00:00:00'
+            && $dateEnd !== '0000-00-00 00:00:00'
+            && strtotime($dateEnd) > time()
+        ) {
             $online = 1;
         }
     }
@@ -704,7 +757,10 @@ if (!$inUse && $allow && $view == 'edit' && ($perm->have_perm_area_action_item('
             // cached in the database.
             // Layout and Modules are merged depending on the Container
             // definitions of the Template.
-            $aExclude = explode(',', getEffectiveSetting('frontend.no_outputbuffer', 'idart', ''));
+            $aExclude = explode(
+                ',',
+                getEffectiveSetting('frontend.no_outputbuffer', 'idart', '')
+            );
             if (in_array(cSecurity::toInteger($idart), $aExclude)) {
                 eval("?>\n" . $code . "\n<?php\n");
             } else {
@@ -730,8 +786,12 @@ if (!$inUse && $allow && $view == 'edit' && ($perm->have_perm_area_action_item('
             if ($error == 1) {
                 $tpl = new cTemplate();
                 $tpl->set('s', 'ERROR_TITLE', "Fatal error");
-                $tpl->set('s', 'ERROR_TEXT', "No CONTENIDO session variable set. Probable error cause: Start article in this category is not set on-line.");
-                $tpl->generate($errtpl);
+                $tpl->set(
+                    's',
+                    'ERROR_TEXT',
+                    "No CONTENIDO session variable set. Probable error cause: Start article in this category is not set on-line."
+                );
+                $tpl->display($errtpl);
                 exit();
             } else {
                 header($errsite);

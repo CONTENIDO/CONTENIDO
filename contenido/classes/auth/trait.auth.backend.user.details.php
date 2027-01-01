@@ -23,7 +23,7 @@ trait cAuthBackendUserDetailsTrait
      * @param stdClass $userDetails The object where the user details will be loaded.
      * @param string $username The username to identify and fetch user details.
      */
-    private function loadBackendUserDetails(stdClass $userDetails, string $username)
+    private function loadBackendUserDetails(stdClass $userDetails, string $username): void
     {
         try {
             $userItem = (new cApiUserCollection())->fetchUserForLoginAttempt($username);
@@ -33,8 +33,8 @@ trait cAuthBackendUserDetailsTrait
                 $userDetails->password = $userItem->get('password');
                 $userDetails->salt = $userItem->get('salt');
             }
-        } catch (cDbException|cException $e) {
-            $e->log();
+        } catch (cDbException|cException $exception) {
+            cLogError($exception->getMessage());
         }
     }
 }

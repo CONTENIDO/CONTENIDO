@@ -37,12 +37,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class SolrRightBottomPage extends cGuiPage
 {
-
-    /**
-     *
-     * @var array
-     */
-    private $clientOptions;
+    private array $clientOptions;
 
     /**
      * @throws SolrClientException|cDbException|cException
@@ -120,8 +115,7 @@ class SolrRightBottomPage extends cGuiPage
             $this->set('s', 'DISABLED_RELOAD', $validClientOptions ? '' : 'disabled="disabled"');
             $this->set('s', 'DISABLED_REINDEX', $validClientOptions ? '' : 'disabled="disabled"');
             $this->set('s', 'DISABLED_DELETE', $validClientOptions ? '' : 'disabled="disabled"');
-
-        } catch (InvalidArgumentException $e) {
+        } catch (cInvalidArgumentException $e) {
             $cGuiNotification = new cGuiNotification();
             $notification = $cGuiNotification->returnNotification(cGuiNotification::LEVEL_ERROR, $e->getMessage());
             $this->set('s', 'notification', $notification);
@@ -134,7 +128,7 @@ class SolrRightBottomPage extends cGuiPage
      * @param string $action to be executed
      * @throws SolrClientException|cDbException|cException
      */
-    protected function _dispatch(string $action)
+    protected function _dispatch(string $action): void
     {
         $area = cRegistry::getArea();
 
@@ -166,7 +160,7 @@ class SolrRightBottomPage extends cGuiPage
                     $this->set('s', 'notification', $this->_delete());
                     break;
                 default:
-                    throw new InvalidArgumentException('unknown action ' . $action);
+                    throw new cInvalidArgumentException('unknown action ' . $action);
             }
         } catch (Exception $e) {
             $notification = Solr::notifyException($e);
@@ -203,7 +197,7 @@ class SolrRightBottomPage extends cGuiPage
         // build URL
         // @see https://en.wikipedia.org/wiki/Basic_access_authentication
         $pathList = explode('/', $this->clientOptions['path']);
-        $url = 'http://';
+        $url = $this->clientOptions['secure'] ? 'https://' : 'http://';
         $url .= $this->clientOptions['login'] . ':' . $this->clientOptions['password'] . '@';
         $url .= $this->clientOptions['hostname'] . ':' . $this->clientOptions['port'];
         $url .= '/solr/admin/cores?' . http_build_query([
@@ -243,9 +237,6 @@ class SolrRightBottomPage extends cGuiPage
 
             // get curl info
             $curlInfo = curl_getinfo($ch);
-
-            // close curl resource to free up system resources
-            curl_close($ch);
 
             if (200 !== (int)$curlInfo['http_code']) {
                 $msg = 'HTTP status code ' . $curlInfo['http_code'];
@@ -316,19 +307,12 @@ class SolrRightBottomPage extends cGuiPage
                 art_lang.idartlang
             ;");
 
-        $articleIds = [];
+        $articleData = [];
         while ($db->nextRecord()) {
-            $articleIds[] = [
-                'idclient' => cSecurity::toInteger($db->f('idclient')),
-                'idlang' => cSecurity::toInteger($db->f('idlang')),
-                'idcat' => cSecurity::toInteger($db->f('idcat')),
-                'idcatlang' => cSecurity::toInteger($db->f('idcatlang')),
-                'idart' => cSecurity::toInteger($db->f('idart')),
-                'idartlang' => cSecurity::toInteger($db->f('idartlang'))
-            ];
+            $articleData[] = Solr::createArticleDataEntryFromDb($db);
         }
 
-        $indexer = new SolrIndexer($articleIds);
+        $indexer = new SolrIndexer($articleData);
         $indexer->updateArticles();
 
         return (new cGuiNotification())
@@ -374,23 +358,15 @@ class SolrRightBottomPage extends cGuiPage
                 art_lang.idartlang
             ;");
 
-        $articleIds = [];
+        $articleData = [];
         while ($db->nextRecord()) {
-            $articleIds[] = [
-                'idclient' => cSecurity::toInteger($db->f('idclient')),
-                'idlang' => cSecurity::toInteger($db->f('idlang')),
-                'idcat' => cSecurity::toInteger($db->f('idcat')),
-                'idcatlang' => cSecurity::toInteger($db->f('idcatlang')),
-                'idart' => cSecurity::toInteger($db->f('idart')),
-                'idartlang' => cSecurity::toInteger($db->f('idartlang'))
-            ];
+            $articleData[] = Solr::createArticleDataEntryFromDb($db);
         }
 
-        $indexer = new SolrIndexer($articleIds);
+        $indexer = new SolrIndexer($articleData);
         $indexer->deleteArticles();
 
         return (new cGuiNotification())
             ->returnNotification(cGuiNotification::LEVEL_OK, 'core was deleted');
     }
-
 }

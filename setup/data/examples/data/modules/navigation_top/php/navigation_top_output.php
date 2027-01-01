@@ -30,9 +30,9 @@ $path = array_map(function (cApiCategoryLanguage $categoryLanguage) {
 }, $categoryHelper->getCategoryPath(cRegistry::getCategoryId()));
 
 // use template to display navigation
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('tree', $tree);
-$tpl->assign('path', $path);
-$tpl->display('get.tpl');
+$template = cSmartyFrontend::getInstance();
+$template->assign('tree', $tree);
+$template->assign('path', $path);
+$template->display('get.tpl');
 
 ?>

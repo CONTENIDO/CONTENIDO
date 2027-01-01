@@ -21,11 +21,8 @@ trait cDebugVisibleTrait
     /**
      * Prepares debug item value for output as string representation.
      * Wraps the value with `<textarea>` or `<pre>` elements.
-     *
-     * @param mixed $value
-     * @return string
      */
-    protected function _prepareDumpValue($value): string
+    protected function prepareDumpValue(mixed $value): string
     {
         $bTextarea = false;
         $bPlainText = false;
@@ -58,7 +55,7 @@ trait cDebugVisibleTrait
             $sReturn .= '<pre class="cms_debug_output">';
         }
 
-        $sReturn .= $this->_dumpWithType($value);
+        $sReturn .= $this->dumpWithType($value);
 
         if ($bTextarea === true) {
             $sReturn .= '</textarea>';
@@ -73,16 +70,13 @@ trait cDebugVisibleTrait
 
     /**
      * Prepares debug item value for output as string representation.
-     *
-     * @param mixed $value
-     * @return string
      */
-    protected function _preparePlainDumpValue($value): string
+    protected function preparePlainDumpValue(mixed $value): string
     {
-        return $this->_dumpWithType($value);
+        return $this->dumpWithType($value);
     }
 
-    protected function _getStyles(): string
+    protected function getStyles(): string
     {
         static $stylesRendered;
 
@@ -92,11 +86,13 @@ trait cDebugVisibleTrait
         $stylesRendered = true;
 
         $cfg = cRegistry::getConfig();
-        $tpl = new cTemplate();
-        return $tpl->generate(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_styles'], true);
+        $template = new cTemplate();
+        return $template->fetch(
+            cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_styles']
+        );
     }
 
-    private function _dumpWithType($value): string
+    private function dumpWithType($value): string
     {
         $type = gettype($value);
         switch ($type) {

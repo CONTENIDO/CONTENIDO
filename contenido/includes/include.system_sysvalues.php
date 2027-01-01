@@ -66,7 +66,7 @@ foreach ($aServerConfiguration as $aConfData) {
 
 $oTpl2->set('s', 'ADDITIONAL', '');
 
-$sServerConfiguration = $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], 1);
+$sServerConfiguration = $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']);
 $tpl->set('s', 'SERVER_CONFIGURATION', $sServerConfiguration);
 
 // system statistics
@@ -96,7 +96,7 @@ foreach ($aSystemStatistics as $aStatData) {
 
 $oTpl2->set('s', 'ADDITIONAL', '');
 
-$sSystemStatistics = $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], 1);
+$sSystemStatistics = $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']);
 $tpl->set('s', 'SYSTEM_STATISTICS', $sSystemStatistics);
 
 // installed versions
@@ -105,7 +105,7 @@ $sql_server_info = $db->getServerInfo();
 $aInstalledVersions = [
     [i18n('CONTENIDO version'), CON_VERSION],
     [i18n('Server operating system'), $_SERVER['SERVER_SOFTWARE']],
-    [i18n('Installed PHP version'), phpversion()],
+    [i18n('Installed PHP version'), PHP_VERSION],
     [i18n('Database server version'), $sql_server_info['description']],
     [i18n('PHP database extension'), $cfg['database_extension']]
 ];
@@ -120,7 +120,7 @@ foreach ($aInstalledVersions as $aVersionInfo) {
 
 $oTpl2->set('s', 'ADDITIONAL', '');
 
-$sInstalledVersions = $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], 1);
+$sInstalledVersions = $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']);
 $tpl->set('s', 'INSTALLED_VERSIONS', $sInstalledVersions);
 
 // php configuration
@@ -159,7 +159,7 @@ $extensions = get_loaded_extensions();
 sort($extensions);
 $oTpl2->set('s', 'ADDITIONAL', '<tr><td colspan="2"><b>' . i18n('Loaded extensions') . ':</b><br>' . implode(', ', $extensions) . '</td></tr>');
 
-$sPhpConfig = $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], 1);
+$sPhpConfig = $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']);
 $tpl->set('s', 'PHP_CONFIGURATION', $sPhpConfig);
 
 // clients
@@ -168,11 +168,11 @@ $oClientColl->select();
 $sClients = '';
 
 while ($oItem = $oClientColl->next()) {
-    $iIdClient = cSecurity::toInteger($oItem->get('idclient'));
+    $_clientId = cSecurity::toInteger($oItem->get('idclient'));
 
-    if (systemHavePerm($iIdClient)) {
-        $htmlpath = $cfgClient[$iIdClient]['path']['htmlpath'];
-        $frontendpath = $cfgClient[$iIdClient]['path']['frontend'];
+    if (systemHavePerm($_clientId)) {
+        $htmlpath = $cfgClient[$_clientId]['path']['htmlpath'];
+        $frontendpath = $cfgClient[$_clientId]['path']['frontend'];
 
         $oTpl2 = new cTemplate();
         $oTpl2->set('s', 'HEADLINE', i18n('Client') . ' ' . $oItem->get('name') . ' (' . $oItem->get('idclient') . ')');
@@ -186,30 +186,27 @@ while ($oItem = $oClientColl->next()) {
         $oTpl2->set('d', 'VALUE', $frontendpath);
         $oTpl2->next();
 
-        $oClientLanguageColl = new cApiClientLanguageCollection();
-        $oClientLanguageColl->setWhere('idclient', $iIdClient);
-        $oClientLanguageColl->query();
+        $languages = (new cApiClientLanguageCollection())->getAllLanguagesByClient($_clientId);
 
-        $aLanguages = [];
-
-        if ($oClientLanguageColl->count() > 0) {
-            while ($oClientLang = $oClientLanguageColl->next()) {
-                $iIdLang = $oClientLang->get('idlang');
-
-                $oLang = new cApiLanguage($iIdLang);
-                $aLanguages[$iIdLang] = $oLang->get('name') . ' (' . $iIdLang . ', ' . $oLang->get('encoding') . ')';
-            }
-
-            $sLanguages = implode(', ', $aLanguages);
-        } else {
-            $sLanguages = i18n('No languages were found for this client');
+        $languagesLabels = [];
+        foreach ($languages as $languageId => $language) {
+            $languagesLabels[$languageId] = sprintf(
+                '%s (%d, %s)',
+                $language['name'],
+                $languageId,
+                $language['encoding']
+            );
         }
 
+        $languagesLabels = $languagesLabels === []
+            ? i18n('No languages were found for this client')
+            : implode(', ', $languagesLabels);
+
         $oTpl2->set('d', 'NAME', i18n('language(s)'));
-        $oTpl2->set('d', 'VALUE', $sLanguages);
+        $oTpl2->set('d', 'VALUE', $languagesLabels);
         $oTpl2->next();
 
-        $sClients .= $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], 1) . '<br>';
+        $sClients .= $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']) . '<br>';
     }
 }
 
@@ -241,9 +238,7 @@ foreach ($cfg['db']['connection'] as $key => $value) {
     $oTpl2->next();
 }
 
-$tpl->set('s', 'DATABASE_CONFIGURATION', $oTpl2->generate($cfg['path']['templates'] . $cfg['templates']['system_variables_block'], true));
-
+$tpl->set('s', 'DATABASE_CONFIGURATION', $oTpl2->fetch($cfg['path']['templates'] . $cfg['templates']['system_variables_block']));
 
 // parse out template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['system_variables']);
-
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['system_variables']);

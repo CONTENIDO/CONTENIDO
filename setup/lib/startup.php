@@ -19,14 +19,14 @@ global $cfg, $lang;
 // Report all errors except warnings
 error_reporting(E_ALL ^ E_NOTICE);
 
-header('Content-Type: text/html; charset=ISO-8859-1');
+header('Content-Type: text/html; charset=UTF-8');
 
 /**
  * Setup file inclusion
  *
  * @param string $filename
  */
-function checkAndInclude(string $filename)
+function checkAndInclude(string $filename): void
 {
     if (file_exists($filename) && is_readable($filename)) {
         include_once($filename);
@@ -42,8 +42,6 @@ function checkAndInclude(string $filename)
 
 include_once(__DIR__ . '/defines.php');
 
-checkAndInclude(CON_FRONTEND_PATH . '/contenido/classes/class.filehandler.php');
-
 // Include the environment definer file
 checkAndInclude(CON_FRONTEND_PATH . '/contenido/environment.php');
 
@@ -54,6 +52,8 @@ checkAndInclude(CON_FRONTEND_PATH . '/contenido/includes/defines.php');
 if (version_compare(PHP_VERSION, CON_MIN_PHP_VERSION, '<')) {
     die(sprintf("You need PHP >= %s for CONTENIDO. Sorry, even the setup doesn't work otherwise. Your version: %s\n", CON_MIN_PHP_VERSION, PHP_VERSION));
 }
+
+checkAndInclude(CON_FRONTEND_PATH . '/contenido/classes/class.filehandler.php');
 
 // Include user-defined file if exists
 if (cFileHandler::exists(CON_FRONTEND_PATH . '/contenido/includes/include.local.php')) {
@@ -119,12 +119,11 @@ if (cFileHandler::exists($cfg['path']['contenido_config'] . 'config.local.php'))
 $lang = 1;
 cRegistry::setAppVar('languageEncodings', [$lang => 'utf-8']);
 
-// Takeover configured PHP settings and set some PHP settings
-setupUpdatePHPConfig();
-
 // Initialization of autoloader
 checkAndInclude($cfg['path']['contenido'] . $cfg['path']['classes'] . 'class.autoload.php');
 cAutoload::initialize($cfg);
+
+cBootstrapPhpSettings::initialize($cfg);
 
 // Set generateXHTML property of cHTML class to prevent db query, especially at
 // the beginning of a new installation where we have no db
@@ -145,26 +144,26 @@ checkAndInclude(CON_SETUP_PATH . '/lib/functions.libraries.php');
 checkAndInclude(CON_SETUP_PATH . '/lib/functions.sql.php');
 checkAndInclude(CON_SETUP_PATH . '/lib/class.setupmask.php');
 
-$sNotInstallableReason = '';
+$systemTest = new cSystemTest($cfg);
 
 // PHP version check
-if (!isPHPCompatible()) {
-    $sNotInstallableReason = 'php_version';
+if (!$systemTest->testPHPVersion()) {
+    cRegistry::setAppVar('notInstallableReason', 'php_version');
     checkAndInclude(CON_SETUP_PATH . '/steps/notinstallable.php');
 }
 
 // PHP ini session check
-if (getPHPIniSetting('session.use_cookies') == 0) {
-    $sNotInstallableReason = 'session_use_cookies';
+if (!filter_var($systemTest->getPHPIniSetting('session.use_cookies'), FILTER_VALIDATE_BOOL)) {
+    cRegistry::setAppVar('notInstallableReason', 'session_use_cookies');
     checkAndInclude(CON_SETUP_PATH . '/steps/notinstallable.php');
 }
 
 // PHP database extension check
-$extension = getMySQLDatabaseExtension();
+$extension = $systemTest->getDatabaseExtension();
 if (!is_null($extension)) {
     $cfg['database_extension'] = $extension;
 } else {
-    $sNotInstallableReason = 'database_extension';
+    cRegistry::setAppVar('notInstallableReason', 'database_extension');
     checkAndInclude(CON_SETUP_PATH . '/steps/notinstallable.php');
 }
 

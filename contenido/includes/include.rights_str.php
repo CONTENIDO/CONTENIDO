@@ -312,4 +312,4 @@ $oTpl->set('s', 'JS_SCRIPT_AFTER', $sJsAfter);
 $oTpl->set('s', 'RIGHTS_CONTENT', $sTable);
 $oTpl->set('s', 'EXTERNAL_SCRIPTS', $sJsExternal);
 
-$oTpl->generate('templates/standard/' . $cfg['templates']['rights']);
+$oTpl->display('templates/standard/' . $cfg['templates']['rights']);

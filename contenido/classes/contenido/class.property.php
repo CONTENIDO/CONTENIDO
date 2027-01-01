@@ -558,11 +558,11 @@ class cApiPropertyCollection extends ItemCollection
     /**
      * Delete all properties which match itemtype and multiple itemids.
      *
-     * @param mixed $itemType Type of the item (example: idcat)
-     * @param array $itemids Ids of multiple items (example: [31,12,22])
+     * @param mixed $itemType Type of the item (example: idcat).
+     * @param array $itemIds Ids of multiple items (example: [31,12,22]).
      * @throws cDbException|cInvalidArgumentException
      */
-    public function deletePropertiesMultiple($itemType, array $itemIds)
+    public function deletePropertiesMultiple(mixed $itemType, array $itemIds): void
     {
         $itemType = $this->db->escape($itemType);
         $itemIds = array_map([$this, 'escape'], $itemIds);

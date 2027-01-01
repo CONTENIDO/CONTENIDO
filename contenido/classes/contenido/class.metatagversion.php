@@ -45,7 +45,7 @@ class cApiMetaTagVersionCollection extends ItemCollection
      * @param int $articleLanguageId
      * @param int $metaTypeId
      * @param string $metaValue
-     * @param string $version
+     * @param int $version
      * @return cApiMetaTagVersion
      * @throws cDbException|cException|cInvalidArgumentException
      */
@@ -95,6 +95,23 @@ class cApiMetaTagVersionCollection extends ItemCollection
         $this->db->nextRecord();
 
         return new cApiMetaTagVersion($this->db->f('idmetatagversion'));
+    }
+
+    /**
+     * Returns all meta-tag entries by article language.
+     *
+     * @return cApiMetaTagVersion[]
+     * @throws cDbException|cException
+     * @since CONTENIDO 4.10.2
+     */
+    public function fetchByArticleLanguagwIdAndVersion(int $articleLanguageId, int $version): array
+    {
+        $this->select(
+            sprintf('`idartlang` = %d AND `version` = %d', $articleLanguageId, $version),
+            '`idmetatype`'
+        );
+
+        return $this->getItemsArray();
     }
 
     /**
@@ -180,10 +197,10 @@ class cApiMetaTagVersion extends Item
     /**
      * Marks this meta value as editable.
      *
-     * @param int $version
+     * @param int|string $version
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function markAsEditable($version)
+    public function markAsEditable($version): void
     {
         $metaTagVersionColl = new cApiMetaTagVersionCollection();
         $metaTagVersionColl->create(
@@ -191,7 +208,7 @@ class cApiMetaTagVersion extends Item
             $this->get('idartlang'),
             $this->get('idmetatype'),
             $this->get('metavalue'),
-            $version
+            (int) $version
         );
     }
 
@@ -203,13 +220,37 @@ class cApiMetaTagVersion extends Item
     public function setField($name, $value, $safe = true)
     {
         switch ($name) {
-            case 'idmetatype':
+            case 'idmetatagversion':
+            case 'idmetatag':
             case 'idartlang':
+            case 'idmetatype':
+            case 'version':
                 $value = cSecurity::toInteger($value);
                 break;
         }
 
         return parent::setField($name, $value, $safe);
+    }
+
+    /**
+     * @inheritDoc
+     * @since CONTENIDO 4.10.2
+     */
+    public function getField($name, $safe = true)
+    {
+        $value = parent::getField($name, $safe);
+
+        switch ($name) {
+            case 'idmetatagversion':
+            case 'idmetatag':
+            case 'idartlang':
+            case 'idmetatype':
+            case 'version':
+                $value = cSecurity::toInteger($value);
+                break;
+        }
+
+        return $value;
     }
 
 }

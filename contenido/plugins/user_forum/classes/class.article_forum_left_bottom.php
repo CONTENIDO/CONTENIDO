@@ -24,16 +24,9 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class ArticleForumLeftBottom extends cGuiPage
 {
+    protected ArticleForumCollection $_collection;
 
-    /**
-     * @var ArticleForumCollection
-     */
-    protected $_collection;
-
-    /**
-     * @var cGuiMenu
-     */
-    protected $_guiMenu;
+    protected cGuiMenu $_guiMenu;
 
     /**
      * ArticleForumLeftBottom constructor.
@@ -55,17 +48,17 @@ class ArticleForumLeftBottom extends cGuiPage
     protected function getMenu(): cGuiMenu
     {
         if (!$this->_guiMenu->hasItems()) {
-            $this->_fillGuiMenu();
+            $this->fillGuiMenu();
         }
 
         return $this->_guiMenu;
     }
 
     /**
-     * @param $get
+     * @param array $get Get parameter array.
      * @throws cDbException
      */
-    public function receiveData(&$get): cGuiMenu
+    public function receiveData(array &$get): cGuiMenu
     {
         return $this->getMenu();
     }
@@ -73,10 +66,9 @@ class ArticleForumLeftBottom extends cGuiPage
     /**
      * Loads the entries from the forum table and fills the gui menu.
      *
-     * @return void
      * @throws cDbException
      */
-    protected function _fillGuiMenu()
+    protected function fillGuiMenu(): void
     {
         // Get all forms of current client in current language
         $arts = new ArticleForumCollection();
@@ -127,5 +119,4 @@ class ArticleForumLeftBottom extends cGuiPage
             $this->_guiMenu->setActions($id, 'delete', $link);
         }
     }
-
 }

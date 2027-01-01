@@ -24,70 +24,69 @@ abstract class cDbDriverHandler
 {
 
     /**
-     *
      * @var string
      */
     public const HALT_YES = 'yes';
 
     /**
-     *
      * @var string
      */
     public const HALT_NO = 'no';
 
     /**
-     *
      * @var string
      */
     public const HALT_REPORT = 'report';
 
     /**
-     *
      * @var string
      */
     public const FETCH_NUMERIC = 'numeric';
 
     /**
-     *
      * @var string
      */
     public const FETCH_ASSOC = 'assoc';
 
     /**
-     *
      * @var string
      */
     public const FETCH_BOTH = 'both';
 
     /**
-     * @var ?cDbDriverAbstract Loader database driver.
+     * Loader database driver.
      */
-    protected $_driver = NULL;
+    protected ?cDbDriverAbstract $_driver = null;
 
     /**
-     * @var string Driver type
+     * Logger instance.
      */
-    protected $_driverType = '';
+    protected ?cLog $logger = null;
 
     /**
-     * @var array Default database connection for all instances
+     * Driver type
      */
-    protected static $_defaultDbCfg = [];
+    protected string $_driverType = '';
 
     /**
-     * @var array Associative list of database connections
+     * Default database connection for all instances
      */
-    protected static $_connectionCache = [];
+    protected static array $_defaultDbCfg = [];
 
     /**
-     * @var array Associative list of database tables metadata
+     * Associative list of database connections
      */
-    protected static $_metaCache = [];
+    protected static array $_connectionCache = [];
 
     /**
-     * @var array Database connection configuration for current instance
+     * Associative list of database tables metadata
      */
-    protected $_dbCfg = [];
+    protected static array $_metaCache = [];
+
+    /**
+     * Database connection configuration for current instance
+     */
+    protected array $_dbCfg = [];
 
     /**
      * Halt status during occurred errors.
@@ -95,25 +94,35 @@ abstract class cDbDriverHandler
      * - "yes" (halt with message)
      * - "no" (ignore errors quietly)
      * - "report" (ignore error, but spit a warning)
-     *
-     * @var string
      */
-    protected $_haltBehaviour = 'no';
+    protected string $_haltBehaviour = 'no';
 
     /**
-     * @var string Text to prepend to the halt message
+     * Text to prepend to the halt message
      */
-    protected $_haltMsgPrefix = '';
+    protected string $_haltMsgPrefix = '';
+
+    /**
+     * Flag to enable profiling.
+     * @since CONTENIDO 4.10.2
+     */
+    protected bool $profilingEnabled = false;
+
+    /**
+     * Flag to log statements.
+     * @since CONTENIDO 4.10.2
+     */
+    protected bool $loggingEnabled = false;
 
     /**
      * @var int|null|object|resource|mixed Database connection link id.
      */
-    protected $_linkId = NULL;
+    protected $_linkId;
 
     /**
-     * @var array Profile data array
+     * Profile data array
      */
-    protected static $_profileData = [];
+    protected static array $_profileData = [];
 
     /**
      * Constructor to create an instance of this class.
@@ -123,15 +132,22 @@ abstract class cDbDriverHandler
      * Uses default connection settings, passed $options['connection'] settings
      * will overwrite connection settings for current instance.
      *
-     * @param array $options [optional] Associative options as follows:
-     *      - $options['haltBehavior'] (string) Optional, halt behavior on occurred errors
-     *      - $options['haltMsgPrefix'] (string) Optional, Text to prepend to the halt message
-     *      - $options['enableProfiling'] (bool) Optional, flag to enable profiling
-     *      - $options['connection'] (array) Optional, associative connection settings
-     *      - $options['connection']['host'] (string) Hostname or ip
-     *      - $options['connection']['database'] (string) Database name
-     *      - $options['connection']['user'] (string) User name
-     *      - $options['connection']['password'] (string) User password
+     * @param array{
+     *     connection: array{
+     *         host: string,
+     *         database: string,
+     *         user: string,
+     *         password: string,
+     *         charset: string,
+     *         options: array<int, string>
+     *     },
+     *     engine: string,
+     *     haltBehavior: 'yes'|'no'|'report',
+     *     haltMsgPrefix: string,
+     *     enableProfiling: bool,
+     *     logStatements: bool
+     * } $options The database connection configuration array is optional,
+     *      if ommited, it will be loaded from `$cfg['db']`.
      * @throws cDbException
      */
     public function __construct(array $options = [])
@@ -153,6 +169,14 @@ abstract class cDbDriverHandler
 
         if (isset($this->_dbCfg['haltMsgPrefix']) && is_string($this->_dbCfg['haltMsgPrefix'])) {
             $this->_haltMsgPrefix = $this->_dbCfg['haltMsgPrefix'];
+        }
+
+        if (isset($this->_dbCfg['enableProfiling']) && is_bool($this->_dbCfg['enableProfiling'])) {
+            $this->profilingEnabled = $this->_dbCfg['enableProfiling'];
+        }
+
+        if (isset($this->_dbCfg['logStatements']) && is_bool($this->_dbCfg['logStatements'])) {
+            $this->loggingEnabled = $this->_dbCfg['logStatements'];
         }
 
         $cfg = cRegistry::getConfig();
@@ -202,7 +226,7 @@ abstract class cDbDriverHandler
     /**
      * Returns the query ID resource.
      *
-     * @return NULL|resource|mixed
+     * @return null|resource|mixed
      */
     abstract public function getQueryId();
 
@@ -210,14 +234,14 @@ abstract class cDbDriverHandler
      * Sets the query ID resource.
      * Do not set it manually unless you know what you are doing.
      *
-     * @param NULL|resource|mixed $queryId Query ID resource
+     * @param null|resource|mixed $queryId Query ID resource
      */
     abstract public function setQueryId($queryId);
 
     /**
      * Returns the link ID resource.
      *
-     * @return NULL|resource
+     * @return null|resource
      */
     abstract public function getLinkId();
 
@@ -225,14 +249,14 @@ abstract class cDbDriverHandler
      * Sets the link ID resource.
      * Do not set it manually unless you know what you are doing.
      *
-     * @param NULL|resource|mixed $linkId Link ID, resource, or any other type.
+     * @param null|resource|mixed $linkId Link ID, resource, or any other type.
      */
     abstract public function setLinkId($linkId);
 
     /**
      * Returns the current record data.
      *
-     * @return array|false|NULL
+     * @return array|false|null
      */
     abstract public function getRecord();
 
@@ -240,18 +264,27 @@ abstract class cDbDriverHandler
      * Sets the current record data set.
      * Do not set it manually unless you know what you are doing.
      *
-     * @param array|false|NULL $record Current record set data
+     * @param array|false|null $record Current record set data
      */
     abstract public function setRecord($record);
 
     #endregion ABSTRACT
 
     /**
-     * Checks if profiling was enabled via configuration.
+     * Checks if profiling is enabled.
      */
     public function isProfilingEnabled(): bool
     {
-        return cSecurity::toBoolean($this->_dbCfg['enableProfiling'] ?? '0');
+        return $this->profilingEnabled;
+    }
+
+    /**
+     * Checks if logging of queries is enabled.
+     * @since CONTENIDO 4.10.2
+     */
+    public function isLoggingEnabled(): bool
+    {
+        return $this->loggingEnabled;
     }
 
     /**
@@ -267,15 +300,15 @@ abstract class cDbDriverHandler
      *
      * @throws cDbException
      */
-    public function loadDriver()
+    public function loadDriver(): void
     {
-        if ($this->_driver != NULL) {
+        if ($this->_driver !== null) {
             return;
         }
 
         $classNameSuffix = ucfirst($this->_driverType);
 
-        // Driver name, e.g. cDbDriverMysql, cDbDriverMysqli
+        // Driver name, e.g. cDbDriverMysqli
         $driverName = 'cDbDriver' . $classNameSuffix;
 
         if (class_exists($driverName) === false) {
@@ -285,7 +318,7 @@ abstract class cDbDriverHandler
         $this->_driver = new $driverName($this->_dbCfg);
 
         if (($this->getDriver() instanceof cDbDriverAbstract) === false) {
-            $this->_driver = NULL;
+            $this->_driver = null;
             throw new cDbException("Database driver must extend cDbDriverAbstract");
         }
 
@@ -306,10 +339,8 @@ abstract class cDbDriverHandler
 
     /**
      * Setter for default database configuration, the connection values.
-     *
-     * @param array $defaultDbCfg
      */
-    public static function setDefaultConfiguration(array $defaultDbCfg)
+    public static function setDefaultConfiguration(array $defaultDbCfg): void
     {
         self::$_defaultDbCfg = $defaultDbCfg;
     }
@@ -318,25 +349,25 @@ abstract class cDbDriverHandler
      * Returns connection from connection cache
      *
      * @param array $data^Connection data array
-     * @return mixed Either The connection (object, resource, integer) or NULL
+     * @return mixed Either The connection or `null`, see {@see cDbDriverAbstract::connect()}.
      */
-    protected function _getConnection(array $data)
+    protected function _getConnection(array $data): mixed
     {
-        if (empty($data)) {
-            return NULL;
+        if ($data === []) {
+            return null;
         }
         $hash = md5($this->_driverType . '-' . json_encode($data));
 
-        return self::$_connectionCache[$hash] ?? NULL;
+        return self::$_connectionCache[$hash] ?? null;
     }
 
     /**
      * Stores connection in connection cache
      *
      * @param array $data Connection data array
-     * @param mixed $connection The connection to store in cache
+     * @param mixed $connection The connection to store in cache, see {@see cDbDriverAbstract::connect()}.
      */
-    protected function _setConnection(array $data, $connection)
+    protected function _setConnection(array $data, mixed $connection): void
     {
         $hash = md5($this->_driverType . '-' . json_encode($data));
         self::$_connectionCache[$hash] = $connection;
@@ -345,9 +376,9 @@ abstract class cDbDriverHandler
     /**
      * Removes connection from cache
      *
-     * @param mixed $connection The connection to remove in cache
+     * @param mixed $connection The connection to remove in cache, see {@see cDbDriverAbstract::connect()}.
      */
-    protected function _removeConnection($connection)
+    protected function _removeConnection(mixed $connection): void
     {
         foreach (self::$_connectionCache as $hash => $res) {
             if ($res == $connection) {
@@ -360,12 +391,8 @@ abstract class cDbDriverHandler
 
     /**
      * Adds an entry to the profile data.
-     *
-     * @param int|float $timeStart
-     * @param int|float $timeEnd
-     * @param string $statement
      */
-    protected static function _addProfileData($timeStart, $timeEnd, string $statement)
+    protected static function _addProfileData(float|int $timeStart, float|int $timeEnd, string $statement): void
     {
         self::$_profileData[] = [
             'time' => $timeEnd - $timeStart,
@@ -376,9 +403,10 @@ abstract class cDbDriverHandler
     /**
      * Returns collected profile data.
      *
-     * @return array Profile data array like:
-     *         - $arr[$i]['time'] (float) Elapsed time to execute the query
-     *         - $arr[$i]['query'] (string) The query itself
+     * @return array<int, <array{
+     *     time: float,
+     *     query: string
+     * }> Profile data array containing execution metrics.
      */
     public static function getProfileData(): array
     {
@@ -437,7 +465,7 @@ abstract class cDbDriverHandler
     {
         if (count($arguments) == 1 && is_array($arguments[0])) {
             $arguments = $arguments[0];
-            if (count(array_filter(array_keys($arguments), 'is_string')) > 0) {
+            if (array_filter(array_keys($arguments), 'is_string') !== []) {
                 // we have at least one key being string, it is an assoc array
                 $statement = $this->_prepareStatementA($statement, $arguments);
             } else {
@@ -464,7 +492,7 @@ abstract class cDbDriverHandler
      */
     protected function _prepareStatementF(string $statement, array $arguments): string
     {
-        if (count($arguments) > 0) {
+        if ($arguments !== []) {
             $arguments = array_map([
                 $this, 'escape'
             ], $arguments);
@@ -512,30 +540,21 @@ abstract class cDbDriverHandler
 
     /**
      * Sets the halt behaviour.
-     *
-     * @return void
      */
-    protected function _setHaltBehaviour(string $haltBehaviour)
+    protected function _setHaltBehaviour(string $haltBehaviour): void
     {
-        switch ($haltBehaviour) {
-            case self::HALT_YES:
-                $this->_haltBehaviour = self::HALT_YES;
-                break;
-            case self::HALT_REPORT:
-                $this->_haltBehaviour = self::HALT_REPORT;
-                break;
-            case self::HALT_NO:
-            default:
-                $this->_haltBehaviour = self::HALT_NO;
-                break;
-        }
+        $this->_haltBehaviour = match ($haltBehaviour) {
+            self::HALT_YES => self::HALT_YES,
+            self::HALT_REPORT => self::HALT_REPORT,
+            default => self::HALT_NO,
+        };
     }
 
     /**
      * Establishes a connection to the database server.
      *
-     * @return object|resource|int|NULL
-     *         value depends on used driver and is NULL in case of an error.
+     * @return object|resource|int|null
+     *         value depends on used driver and is null in case of an error.
      */
     public function connect()
     {
@@ -544,9 +563,13 @@ abstract class cDbDriverHandler
         // Get connection from cache poll
         $this->_linkId = $this->_getConnection($connectionCfg);
 
+        if ($this->_linkId) {
+            $this->getDriver()->setCachedConnection($this->_linkId);
+        }
+
         if (!$this->_linkId) {
             // Create new connection (fallback)
-            $newConnection  = $this->getDriver()->connect();
+            $newConnection = $this->getDriver()->connect();
             if ($newConnection) {
                 $this->_linkId = $newConnection;
                 $this->_setConnection($connectionCfg, $this->_linkId);
@@ -556,6 +579,109 @@ abstract class cDbDriverHandler
         }
 
         return $this->_linkId;
+    }
+
+    /**
+     * Starts a database transaction.
+     *
+     * @since CONTENIDO 4.10.2
+     */
+    public function beginTransaction(): bool
+    {
+        if (!$this->connect()) {
+            return false;
+        }
+
+        return $this->getDriver()->beginTransaction();
+    }
+
+    /**
+     * Checks if inside a transaction.
+     *
+     * @since CONTENIDO 4.10.2
+     */
+    public function inTransaction(): bool
+    {
+        if (!$this->connect()) {
+            return false;
+        }
+
+        return $this->getDriver()->inTransaction();
+    }
+
+    /**
+     * Commits the current database transaction.
+     *
+     * @since CONTENIDO 4.10.2
+     */
+    public function commitTransaction(): bool
+    {
+        if (!$this->connect()) {
+            return false;
+        }
+
+        return $this->getDriver()->commit();
+    }
+
+    /**
+     * Rolls back the current database transaction.
+     *
+     * @since CONTENIDO 4.10.2
+     */
+    public function rollbackTransaction(): bool
+    {
+        if (!$this->connect()) {
+            return false;
+        }
+
+        return $this->getDriver()->rollBack();
+    }
+
+    /**
+     * Executes a callback inside a database transaction.
+     *
+     * The database handler is passed to the callback. Its return value is
+     * returned after the transaction has been committed.
+     *
+     * @throws Throwable
+     */
+    public function wrapInTransaction(callable $callback)
+    {
+        if (!$this->beginTransaction()) {
+            throw new cDbException('Could not start database transaction.');
+        }
+
+        try {
+            $result = $callback($this);
+
+            if (!$this->commitTransaction()) {
+                throw new cDbException('Could not commit database transaction.');
+            }
+
+            return $result;
+        } catch (Throwable $e) {
+            try {
+                if (!$this->rollbackTransaction()) {
+                    throw new cDbException(
+                        'Could not roll back database transaction after failure: ' . $e->getMessage(),
+                        (int)$e->getCode(),
+                        $e
+                    );
+                }
+            } catch (Throwable $rollbackException) {
+                if ($rollbackException === $e) {
+                    throw $rollbackException;
+                }
+
+                throw new cDbException(
+                    'Could not roll back database transaction: ' . $rollbackException->getMessage(),
+                    (int)$rollbackException->getCode(),
+                    $e
+                );
+            }
+
+            throw $e;
+        }
     }
 
     /**
@@ -655,13 +781,13 @@ abstract class cDbDriverHandler
     public function query(string $statement, ...$arguments)
     {
         // No empty queries, please, since PHP4 chokes on them
-        if ($statement == '') {
+        if ($statement === '') {
             // The empty query string is passed on from the constructor, when calling
             // the class without a query, e.g. in situations '$db = new DB_Sql_Subclass;'
             return false;
         }
 
-        if (count($arguments) > 0) {
+        if ($arguments !== []) {
             $statement = $this->_prepareStatement($statement, $arguments);
         }
 
@@ -672,6 +798,10 @@ abstract class cDbDriverHandler
         // new query, discard previous result
         if ($this->getQueryId()) {
             $this->free();
+        }
+
+        if ($this->isLoggingEnabled()) {
+            $this->logStatement($statement);
         }
 
         $timeStart = $this->isProfilingEnabled() ? microtime(true) : 0;
@@ -714,9 +844,9 @@ abstract class cDbDriverHandler
 
     /**
      * @see cDbDriverAbstract::getResultObject()
-     *
+     * @return object
      */
-    public function getResultObject(?string $className = NULL)
+    public function getResultObject(?string $className = null)
     {
         return $this->getDriver()->getResultObject($className);
     }
@@ -748,7 +878,7 @@ abstract class cDbDriverHandler
     /**
      * @see cDbDriverAbstract::free()
      */
-    public function free()
+    public function free(): void
     {
         $this->getDriver()->free();
     }
@@ -756,7 +886,7 @@ abstract class cDbDriverHandler
     /**
      * @see cDbDriverAbstract::escape()
      */
-    public function escape($string)
+    public function escape(mixed $string): mixed
     {
         if (!$this->getLinkId()) {
             $this->connect();
@@ -787,7 +917,7 @@ abstract class cDbDriverHandler
      */
     public function getLastInsertedId(): ?int
     {
-        $lastId = NULL;
+        $lastId = null;
 
         $this->query('SELECT LAST_INSERT_ID() AS last_id');
         if ($this->nextRecord()) {
@@ -820,7 +950,7 @@ abstract class cDbDriverHandler
     public function getTableNames(bool $withDbPrefix = false): ?array
     {
         if (!$this->connect()) {
-            return NULL;
+            return null;
         }
 
         $tableNames = $this->getDriver()->getTableNames();
@@ -845,7 +975,7 @@ abstract class cDbDriverHandler
     public function getTableFieldDataType(string $table, string $field): ?string
     {
         if (!$this->connect()) {
-            return NULL;
+            return null;
         }
 
         return $this->getDriver()->getTableFieldDataType($table, $field);
@@ -858,7 +988,7 @@ abstract class cDbDriverHandler
     public function getServerInfo(): ?array
     {
         if (!$this->connect()) {
-            return NULL;
+            return null;
         }
 
         return $this->getDriver()->getServerInfo();
@@ -867,7 +997,7 @@ abstract class cDbDriverHandler
     /**
      * Closes the connection and frees the query id.
      */
-    public function disconnect()
+    public function disconnect(): void
     {
         $linkId = $this->getLinkId();
 
@@ -876,18 +1006,18 @@ abstract class cDbDriverHandler
             $this->_removeConnection($linkId);
         }
 
-        $this->setLinkId(NULL);
-        $this->setQueryId(NULL);
+        $this->setLinkId(null);
+        $this->setQueryId(null);
     }
 
     /**
      * Returns the desired field value from current record set.
      *
-     * @param mixed $name The field name or index position
+     * @param int|string $name The field name or index position
      * @param mixed $default The default value to return
      * @return mixed The value of field
      */
-    public function f($name, $default = NULL)
+    public function f(int|string $name, mixed $default = null): mixed
     {
         $record = $this->getRecord();
 
@@ -929,11 +1059,9 @@ abstract class cDbDriverHandler
     }
 
     /**
-     * Returns current record set as a object
-     *
-     * @return stdClass
+     * Returns current record set as an object.
      */
-    public function toObject()
+    public function toObject(): stdClass
     {
         return (object) $this->toArray();
     }
@@ -951,13 +1079,13 @@ abstract class cDbDriverHandler
      * @param string $message The message to use for error handling
      * @throws cDbException
      */
-    public function halt(string $message)
+    public function halt(string $message): void
     {
-        if ($this->_haltBehaviour == self::HALT_REPORT) {
+        if ($this->_haltBehaviour === self::HALT_REPORT) {
             $this->reportHalt($this->_haltMsgPrefix . $message);
         }
 
-        if ($this->_haltBehaviour == self::HALT_YES) {
+        if ($this->_haltBehaviour === self::HALT_YES) {
             throw new cDbException($message);
         }
     }
@@ -967,7 +1095,7 @@ abstract class cDbDriverHandler
      * Concatenates a detailed error message and invoke PHP's error_log()
      * method.
      */
-    public function reportHalt(string $message)
+    public function reportHalt(string $message): void
     {
         $errorNumber = $this->getErrorNumber();
         $errorMessage = $this->getErrorMessage();
@@ -982,6 +1110,29 @@ abstract class cDbDriverHandler
 
         $message = sprintf("Database failure: %s (%s) - %s\n", $errorNumber, $errorMessage, $message);
         cWarning(__FILE__, __LINE__, $message);
+    }
+
+    /**
+     * Logs the database statement.
+     * @since CONTENIDO 4.10.2
+     */
+    protected function logStatement(string $statement): void
+    {
+        if (!$this->logger instanceof cLog) {
+            try {
+                $cfg = cRegistry::getConfig();
+                $this->logger = new cLog(
+                    cLogWriter::factory(
+                        'file',
+                        ['destination' => $cfg['path']['contenido_logs'] . $cfg['log_file_names']['db_statements_log']],
+                    )
+                );
+            } catch (cInvalidArgumentException $e) {
+                return;
+            }
+        }
+
+        $this->logger->log($this->_driverType . ': ' . $statement);
     }
 
     /**

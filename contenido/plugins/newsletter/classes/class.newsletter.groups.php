@@ -27,16 +27,16 @@ class NewsletterRecipientGroupCollection extends ItemCollection
     use cItemCollectionIdsByClientIdAndLanguageIdTrait;
 
     /**
-     * @var string Client id foreign key field name
+     * Client id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkClientIdName = 'idclient';
+    private string $fkClientIdName = 'idclient';
 
     /**
-     * @var string Language id foreign key field name
+     * Language id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkLanguageIdName = 'idlang';
+    private string $fkLanguageIdName = 'idlang';
 
     /**
      * Constructor Function
@@ -73,7 +73,7 @@ class NewsletterRecipientGroupCollection extends ItemCollection
 
         if ($this->next()) {
             // Groupname exists, append random hash
-            $groupName = $groupName . md5(rand());
+            $groupName .= cRandomizer::getBytes();
         }
 
         $item = $this->createNewItem();

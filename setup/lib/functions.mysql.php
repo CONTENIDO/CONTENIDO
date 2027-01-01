@@ -49,8 +49,7 @@ function doMySQLConnect($host, $username, $password): array
 /**
  * Selects a desired database by the link identifier and database name.
  *
- * @param resource|mysqli|null|mixed $linkid
- *            MySQLi/MySQL link identifier
+ * @param resource|mysqli|null|mixed $linkid MySQLi link identifier
  */
 function doMySQLSelectDB($linkid, string $database): bool
 {
@@ -77,11 +76,25 @@ function getSetupMySQLDBConnection($full = true): cDb
         unset($cfgDb['connection']['database']);
     }
 
+    // Ensure to set the setup language for database messages
+    if (in_array($_SESSION['language'] ?? '', ['de_DE', 'en_US'])) {
+        $command = sprintf("SET lc_messages = '%s';", $_SESSION['language']);
+        $initCommand = $cfgDb['connection']['options'][MYSQLI_INIT_COMMAND] ?? null;
+        if (is_string($initCommand)) {
+            $initCommand = [$initCommand, $command];
+        } elseif (is_array($initCommand)) {
+            $initCommand[] = $command;
+        } else {
+            $initCommand = [$command];
+        }
+        $cfgDb['connection']['options'][MYSQLI_INIT_COMMAND] = $initCommand;
+    }
+
     return new cDb($cfgDb);
 }
 
 /**
- * Checks existing MySQL extensions and returns 'mysqli' as default, 'mysql' or null.
+ * Checks existing MySQL extensions and returns 'mysqli' as default, or null.
  */
 function getMySQLDatabaseExtension(): ?string
 {

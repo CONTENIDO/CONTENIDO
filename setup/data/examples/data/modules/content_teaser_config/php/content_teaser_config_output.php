@@ -18,11 +18,11 @@
 // assert framework initialization
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('isBackendEditMode', cRegistry::isBackendEditMode());
-$tpl->assign('label', mi18n("LABEL_TEASERIMAGE"));
-$tpl->assign('image', "CMS_IMG[100]");
-$tpl->assign('editor', "CMS_IMGEDITOR[100]");
-$tpl->display('get.tpl');
+$template = cSmartyFrontend::getInstance();
+$template->assign('isBackendEditMode', cRegistry::isBackendEditMode());
+$template->assign('label', mi18n("LABEL_TEASERIMAGE"));
+$template->assign('image', "CMS_IMG[100]");
+$template->assign('editor', "CMS_IMGEDITOR[100]");
+$template->display('get.tpl');
 
 ?>

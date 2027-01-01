@@ -22,194 +22,137 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cUpdateNotifier
 {
-
     /**
      * Minor release for the simplexml xpath() method
-     *
-     * @var string
      */
-    protected $sMinorRelease = "";
+    protected string $minorRelease = '';
 
     /**
      * Host for vendor XML
-     *
-     * @var string
      */
-    protected $sVendorHost = "https://www.contenido.org";
+    protected string $vendorHost = "https://www.contenido.org";
 
     /**
      * Path to files
-     *
-     * @var string
      */
-    protected $sVendorHostPath = "con_version_check_feeds/";
+    protected string $vendorHostPath = "con_version_check_feeds/";
 
     /**
      * Vendor XML file
-     *
-     * @var string
      */
-    protected $sVendorXMLFile = "vendor.xml";
+    protected string $vendorXmlFile = "vendor.xml";
 
     /**
      * German Vendor RSS file
-     *
-     * @var string
      */
-    protected $sVendorRssDeFile = "rss_de.xml";
+    protected string $vendorRssDeFile = "rss_de.xml";
 
     /**
      * English Vendor RSS file
-     *
-     * @var string
      */
-    protected $sVendorRssEnFile = "rss_en.xml";
+    protected string $vendorRssEnFile = "rss_en.xml";
 
     /**
      * Language specific RSS file
-     *
-     * @var string
      */
-    protected $sRSSFile = "";
+    protected string $rssFile = "";
 
     /**
      * Timestamp cache file
-     *
-     * @var string
      */
-    protected $sTimestampCacheFile = "update.txt";
+    protected string $timestampCacheFile = "update.txt";
 
     /**
      * Content of the XML file
-     *
-     * @var string
      */
-    protected $sXMLContent = "";
+    protected string $xmlContent = '';
 
     /**
      * Content of the language specific RSS file
-     *
-     * @var string
      */
-    protected $sRSSContent = "";
+    protected string $rssContent = "";
 
     /**
      * Current available vendor version
-     *
-     * @var string
      */
-    protected $sVendorVersion = "";
+    protected string $vendorVersion = "";
 
     /**
      * Download URL
-     *
-     * @var string
      */
-    protected $sVendorURL = "https://www.contenido.org/de/redir";
+    protected string $vendorURL = "https://www.contenido.org/de/redir";
 
     /**
      * Current backend language
-     *
-     * @var string
      */
-    protected $sBackendLanguage = "";
+    protected string $backendLanguage = "";
 
     /**
      * Contains the cache path.
-     *
-     * @var string
      */
-    protected $sCacheDirectory = "";
+    protected string $cacheDirectory = "";
 
     /**
      * SimpleXML object
-     *
-     * @var object
      */
-    protected $oXML = NULL;
+    protected ?SimpleXMLElement $xmlObj = null;
 
     /**
      * Properties object
-     *
-     * @var object
      */
-    protected $oProperties = NULL;
+    protected cApiPropertyCollection $propertiesColl;
 
     /**
      * Session object
-     *
-     * @var object
      */
-    protected $oSession = NULL;
+    protected ?cSession $session = null;
 
     /**
      * Timeout for the fsockopen connection
-     *
-     * @var int
      */
-    protected $iConnectTimeout = 3;
+    protected int $connectTimeout = 3;
 
     /**
      * Cache duration in minutes
-     *
-     * @var int
      */
-    protected $iCacheDuration = 60;
+    protected int $cacheDuration = 60;
 
     /**
      * Check for system setting
-     *
-     * @var bool
      */
-    protected $bEnableCheck = false;
+    protected bool $isEnableCheck = false;
 
     /**
      * Check for system setting Rss
-     *
-     * @var bool
      */
-    protected $bEnableCheckRss = false;
+    protected bool $isEnableCheckRss = false;
 
     /**
-     * If true CONTENIDO displays a special error message due to missing write
-     * permissions.
-     *
-     * @var bool
+     * If true CONTENIDO displays a special error message due to missing write permissions.
      */
-    protected $bNoWritePermissions = false;
+    protected bool $hasNoWritePermissions = false;
 
     /**
      * Display update notification based on user rights (sysadmin only)
-     *
-     * @var bool
      */
-    protected $bEnableView = false;
+    protected bool $isEnableView = false;
 
     /**
      * Update necessity
-     *
-     * @var bool
      */
-    protected $bUpdateNecessity = false;
+    protected bool $isUpdateNecessity = false;
 
-    /**
-     * @var string
-     */
-    protected $sErrorOutput;
+    protected string $errorOutput;
 
     /**
      * Vendor host reachability.
-     *
-     * @var bool
      */
-    private $bVendorHostReachable = true;
+    private bool $isVendorHostReachable = true;
 
     /**
      * Property configuration array
-     *
-     * @var array
      */
-    protected $aPropConf = [
+    protected array $propConf = [
         "itemType" => "update",
         "itemID" => 1,
         "type" => "file_check",
@@ -218,94 +161,83 @@ class cUpdateNotifier
 
     /**
      * System property configuration array for update notification
-     *
-     * @var array
      */
-    protected $aSysPropConf = [
+    protected array $sysPropConf = [
         "type" => "update",
         "name" => "check",
     ];
 
     /**
      * System property configuration array for rss notification
-     *
-     * @var array
      */
-    protected $aSysPropConfRss = [
+    protected array $sysPropConfRss = [
         "type" => "update",
         "name" => "news_feed",
     ];
 
     /**
      * System property configuration array for update period
-     *
-     * @var array
      */
-    protected $aSysPropConfPeriod = [
+    protected array $sysPropConfPeriod = [
         "type" => "update",
         "name" => "check_period",
     ];
 
     /**
      * CONTENIDO configuration array
-     *
-     * @var array
      */
-    protected $aCfg = [];
+    protected array $cfg = [];
 
     /**
      * Constructor to create an instance of this class.
      *
-     * @param array $aCfg
-     * @param cApiUser $oUser
-     * @param cPermission $oPerm
-     * @param cSession $oSession
-     * @param string $sBackendLanguage
-     *
-     * @throws cInvalidArgumentException
-     * @throws cException
+     * @throws cInvalidArgumentException|cException
      */
-    public function __construct($aCfg, $oUser, $oPerm, $oSession, $sBackendLanguage)
-    {
-        $this->oProperties = new cApiPropertyCollection();
-        $this->oSession = $oSession;
-        $this->aCfg = $aCfg;
-        $this->sBackendLanguage = $sBackendLanguage;
+    public function __construct(
+        array $cfg,
+        cApiUser $oUser,
+        cPermission $oPerm,
+        cSession $session,
+        string $backendLanguage
+    ) {
+        $this->propertiesColl = new cApiPropertyCollection();
+        $this->session = $session;
+        $this->cfg = $cfg;
+        $this->backendLanguage = $backendLanguage;
 
         if ($oPerm->isSysadmin($oUser) != 1) {
-            $this->bEnableView = false;
+            $this->isEnableView = false;
         } else {
-            $this->bEnableView = true;
+            $this->isEnableView = true;
 
-            $sAction = !empty($_GET['do']) ? $_GET['do'] : '';
-            if ($sAction != '') {
-                $this->updateSystemProperty($sAction);
+            $action = !empty($_GET['do']) ? $_GET['do'] : '';
+            if ($action != '') {
+                $this->updateSystemProperty($action);
             }
 
-            $sPropUpdate = getSystemProperty($this->aSysPropConf['type'], $this->aSysPropConf['name']);
-            $sPropRSS = getSystemProperty($this->aSysPropConfRss['type'], $this->aSysPropConfRss['name']);
-            $sPeriod = getSystemProperty($this->aSysPropConfPeriod['type'], $this->aSysPropConfPeriod['name']);
+            $sPropUpdate = getSystemProperty($this->sysPropConf['type'], $this->sysPropConf['name']);
+            $sPropRSS = getSystemProperty($this->sysPropConfRss['type'], $this->sysPropConfRss['name']);
+            $sPeriod = getSystemProperty($this->sysPropConfPeriod['type'], $this->sysPropConfPeriod['name']);
             $iPeriod = cSecurity::toInteger($sPeriod);
 
-            if ($sPropUpdate == 'true' || $sPropRSS == 'true') {
-
-                if ($sPropUpdate == 'true') {
-                    $this->bEnableCheck = true;
+            if ($sPropUpdate === 'true' || $sPropRSS === 'true') {
+                if ($sPropUpdate === 'true') {
+                    $this->isEnableCheck = true;
                 }
 
-                if ($sPropRSS == 'true') {
-                    $this->bEnableCheckRss = true;
+                if ($sPropRSS === 'true') {
+                    $this->isEnableCheckRss = true;
                 }
 
                 // default cache duration of 60 minutes
                 if ($iPeriod >= 60) {
-                    $this->iCacheDuration = $iPeriod;
+                    $this->cacheDuration = $iPeriod;
                 } else {
-                    $this->iCacheDuration = 60;
+                    $this->cacheDuration = 60;
                 }
 
                 $this->setCachePath();
-                if ($this->sCacheDirectory != '') {
+                if ($this->cacheDirectory != '') {
                     $this->setRSSFile();
                     $this->detectMinorRelease();
                     $this->checkUpdateNecessity();
@@ -318,48 +250,46 @@ class cUpdateNotifier
     /**
      * Sets the actual RSS file for the reader
      */
-    protected function setRSSFile()
+    protected function setRSSFile(): void
     {
-        if ($this->sBackendLanguage == "de_DE") {
-            $this->sRSSFile = $this->sVendorRssDeFile;
+        if ($this->backendLanguage === "de_DE") {
+            $this->rssFile = $this->vendorRssDeFile;
         } else {
-            $this->sRSSFile = $this->sVendorRssEnFile;
+            $this->rssFile = $this->vendorRssEnFile;
         }
     }
 
     /**
      * Updates the system property for activation/deactivation requests
-     *
-     * @param string $sAction
      */
-    protected function updateSystemProperty($sAction)
+    protected function updateSystemProperty(string $action): void
     {
-        if ($sAction == "activate") {
-            setSystemProperty($this->aSysPropConf['type'], $this->aSysPropConf['name'], 'true');
-        } elseif ($sAction == "deactivate") {
-            setSystemProperty($this->aSysPropConf['type'], $this->aSysPropConf['name'], 'false');
-        } elseif ($sAction == "activate_rss") {
-            setSystemProperty($this->aSysPropConfRss['type'], $this->aSysPropConfRss['name'], 'true');
-        } elseif ($sAction == "deactivate_rss") {
-            setSystemProperty($this->aSysPropConfRss['type'], $this->aSysPropConfRss['name'], 'false');
+        if ($action === "activate") {
+            setSystemProperty($this->sysPropConf['type'], $this->sysPropConf['name'], 'true');
+        } elseif ($action === "deactivate") {
+            setSystemProperty($this->sysPropConf['type'], $this->sysPropConf['name'], 'false');
+        } elseif ($action === "activate_rss") {
+            setSystemProperty($this->sysPropConfRss['type'], $this->sysPropConfRss['name'], 'true');
+        } elseif ($action === "deactivate_rss") {
+            setSystemProperty($this->sysPropConfRss['type'], $this->sysPropConfRss['name'], 'false');
         }
     }
 
     /**
      * Sets the cache path
      */
-    protected function setCachePath()
+    protected function setCachePath(): void
     {
-        $sCachePath = $this->aCfg['path']['contenido_cache'];
-        if (!is_dir($sCachePath)) {
-            mkdir($sCachePath, cDirHandler::getDefaultPermissions());
+        $cachePath = $this->cfg['path']['contenido_cache'];
+        if (!is_dir($cachePath)) {
+            mkdir($cachePath, cDirHandler::getDefaultPermissions());
         }
 
-        if (!cFileHandler::writeable($sCachePath)) {
+        if (!cFileHandler::writeable($cachePath)) {
             // setting special flag for error message
-            $this->bNoWritePermissions = true;
+            $this->hasNoWritePermissions = true;
         } else {
-            $this->sCacheDirectory = $sCachePath;
+            $this->cacheDirectory = $cachePath;
         }
     }
 
@@ -368,100 +298,108 @@ class cUpdateNotifier
      *
      * @throws cInvalidArgumentException
      */
-    protected function checkUpdateNecessity()
+    protected function checkUpdateNecessity(): void
     {
-        $bUpdateNecessity = false;
+        $isUpdateNecessity = false;
 
         $aCheckFiles = [
-            $this->sVendorXMLFile,
-            $this->sVendorRssDeFile,
-            $this->sVendorRssEnFile,
-            $this->sTimestampCacheFile,
+            $this->vendorXmlFile,
+            $this->vendorRssDeFile,
+            $this->vendorRssEnFile,
+            $this->timestampCacheFile,
         ];
         foreach ($aCheckFiles as $sFilename) {
-            if (!cFileHandler::exists($this->sCacheDirectory . $sFilename)) {
-                $bUpdateNecessity = true;
+            if (!cFileHandler::exists($this->cacheDirectory . $sFilename)) {
+                $isUpdateNecessity = true;
                 break;
             }
         }
 
-        if ($bUpdateNecessity == false) {
-            $iLastUpdate = (int)cFileHandler::read($this->sCacheDirectory . $this->sTimestampCacheFile);
+        if (!$isUpdateNecessity) {
+            $iLastUpdate = (int) cFileHandler::read($this->cacheDirectory . $this->timestampCacheFile);
 
-            $iCheckTimestamp = $iLastUpdate + ($this->iCacheDuration * 60);
+            $iCheckTimestamp = $iLastUpdate + ($this->cacheDuration * 60);
             $iCurrentTime = time();
 
             if ($iCheckTimestamp > $iCurrentTime) {
-                $bUpdateNecessity = false;
+                $isUpdateNecessity = false;
             } else {
-                $bUpdateNecessity = true;
+                $isUpdateNecessity = true;
             }
         }
 
-        $this->bUpdateNecessity = $bUpdateNecessity;
+        $this->isUpdateNecessity = $isUpdateNecessity;
     }
 
     /**
      * Detects and converts the minor release of the system version
      */
-    protected function detectMinorRelease()
+    protected function detectMinorRelease(): void
     {
         $sVersion = CON_VERSION;
         $aExplode = explode('.', $sVersion);
-        $sMinorRelease = 'con' . $aExplode[0] . $aExplode[1];
-        $this->sMinorRelease = $sMinorRelease;
+        $minorRelease = 'con' . $aExplode[0] . $aExplode[1];
+        $this->minorRelease = $minorRelease;
     }
 
     /**
-     * Reads the xml files from vendor host or cache and checks for file
-     * manipulations
+     * Reads the xml files from vendor host or cache and checks for file manipulations
      *
      * @throws cException
      */
-    protected function readVendorContent()
+    protected function readVendorContent(): void
     {
-        $this->sXMLContent = "";
+        $this->xmlContent = "";
 
-        if ($this->bUpdateNecessity == true) {
+        if ($this->isUpdateNecessity) {
             $aXmlContent = $this->getVendorHostFiles();
 
-            if (isset($aXmlContent[$this->sVendorXMLFile]) && isset($aXmlContent[$this->sVendorRssDeFile]) && isset($aXmlContent[$this->sVendorRssEnFile])) {
+            if (
+                isset($aXmlContent[$this->vendorXmlFile])
+                && isset($aXmlContent[$this->vendorRssDeFile])
+                && isset($aXmlContent[$this->vendorRssEnFile])
+            ) {
                 $this->handleVendorUpdate($aXmlContent);
             }
         } else {
+            $xmlContent = (string) cFileHandler::read($this->cacheDirectory . $this->vendorXmlFile);
+            $aRSSContent[$this->vendorRssDeFile] = cFileHandler::read($this->cacheDirectory . $this->vendorRssDeFile);
+            $aRSSContent[$this->vendorRssEnFile] = cFileHandler::read($this->cacheDirectory . $this->vendorRssEnFile);
 
-            $sXMLContent = cFileHandler::read($this->sCacheDirectory . $this->sVendorXMLFile);
-            $aRSSContent[$this->sVendorRssDeFile] = cFileHandler::read($this->sCacheDirectory . $this->sVendorRssDeFile);
-            $aRSSContent[$this->sVendorRssEnFile] = cFileHandler::read($this->sCacheDirectory . $this->sVendorRssEnFile);
-
-            $sXMLHash = md5($sXMLContent . $aRSSContent[$this->sVendorRssDeFile] . $aRSSContent[$this->sVendorRssEnFile]);
+            $sXMLHash = md5($xmlContent . $aRSSContent[$this->vendorRssDeFile] . $aRSSContent[$this->vendorRssEnFile]);
             $sPropertyHash = $this->getHashProperty();
             if ($sXMLHash == $sPropertyHash) {
-                $this->sXMLContent = $sXMLContent;
-                $this->sRSSContent = $aRSSContent[$this->sRSSFile];
+                $this->xmlContent = $xmlContent;
+                $this->rssContent = $aRSSContent[$this->rssFile];
             } else {
                 $aXmlContent = $this->getVendorHostFiles();
-                if (isset($aXmlContent[$this->sVendorXMLFile]) && isset($aXmlContent[$this->sVendorRssDeFile]) && isset($aXmlContent[$this->sVendorRssEnFile])) {
+                if (
+                    isset($aXmlContent[$this->vendorXmlFile])
+                    && isset($aXmlContent[$this->vendorRssDeFile])
+                    && isset($aXmlContent[$this->vendorRssEnFile])
+                ) {
                     $this->handleVendorUpdate($aXmlContent);
                 }
             }
         }
 
-        // echo $this->sXMLContent;
-        // echo $this->sRSSContent;
-        if ($this->sXMLContent != '') {
-
-            $this->oXML = simplexml_load_string($this->sXMLContent);
-            if (!is_object($this->oXML)) {
-                $sErrorMessage = i18n('Unable to check for new updates!') . " " . i18n('Could not handle server response!');
-                $this->sErrorOutput = $this->renderOutput($sErrorMessage);
+        if ($this->xmlContent != '') {
+            $xmlObj = simplexml_load_string($this->xmlContent);
+            $this->xmlObj = $xmlObj instanceof SimpleXMLElement ? $xmlObj : null;
+            if (!is_object($this->xmlObj)) {
+                $sErrorMessage = i18n('Unable to check for new updates!')
+                    . " " . i18n('Could not handle server response!');
+                $this->errorOutput = $this->renderOutput($sErrorMessage);
             } else {
-                $oVersion = $this->oXML->xpath("/fourforbusiness/contenido/releases/" . $this->sMinorRelease);
+                $oVersion = $this->xmlObj->xpath(
+                    "/fourforbusiness/contenido/releases/" . $this->minorRelease
+                );
                 if (!isset($oVersion[0])) {
-                    $sErrorMessage = i18n('Unable to check for new updates!') . " " . i18n('Could not determine vendor version!');
-                    $this->sErrorOutput = $this->renderOutput($sErrorMessage);
+                    $sErrorMessage = i18n('Unable to check for new updates!')
+                        . " " . i18n('Could not determine vendor version!');
+                    $this->errorOutput = $this->renderOutput($sErrorMessage);
                 } else {
-                    $this->sVendorVersion = $oVersion[0];
+                    $this->vendorVersion = $oVersion[0];
                 }
             }
         }
@@ -470,64 +408,60 @@ class cUpdateNotifier
     /**
      * Handles the update of files coming per vendor host
      *
-     * @param array $aXMLContent
-     *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    protected function handleVendorUpdate($aXMLContent)
+    protected function handleVendorUpdate(array $aXMLContent): void
     {
         $bValidXMLFile = true;
         $bValidDeRSSFile = true;
         $bValidEnRSSFile = true;
 
-        $sCheckXML = cString::findFirstOccurrenceCI($aXMLContent[$this->sVendorXMLFile], "<fourforbusiness>");
-        if ($sCheckXML == false) {
+        $sCheckXML = cString::findFirstOccurrenceCI($aXMLContent[$this->vendorXmlFile], "<fourforbusiness>");
+        if (!$sCheckXML) {
             $bValidXMLFile = false;
         }
 
-        $sCheckDeRSS = cString::findFirstOccurrenceCI($aXMLContent[$this->sVendorRssDeFile], "<channel>");
-        if ($sCheckDeRSS == false) {
+        $sCheckDeRSS = cString::findFirstOccurrenceCI($aXMLContent[$this->vendorRssDeFile], "<channel>");
+        if (!$sCheckDeRSS) {
             $bValidDeRSSFile = false;
         }
 
-        $sCheckEnRSS = cString::findFirstOccurrenceCI($aXMLContent[$this->sVendorRssEnFile], "<channel>");
-        if ($sCheckEnRSS == false) {
+        $sCheckEnRSS = cString::findFirstOccurrenceCI($aXMLContent[$this->vendorRssEnFile], "<channel>");
+        if (!$sCheckEnRSS) {
             $bValidEnRSSFile = false;
         }
 
-        // To prevent simplexml and rss reader parser errors by loading an error
-        // page from the vendor host
-        // the content will be replaced with the cached file (if existing) or a
-        // string
-        if ($bValidXMLFile != true) {
-            if (cFileHandler::exists($this->sCacheDirectory . $this->sVendorXMLFile)) {
-                $sXMLReplace = cFileHandler::read($this->sCacheDirectory . $this->sVendorXMLFile);
+        // To prevent simplexml and rss reader parser errors by loading an error page from the vendor host
+        // the content will be replaced with the cached file (if existing) or a string
+        if (!$bValidXMLFile) {
+            if (cFileHandler::exists($this->cacheDirectory . $this->vendorXmlFile)) {
+                $sXMLReplace = cFileHandler::read($this->cacheDirectory . $this->vendorXmlFile);
             } else {
-                $sXMLReplace = "<error>The vendor host file at " . $this->sVendorHost . " is not availiable!</error>";
+                $sXMLReplace = "<error>The vendor host file at " . $this->vendorHost . " is not availiable!</error>";
             }
-            $aXMLContent[$this->sVendorXMLFile] = $sXMLReplace;
+            $aXMLContent[$this->vendorXmlFile] = $sXMLReplace;
         }
 
-        if ($bValidDeRSSFile != true) {
-            if (cFileHandler::exists($this->sCacheDirectory . $this->sVendorRssDeFile)) {
-                $sDeRSSReplace = cFileHandler::read($this->sCacheDirectory . $this->sVendorRssDeFile);
+        if (!$bValidDeRSSFile) {
+            if (cFileHandler::exists($this->cacheDirectory . $this->vendorRssDeFile)) {
+                $sDeRSSReplace = cFileHandler::read($this->cacheDirectory . $this->vendorRssDeFile);
             } else {
                 $sDeRSSReplace = "<rss></rss>";
             }
-            $aXMLContent[$this->sVendorRssDeFile] = $sDeRSSReplace;
+            $aXMLContent[$this->vendorRssDeFile] = $sDeRSSReplace;
         }
 
-        if ($bValidEnRSSFile != true) {
-            if (cFileHandler::exists($this->sCacheDirectory . $this->sVendorRssEnFile)) {
-                $sEnRSSReplace = cFileHandler::read($this->sCacheDirectory . $this->sVendorRssEnFile);
+        if (!$bValidEnRSSFile) {
+            if (cFileHandler::exists($this->cacheDirectory . $this->vendorRssEnFile)) {
+                $sEnRSSReplace = cFileHandler::read($this->cacheDirectory . $this->vendorRssEnFile);
             } else {
                 $sEnRSSReplace = "<rss></rss>";
             }
-            $aXMLContent[$this->sVendorRssEnFile] = $sEnRSSReplace;
+            $aXMLContent[$this->vendorRssEnFile] = $sEnRSSReplace;
         }
 
-        $this->sXMLContent = $aXMLContent[$this->sVendorXMLFile];
-        $this->sRSSContent = $aXMLContent[$this->sRSSFile];
+        $this->xmlContent = (string) $aXMLContent[$this->vendorXmlFile];
+        $this->rssContent = $aXMLContent[$this->rssFile];
         $this->updateCacheFiles($aXMLContent);
         $this->updateHashProperty($aXMLContent);
     }
@@ -535,25 +469,23 @@ class cUpdateNotifier
     /**
      * Connects with vendor host and gets the xml files
      *
-     * @return array
-     *
      * @throws cException
      */
-    protected function getVendorHostFiles()
+    protected function getVendorHostFiles(): array
     {
         // get update file
-        $sXMLUpdate = $this->fetchUrl($this->sVendorHostPath . $this->sVendorXMLFile);
+        $sXMLUpdate = $this->fetchUrl($this->vendorHostPath . $this->vendorXmlFile);
 
         // get german rss file
-        $sDeRSSContent = $this->fetchUrl($this->sVendorHostPath . $this->sVendorRssDeFile);
+        $sDeRSSContent = $this->fetchUrl($this->vendorHostPath . $this->vendorRssDeFile);
 
-        // get english rss file
-        $sEnRSSContent = $this->fetchUrl($this->sVendorHostPath . $this->sVendorRssEnFile);
+        // get English rss file
+        $sEnRSSContent = $this->fetchUrl($this->vendorHostPath . $this->vendorRssEnFile);
 
         $aXMLContent = [];
-        $aXMLContent[$this->sVendorXMLFile] = $sXMLUpdate;
-        $aXMLContent[$this->sVendorRssDeFile] = $sDeRSSContent;
-        $aXMLContent[$this->sVendorRssEnFile] = $sEnRSSContent;
+        $aXMLContent[$this->vendorXmlFile] = $sXMLUpdate;
+        $aXMLContent[$this->vendorRssDeFile] = $sDeRSSContent;
+        $aXMLContent[$this->vendorRssEnFile] = $sEnRSSContent;
 
         return $aXMLContent;
     }
@@ -561,21 +493,19 @@ class cUpdateNotifier
     /**
      * Updates the files in cache
      *
-     * @param array $aRSSContent
-     *
      * @throws cInvalidArgumentException
      */
-    protected function updateCacheFiles($aRSSContent)
+    protected function updateCacheFiles(array $aRSSContent): void
     {
         $aWriteCache = [];
-        $aWriteCache[$this->sVendorXMLFile] = $this->sXMLContent;
-        $aWriteCache[$this->sVendorRssDeFile] = $aRSSContent[$this->sVendorRssDeFile];
-        $aWriteCache[$this->sVendorRssEnFile] = $aRSSContent[$this->sVendorRssEnFile];
-        $aWriteCache[$this->sTimestampCacheFile] = time();
+        $aWriteCache[$this->vendorXmlFile] = $this->xmlContent;
+        $aWriteCache[$this->vendorRssDeFile] = $aRSSContent[$this->vendorRssDeFile];
+        $aWriteCache[$this->vendorRssEnFile] = $aRSSContent[$this->vendorRssEnFile];
+        $aWriteCache[$this->timestampCacheFile] = time();
 
-        if (cFileHandler::writeable($this->sCacheDirectory)) {
+        if (cFileHandler::writeable($this->cacheDirectory)) {
             foreach ($aWriteCache as $sFile => $sContent) {
-                $sCacheFile = $this->sCacheDirectory . $sFile;
+                $sCacheFile = $this->cacheDirectory . $sFile;
                 cFileHandler::write($sCacheFile, $sContent, false);
             }
         }
@@ -584,120 +514,108 @@ class cUpdateNotifier
     /**
      * Gets the xml file hash from the property table
      *
-     * @return string
-     *
      * @throws cDbException|cException
      */
-    protected function getHashProperty()
+    protected function getHashProperty(): string
     {
-        $sProperty = $this->oProperties->getValue($this->aPropConf['itemType'], $this->aPropConf['itemID'], $this->aPropConf['type'], $this->aPropConf['name']);
-        return $sProperty;
+        return (string) $this->propertiesColl->getValue(
+            $this->propConf['itemType'],
+            $this->propConf['itemID'],
+            $this->propConf['type'],
+            $this->propConf['name']
+        );
     }
 
     /**
      * Updates the xml file hash in the property table
      *
-     * @param $aXMLContent
-     *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    protected function updateHashProperty($aXMLContent)
+    protected function updateHashProperty(array $aXMLContent): void
     {
-        $sXML = $aXMLContent[$this->sVendorXMLFile];
-        $sDeRSS = $aXMLContent[$this->sVendorRssDeFile];
-        $sEnRSS = $aXMLContent[$this->sVendorRssEnFile];
+        $sXML = $aXMLContent[$this->vendorXmlFile];
+        $sDeRSS = $aXMLContent[$this->vendorRssDeFile];
+        $sEnRSS = $aXMLContent[$this->vendorRssEnFile];
 
         $sPropValue = md5($sXML . $sDeRSS . $sEnRSS);
-        $this->oProperties->setValue($this->aPropConf['itemType'], $this->aPropConf['itemID'], $this->aPropConf['type'], $this->aPropConf['name'], $sPropValue);
+        $this->propertiesColl->setValue(
+            $this->propConf['itemType'],
+            $this->propConf['itemID'],
+            $this->propConf['type'],
+            $this->propConf['name'],
+            $sPropValue
+        );
     }
 
     /**
      * Checks the patch level of system and vendor version
-     *
-     * @return string
      */
-    protected function checkPatchLevel()
+    protected function checkPatchLevel(): bool|int
     {
-        $sVersionCompare = version_compare(CON_VERSION, $this->sVendorVersion);
-        return $sVersionCompare;
+        return version_compare(CON_VERSION, $this->vendorVersion);
     }
 
     /**
      * Generates the download URL
-     *
-     * @return string
      */
-    protected function getDownloadURL()
+    protected function getDownloadURL(): string
     {
-        $sVendorURLVersion = str_replace(".", "_", $this->sVendorVersion);
-        $sVendorURL = $this->sVendorURL . "/Contenido_" . $sVendorURLVersion;
-        return $sVendorURL;
+        $vendorURLVersion = str_replace('.', '_', $this->vendorVersion);
+
+        return $this->vendorURL . '/Contenido_' . $vendorURLVersion;
     }
 
     /**
-     * Generates the output for the backend
-     *
-     * @param string $sMessage
-     *
-     * @return string
+     * Generates the output for the backend.
      *
      * @throws cException
      */
-    protected function renderOutput($sMessage)
+    protected function renderOutput(string $sMessage): string
     {
         $oTpl = new cTemplate();
         $oTpl->set('s', 'UPDATE_MESSAGE', $sMessage);
 
-        if ($this->bEnableCheck == true) {
+        if ($this->isEnableCheck) {
             $oTpl->set('s', 'UPDATE_ACTIVATION', i18n('Disable update notification'));
             $oTpl->set('s', 'IMG_BUT_UPDATE', 'but_cancel.gif');
             $oTpl->set('s', 'LABEL_BUT_UPDATE', i18n('Disable notification'));
-            $oTpl->set('s', 'URL_UPDATE', $this->oSession->url('main.php?frame=4&amp;area=mycontenido&amp;do=deactivate'));
+            $oTpl->set('s', 'URL_UPDATE', $this->session->url('main.php?frame=4&amp;area=mycontenido&amp;do=deactivate'));
         } else {
             $oTpl->set('s', 'UPDATE_ACTIVATION', i18n('Enable update notification (recommended)'));
             $oTpl->set('s', 'IMG_BUT_UPDATE', 'but_ok.gif');
             $oTpl->set('s', 'LABEL_BUT_UPDATE', i18n('Enable notification'));
-            $oTpl->set('s', 'URL_UPDATE', $this->oSession->url('main.php?frame=4&amp;area=mycontenido&amp;do=activate'));
+            $oTpl->set('s', 'URL_UPDATE', $this->session->url('main.php?frame=4&amp;area=mycontenido&amp;do=activate'));
         }
 
-        if ($this->bEnableCheckRss == true) {
+        if ($this->isEnableCheckRss) {
             $oTpl->set('s', 'RSS_ACTIVATION', i18n('Disable RSS notification'));
             $oTpl->set('s', 'IMG_BUT_RSS', 'but_cancel.gif');
             $oTpl->set('s', 'LABEL_BUT_RSS', i18n('Disable notification'));
-            $oTpl->set('s', 'URL_RSS', $this->oSession->url('main.php?frame=4&amp;area=mycontenido&amp;do=deactivate_rss'));
+            $oTpl->set('s', 'URL_RSS', $this->session->url('main.php?frame=4&amp;area=mycontenido&amp;do=deactivate_rss'));
 
-            $oTpl = $this->renderRss($oTpl);
+            $this->renderRss($oTpl);
         } else {
             $oTpl->set('s', 'RSS_ACTIVATION', i18n('Enable RSS notification (recommended)'));
             $oTpl->set('s', 'IMG_BUT_RSS', 'but_ok.gif');
             $oTpl->set('s', 'LABEL_BUT_RSS', i18n('Enable notification'));
-            $oTpl->set('s', 'URL_RSS', $this->oSession->url('main.php?frame=4&amp;area=mycontenido&amp;do=activate_rss'));
+            $oTpl->set('s', 'URL_RSS', $this->session->url('main.php?frame=4&amp;area=mycontenido&amp;do=activate_rss'));
             $oTpl->set('s', 'NEWS_NOCONTENT', i18n('RSS notification is disabled'));
             $oTpl->set('s', 'DISPLAY_DISABLED', 'block');
         }
 
-        return $oTpl->generate('templates/standard/' . $this->aCfg['templates']['welcome_update'], 1);
+        return $oTpl->fetch('templates/standard/' . $this->cfg['templates']['welcome_update']);
     }
 
     /**
-     * Generates the output for the rss informations
-     *
-     * @param cTemplate $oTpl
-     *
-     * @return cTemplate
-     *         CONTENIDO template object
+     * Generates the output for the rss information.
      *
      * @throws cException
      */
-    protected function renderRss($oTpl)
+    protected function renderRss(cTemplate $oTpl): void
     {
-        if (!is_object($oTpl)) {
-            $oTpl = new cTemplate();
-        }
-
-        if ($this->sRSSContent != '<rss></rss>') {
+        if ($this->rssContent != '<rss></rss>') {
             $doc = new cXmlReader();
-            $doc->load($this->sCacheDirectory . $this->sRSSFile);
+            $doc->load($this->cacheDirectory . $this->rssFile);
 
             $maxFeedItems = 3;
 
@@ -733,38 +651,32 @@ class cUpdateNotifier
                 $oTpl->set('s', 'NEWS_NOCONTENT', '')
 ;                $oTpl->set('s', 'DISPLAY_DISABLED', 'none');
             }
-        } elseif ($this->bNoWritePermissions == true) {
+        } elseif ($this->hasNoWritePermissions) {
             $oTpl->set('s', 'NEWS_NOCONTENT', i18n('Your webserver does not have write permissions for the directory /contenido/data/cache/!'));
         } else {
             $oTpl->set('s', 'NEWS_NOCONTENT', i18n("No RSS content available"));
         }
-
-        return $oTpl;
     }
 
     /**
-     * fetches given url for vendorfiles
-     *
-     * @param string $sUrl
-     *
-     * @return string|bool
+     * fetches given url for vendor files
      *
      * @throws cException
      * @todo add a retry counter and a deathpoint with warning in errorlog
      */
-    private function fetchUrl($sUrl)
+    private function fetchUrl(string $url): bool|string
     {
-        if ($this->bVendorHostReachable != true) {
+        if (!$this->isVendorHostReachable) {
             return false;
         }
 
-        $handler = cHttpRequest::getHttpRequest($this->sVendorHost . '/' . $sUrl);
+        $handler = cHttpRequest::getHttpRequest($this->vendorHost . '/' . $url);
         $output = $handler->getRequest();
 
         if (!$output) {
             $sErrorMessage = i18n('Unable to check for new updates!') . " " . i18n('Connection to contenido.org failed!');
-            $this->sErrorOutput = $this->renderOutput($sErrorMessage);
-            $this->bVendorHostReachable = false;
+            $this->errorOutput = $this->renderOutput($sErrorMessage);
+            $this->isVendorHostReachable = false;
             return false;
         }
 
@@ -774,34 +686,42 @@ class cUpdateNotifier
     /**
      * Displays the rendered output
      *
-     * @return string
-     *
      * @throws cException
      */
-    public function displayOutput()
+    public function displayOutput(): string
     {
-        if (!$this->bEnableView) {
+        if (!$this->isEnableView) {
             $sOutput = "";
-        } elseif ($this->bNoWritePermissions == true) {
+        } elseif ($this->hasNoWritePermissions) {
             $sMessage = i18n('Your webserver does not have write permissions for the directory /contenido/data/cache/!');
             $sOutput = $this->renderOutput($sMessage);
-        } elseif (!$this->bEnableCheck) {
+        } elseif (!$this->isEnableCheck) {
             $sMessage = i18n('Update notification is disabled! For actual update information, please activate.');
             $sOutput = $this->renderOutput($sMessage);
-        } elseif ($this->sErrorOutput != '') {
-            $sOutput = $this->sErrorOutput;
-        } elseif ($this->sVendorVersion == '') {
+        } elseif ($this->errorOutput != '') {
+            $sOutput = $this->errorOutput;
+        } elseif ($this->vendorVersion == '') {
             $sMessage = i18n('You have an unknown or unsupported version of CONTENIDO!');
             $sOutput = $this->renderOutput($sMessage);
-        } elseif ($this->sVendorVersion == "deprecated") {
-            $sMessage = sprintf(i18n("Your version of CONTENIDO is deprecated and not longer supported for any updates. Please update to a higher version! <br /> <a href='%s' class='blue' target='_blank'>Download now!</a>"), 'https://www.contenido.org');
+        } elseif ($this->vendorVersion == "deprecated") {
+            $sMessage = sprintf(
+                i18n("Your version of CONTENIDO is deprecated and not longer supported for any updates. Please update to a higher version! <br /> <a href='%s' class='blue' target='_blank'>Download now!</a>"),
+                'https://www.contenido.org'
+            );
             $sOutput = $this->renderOutput($sMessage);
-        } elseif ($this->checkPatchLevel() == "-1") {
+        } elseif ($this->checkPatchLevel() === -1) {
             $sVendorDownloadURL = $this->getDownloadURL();
-            $sMessage = sprintf(i18n("A new version of CONTENIDO is available! <br /> <a href='%s' class='blue' target='_blank'>Download %s now!</a>"), $sVendorDownloadURL, $this->sVendorVersion);
+            $sMessage = sprintf(
+                i18n("A new version of CONTENIDO is available! <br /> <a href='%s' class='blue' target='_blank'>Download %s now!</a>"),
+                $sVendorDownloadURL,
+                $this->vendorVersion
+            );
             $sOutput = $this->renderOutput($sMessage);
-        } elseif ($this->checkPatchLevel() == '1') {
-            $sMessage = sprintf(i18n('It seems to be that your version string was manipulated. CONTENIDO %s does not exist!'), CON_VERSION);
+        } elseif ($this->checkPatchLevel() === 1) {
+            $sMessage = sprintf(
+                i18n('It seems to be that your version string was manipulated. CONTENIDO %s does not exist!'),
+                CON_VERSION
+            );
             $sOutput = $this->renderOutput($sMessage);
         } else {
             $sMessage = i18n('Your version of CONTENIDO is up to date!');

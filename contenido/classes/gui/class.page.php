@@ -230,11 +230,8 @@ class cGuiPage
         $lang = cRegistry::getLanguageId();
         $cfg = cRegistry::getConfig();
 
-        // Try to extract the current CONTENIDO language
-        $clang = new cApiLanguage($lang);
-
-        if ($clang->isLoaded()) {
-            $this->setEncoding($clang->get('encoding'));
+        if (cRegistry::getEncoding($lang)) {
+            $this->setEncoding(cRegistry::getEncoding($lang));
         }
 
         // use default page base
@@ -629,7 +626,7 @@ class cGuiPage
      *         Either "s" or "d" for "static" or "dynamic" values
      * @param string $key
      *         The key which should be replaced
-     * @param string $value
+     * @param string|int $value
      *         The value which should replace the key
      * @see cTemplate::set()
      */
@@ -997,7 +994,7 @@ class cGuiPage
         }
 
         if (cFileHandler::exists($file)) {
-            $output .= $template->generate($file, true);
+            $output .= $template->fetch($file);
         } else {
             $output .= '';
         }

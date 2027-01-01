@@ -37,22 +37,22 @@ class cLinkcheckerTester
 
         // Checks idarts
         if (count($aSearchIDInfosArt) > 0) {
-            self::_checkArticles($aSearchIDInfosArt, $aErrors, $db);
+            self::checkArticles($aSearchIDInfosArt, $aErrors, $db);
         }
 
         // Checks idcats
         if (count($aSearchIDInfosCat) > 0) {
-            self::_checkCategories($aSearchIDInfosCat, $aErrors, $db, $lang);
+            self::checkCategories($aSearchIDInfosCat, $aErrors, $db, $lang);
         }
 
         // Checks idcatarts
         if (count($aSearchIDInfosCatArt) > 0) {
-            self::_checkCategoryArticles($aSearchIDInfosCatArt, $aErrors, $db);
+            self::checkCategoryArticles($aSearchIDInfosCatArt, $aErrors, $db);
         }
 
         // Checks other links (e.g. http, www, dfbs)
         if (count($aSearchIDInfosNonID) != 0) {
-            self::_checkOtherLinks(
+            self::checkOtherLinks(
                 $aSearchIDInfosNonID,
                 $aErrors,
                 $db,
@@ -66,15 +66,14 @@ class cLinkcheckerTester
 
     /**
      * Searches front_content.php-links
-     *
-     * @param string $value
-     * @param int $iArt
-     * @param int $sArt
-     * @param int $iCat
-     * @param int $sCat
      */
-    public static function searchFrontContentLinks(string $value, $iArt, $sArt, $iCat, $sCat)
-    {
+    public static function searchFrontContentLinks(
+        string $value,
+        int $articleId,
+        string $articleTitle,
+        int $categoryId,
+        string $categoryName
+    ): void {
         global $aSearchIDInfosArt, $aSearchIDInfosCat, $aSearchIDInfosCatArt;
 
         $whitelist = cRegistry::getAppVar('pluginLinkcheckerWhitelist', []);
@@ -87,10 +86,10 @@ class cLinkcheckerTester
                     $aSearchIDInfosArt[] = [
                         'id' => $matches[1][$i],
                         'url' => $matches[0][$i],
-                        'idart' => $iArt,
-                        'nameart' => $sArt,
-                        'idcat' => $iCat,
-                        'namecat' => $sCat,
+                        'idart' => $articleId,
+                        'nameart' => $articleTitle,
+                        'idcat' => $categoryId,
+                        'namecat' => $categoryName,
                         'urltype' => 'intern',
                     ];
                 }
@@ -105,10 +104,10 @@ class cLinkcheckerTester
                     $aSearchIDInfosCat[] = [
                         'id' => $matches[1][$i],
                         'url' => $matches[0][$i],
-                        'idart' => $iArt,
-                        'nameart' => $sArt,
-                        'idcat' => $iCat,
-                        'namecat' => $sCat,
+                        'idart' => $articleId,
+                        'nameart' => $articleTitle,
+                        'idcat' => $categoryId,
+                        'namecat' => $categoryName,
                         'urltype' => 'intern',
                     ];
                 }
@@ -128,10 +127,10 @@ class cLinkcheckerTester
                     $aSearchIDInfosCatArt[] = [
                         'id' => $matches[1][$i],
                         'url' => $matches[0][$i],
-                        'idart' => $iArt,
-                        'nameart' => $sArt,
-                        'idcat' => $iCat,
-                        'namecat' => $sCat,
+                        'idart' => $articleId,
+                        'nameart' => $articleTitle,
+                        'idcat' => $categoryId,
+                        'namecat' => $categoryName,
                         'urltype' => 'intern',
                     ];
                 }
@@ -143,10 +142,9 @@ class cLinkcheckerTester
     /**
      * Checks for articles found in links.
      *
-     * @return void
      * @throws cDbException
      */
-    private static function _checkArticles(array &$aSearchIDInfosArt, array &$aErrors, cDb $db)
+    private static function checkArticles(array &$aSearchIDInfosArt, array &$aErrors, cDb $db): void
     {
         $aIds = [];
         foreach ($aSearchIDInfosArt as $entry) {
@@ -167,7 +165,8 @@ class cLinkcheckerTester
         }
 
         for ($i = 0; $i < count($aSearchIDInfosArt); $i++) {
-            if (isset($aFind[$aSearchIDInfosArt[$i]['id']])
+            if (
+                isset($aFind[$aSearchIDInfosArt[$i]['id']])
                 && $aFind[$aSearchIDInfosArt[$i]['id']]['online'] == 0
             ) {
                 $aErrors['art'][] = array_merge($aSearchIDInfosArt[$i], [
@@ -184,10 +183,9 @@ class cLinkcheckerTester
     /**
      * Checks for categories found in links.
      *
-     * @return void
      * @throws cDbException
      */
-    private static function _checkCategories(array &$aSearchIDInfosCat, array &$aErrors, cDb $db, int $lang)
+    private static function checkCategories(array &$aSearchIDInfosCat, array &$aErrors, cDb $db, int $lang): void
     {
         $aIds = [];
         foreach ($aSearchIDInfosCat as $entry) {
@@ -209,29 +207,25 @@ class cLinkcheckerTester
         }
 
         for ($i = 0; $i < count($aSearchIDInfosCat); $i++) {
-            if (is_array($aFind[$aSearchIDInfosCat[$i]['id']])
-                && $aFind[$aSearchIDInfosCat[$i]['id']]['startidart'] == 0
-            ) {
+            $curFindEntry = $aFind[$aSearchIDInfosCat[$i]['id']] ?? null;
+
+            if (is_array($curFindEntry) && $curFindEntry['startidart'] == 0) {
                 $aErrors['cat'][] = array_merge($aSearchIDInfosCat[$i], [
                     'error_type' => 'startart',
                 ]);
-            } elseif (is_array($aFind[$aSearchIDInfosCat[$i]['id']])
-                && $aFind[$aSearchIDInfosCat[$i]['id']]['online'] == 0
-            ) {
+            } elseif (is_array($curFindEntry) && $curFindEntry['online'] == 0) {
                 $aErrors['cat'][] = array_merge($aSearchIDInfosCat[$i], [
                     'error_type' => 'offline',
                 ]);
-            } elseif (!is_array($aFind[$aSearchIDInfosCat[$i]['id']])) {
+            } elseif (!is_array($curFindEntry)) {
                 $aErrors['cat'][] = array_merge($aSearchIDInfosCat[$i], [
                     'error_type' => 'unknown',
                 ]);
             }
 
-            if (is_array($aFind[$aSearchIDInfosCat[$i]['id']])
-                && $aFind[$aSearchIDInfosCat[$i]['id']]['startidart'] != 0
-            ) {
+            if (is_array($curFindEntry) && $curFindEntry['startidart'] != 0) {
                 $sql = "SELECT `idart` FROM `%s` WHERE `idartlang` = %d AND online = 1";
-                $db->query($sql, cDb::getTableName('art_lang'), $aFind[$aSearchIDInfosCat[$i]['id']]['startidart']);
+                $db->query($sql, cDb::getTableName('art_lang'), $curFindEntry['startidart']);
 
                 if ($db->numRows() == 0) {
                     $aErrors['cat'][] = array_merge($aSearchIDInfosCat[$i], [
@@ -245,10 +239,9 @@ class cLinkcheckerTester
     /**
      * Checks for category-articles found in links.
      *
-     * @return void
      * @throws cDbException
      */
-    private static function _checkCategoryArticles(array &$aSearchIDInfosCatArt, array &$aErrors, cDb $db)
+    private static function checkCategoryArticles(array &$aSearchIDInfosCatArt, array &$aErrors, cDb $db): void
     {
         $aIds = [];
         foreach ($aSearchIDInfosCatArt as $entry) {
@@ -278,16 +271,15 @@ class cLinkcheckerTester
     /**
      * Checks for other links (e.g. http, https, www, dfbs) found in articles.
      *
-     * @param array $aSearchIDInfosNonID
-     * @param array $aErrors
-     * @param cDb $db
-     * @param cAuth $auth
-     * @param bool $isCronjob
-     * @return void
      * @throws cDbException
      */
-    private static function _checkOtherLinks(array &$aSearchIDInfosNonID, array &$aErrors, cDb $db, cAuth $auth, bool $isCronjob)
-    {
+    private static function checkOtherLinks(
+        array &$aSearchIDInfosNonID,
+        array &$aErrors,
+        cDb $db,
+        cAuth $auth,
+        bool $isCronjob
+    ): void {
         // Select user-rights (is the user admin or sysadmin?)
         $sql = "SELECT `username` FROM `:tab_user` WHERE `user_id` = ':user_id' AND `perms` LIKE '%admin%'";
         $db->query($sql, [
@@ -343,7 +335,7 @@ class cLinkcheckerTester
                 $sDirname = cString::getPartOfString($sDBurl, 0, $iPos);
                 $sFilename = cString::getPartOfString($sDBurl, $iPos + 1);
 
-                // Check dbfs
+                // Check dbfs, use plain directory name and its decoded variant
                 $sql = "SELECT `iddbfs` FROM `:tab_dbfs`"
                     . " WHERE `dirname` IN (':dirname', '" . conHtmlEntityDecode($sDirname) . "')"
                     . " AND `filename` = ':filename'";
@@ -373,5 +365,4 @@ class cLinkcheckerTester
             }
         }
     }
-
 }

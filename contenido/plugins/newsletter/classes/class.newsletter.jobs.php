@@ -27,16 +27,16 @@ class NewsletterJobCollection extends ItemCollection
     use cItemCollectionIdsByClientIdAndLanguageIdTrait;
 
     /**
-     * @var string Client id foreign key field name
+     * Client id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkClientIdName = 'idclient';
+    private string $fkClientIdName = 'idclient';
 
     /**
-     * @var string Language id foreign key field name
+     * Language id foreign key field name
      * @since CONTENIDO 4.10.2
      */
-    private $fkLanguageIdName = 'idlang';
+    private string $fkLanguageIdName = 'idlang';
 
     /**
      * Constructor Function
@@ -85,9 +85,7 @@ class NewsletterJobCollection extends ItemCollection
             $oItem->set('type', $oNewsletter->get('type'));
             $oItem->set('use_cronjob', $oNewsletter->get('use_cronjob'));
 
-            $oLang = new cApiLanguage($languageId);
-            $oItem->set('encoding', $oLang->get('encoding'));
-            unset($oLang);
+            $oItem->set('encoding', cSecurity::toString(cRegistry::getEncoding($languageId)));
             $oItem->set('idart', $oNewsletter->get('idart'));
             $oItem->set('subject', $oNewsletter->get('subject'));
 

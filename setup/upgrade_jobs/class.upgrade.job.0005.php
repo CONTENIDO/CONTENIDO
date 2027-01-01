@@ -54,7 +54,10 @@ class cUpgradeJob_0005 extends cUpgradeJobAbstract
                 $oldValue = $item->get('value');
                 // if the value has not the format dd.mm.yyyy, it is possibly the new format, so ignore it
                 $oldValueSplitted = explode('.', $oldValue);
-                if (count($oldValueSplitted) !== 3 || !checkdate($oldValueSplitted[1], $oldValueSplitted[0], $oldValueSplitted[2])) {
+                if (
+                    count($oldValueSplitted) !== 3
+                    || !checkdate((int) $oldValueSplitted[1], (int) $oldValueSplitted[0], (int) $oldValueSplitted[2])
+                ) {
                     continue;
                 }
                 // value has the format dd.mm.yyyy, so convert it to the new XML structure

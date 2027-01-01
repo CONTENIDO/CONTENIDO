@@ -374,11 +374,10 @@ class TreeItem
      * Traverses all sub-items to find the ID. Note that only the item with $id
      * is expanded, but not its children.
      *
-     * @param string|string[] $id
+     * @param int|string|int[]|string[] $id
      *         the ID to expand, or an array with all id's
-     * @return bool
      */
-    public function markExpanded($id)
+    public function markExpanded($id): bool
     {
         if (is_array($id)) {
             if (in_array($this->_id, $id)) {

@@ -106,7 +106,7 @@ class cDirHandler
      * @param string $newDirname The new name of the dir
      * @throws cInvalidArgumentException
      */
-    public static function rename(string $dirname, string $newDirname)
+    public static function rename(string $dirname, string $newDirname): void
     {
         self::move($dirname, $newDirname);
     }
@@ -227,30 +227,25 @@ class cDirHandler
         }
 
         $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($dirname),
+            new RecursiveDirectoryIterator($dirname, FilesystemIterator::SKIP_DOTS),
             RecursiveIteratorIterator::SELF_FIRST
         );
+
         foreach ($iterator as $item) {
-            // workaround for RecursiveDirectoryIterator::SKIP_DOTS, this was
-            // not available in PHP 5.2
-            if ($item->getFilename() == '.' || $item->getFilename() == '..') {
-                continue;
-            }
+            /** @var RecursiveDirectoryIterator $currentIterator */
+            $currentIterator = $iterator->getSubIterator();
+            $target = $destination . DIRECTORY_SEPARATOR . $currentIterator->getSubPathName();
 
             if ($item->isDir()) {
-                if (!mkdir($destination . DIRECTORY_SEPARATOR . $iterator->getSubPathName())) {
+                if (!mkdir($target)) {
                     return false;
                 }
-                if (!self::chmod($destination . DIRECTORY_SEPARATOR . $iterator->getSubPathName(), $mode)) {
-                    return false;
-                }
-            } else {
-                if (!copy($item, $destination . DIRECTORY_SEPARATOR . $iterator->getSubPathName())) {
-                    return false;
-                }
-                if (!self::chmod($destination . DIRECTORY_SEPARATOR . $iterator->getSubPathName(), $mode)) {
-                    return false;
-                }
+            } elseif (!copy($item->getPathname(), $target)) {
+                return false;
+            }
+
+            if (!self::chmod($target, $mode)) {
+                return false;
             }
         }
 
@@ -268,7 +263,7 @@ class cDirHandler
         if (is_dir($dir)) {
             if ($handle = opendir($dir)) {
                 while (false !== ($entry = readdir($handle))) {
-                    if ($entry != "." && $entry != "..") {
+                    if ($entry !== '.' && $entry !== '..') {
                         return false;
                     }
                 }
@@ -289,8 +284,12 @@ class cDirHandler
      * @param bool $fileOnly Only read files (ignored if $dirOnly is true)
      * @return array|bool array containing file names as string, false on error
      */
-    public static function read(string $dirname, bool $recursive = false, bool $dirOnly = false, bool $fileOnly = false)
-    {
+    public static function read(
+        string $dirname,
+        bool $recursive = false,
+        bool $dirOnly = false,
+        bool $fileOnly = false
+    ): bool|array {
         if (!self::exists($dirname)) {
             return false;
         }
@@ -305,7 +304,7 @@ class cDirHandler
                             $dirContent[] = $file;
                         }
                         // bugfix: is_dir only checked file name without path, thus returning everything most of the time
-                    } elseif ($fileOnly === true) { // get only files
+                    } elseif ($fileOnly) { // get only files
                         if (is_file($dirname . $file)) {
                             $dirContent[] = $file;
                         }
@@ -323,16 +322,15 @@ class cDirHandler
             foreach ($objects as $file) {
                 if (!cFileHandler::fileNameIsDot($file)) {
                     $fileName = str_replace("\\", "/", $file->getPathName());
-                    if ($dirOnly === true && is_dir($fileName)) {
+                    if ($dirOnly && is_dir($fileName)) {
                         // get only directories
                         $dirContent[] = $fileName;
-                    } elseif ($fileOnly === true && is_file($fileName)) {
+                    } elseif ($fileOnly && is_file($fileName)) {
                         // get only files
                         $dirContent[] = $fileName;
                     } else {
                         // get everything
                         $dirContent[] = $fileName;
-
                     }
                 }
             }
@@ -364,7 +362,7 @@ class cDirHandler
      * @return int|bool false in case of an error or the size
      * @throws cInvalidArgumentException
      */
-    public static function getDirectorySize(string $dirname, bool $recursive = false)
+    public static function getDirectorySize(string $dirname, bool $recursive = false): bool|int
     {
         $ret = 0;
         $files = self::read($dirname, $recursive, false, true);
@@ -385,10 +383,6 @@ class cDirHandler
      */
     public static function isCreatable(string $dirname): bool
     {
-        if (cFileHandler::writeable($dirname) === true) {
-            return true;
-        } else {
-            return false;
-        }
+        return cFileHandler::writeable($dirname);
     }
 }

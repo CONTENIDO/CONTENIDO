@@ -219,4 +219,4 @@ if (cString::findFirstPos($auth->getPerms(), 'sysadmin') === false) {
     $tpl->set('s', 'DEACTIVATED', '');
 }
 
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['system_purge']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['system_purge']);

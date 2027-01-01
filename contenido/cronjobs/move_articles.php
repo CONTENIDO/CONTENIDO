@@ -12,33 +12,16 @@
  * @link       https://www.contenido.org
  */
 
-if (!defined('CON_FRAMEWORK')) {
-    define('CON_FRAMEWORK', true);
-}
+require_once __DIR__ . '/index.php';
 
-global $cfg;
+$cronjobRunner = new cCronjobRunner();
 
-// CONTENIDO path
-$contenidoPath = str_replace('\\', '/', realpath(__DIR__ . '/../')) . '/';
+$cronjobRunner->run(function () {
+    if (cIsCommandLineInterface()) {
+        cApiCecHook::execute('Contenido.Frontend.AfterLoadPlugins');
+    }
 
-// CONTENIDO startup process
-include_once($contenidoPath . 'includes/startup.php');
-
-$area = cRegistry::getArea();
-
-// con_cli Plugin
-if ('cli' === cString::getPartOfString(PHP_SAPI, 0, 3)) {
-    $client = $lang = 1;
-    require_once($contenidoPath . $cfg['path']['includes'] . 'functions.includePluginConf.php');
-    cApiCecHook::execute('Contenido.Frontend.AfterLoadPlugins');
-}
-
-include_once(cRegistry::getBackendPath() . $cfg['path']['includes'] . 'functions.con.php');
-
-if (!isRunningFromWeb() || function_exists('runJob') || $area == 'cronjobs') {
-    $db = cRegistry::getDb();
-
+    cInclude('includes', 'functions.con.php');
     conFlagOnOffline();
-
     conMoveArticles();
-}
+});

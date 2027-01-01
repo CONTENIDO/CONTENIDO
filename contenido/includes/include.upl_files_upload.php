@@ -14,16 +14,14 @@
 
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
-/**
- * @var cPermission $perm
- * @var array $cfg
- */
-
 cInclude('includes', 'functions.upl.php');
 
-// Display critical error if client or language does not exist
+$perm = cRegistry::getPerm();
+$cfg = cRegistry::getConfig();
 $client = cRegistry::getClientId();
 $lang = cRegistry::getLanguageId();
+
+// Display critical error if client or language does not exist
 if (($client < 1 || !cRegistry::getClient()->isLoaded()) || ($lang < 1 || !cRegistry::getLanguage()->isLoaded())) {
     $message = $client && !cRegistry::getClient()->isLoaded()
         ? i18n('No Client selected')
@@ -49,27 +47,33 @@ $maxPostSize = 0;
 
 // max upload size
 if (ini_get('max_upload_size') == '') {
-    $maxUploadSize = (double)99999999999999;
+    $maxUploadSize = (float) 99999999999999;
 } else {
     $maxUploadSize = machineReadableSize(ini_get('max_upload_size'));
 }
 
 // max post size
 if (ini_get('post_max_size') == '') {
-    $maxPostSize = (double)99999999999999;
+    $maxPostSize = (float) 99999999999999;
 } else {
     $maxPostSize = machineReadableSize(ini_get('post_max_size'));
 }
 
 $path = $path ?? '';
 
-if ((cFileHandler::writeable($cfgClient[$client]['upl']['path'] . $path) || cApiDbfs::isDbfs($path)) && $client > 0) {
-    $page->displayWarning(sprintf(i18n("Please note that you can only upload files up to a size of %s"), humanReadableSize(min($maxUploadSize, $maxPostSize))));
+if (
+    (cFileHandler::writeable($cfgClient[$client]['upl']['path'] . $path) || cApiDbfs::isDbfs($path))
+    && $client > 0
+) {
+    $page->displayWarning(sprintf(
+        i18n("Please note that you can only upload files up to a size of %s"),
+        humanReadableSize(min($maxUploadSize, $maxPostSize))
+    ));
 
     if (cApiDbfs::isDbfs($path)) {
-        $mpath = $path . "/";
+        $mpath = $path . '/';
     } else {
-        $mpath = "upload/" . $path;
+        $mpath = 'upload/' . $path;
     }
     $sDisplayPath = generateDisplayFilePath($mpath, 85);
     $page->set('s', 'DISPLAY_PATH', $sDisplayPath);

@@ -9,7 +9,9 @@
  * The syntax is very simple. The array $aCheck contains as first key the parameter type - i.e. GET or POST.
  * The second key is the parameter's name (e.g. idart). The value is one of the following constants:
  *
- * cRequestValidator::CHECK_INTEGER           => integer value
+ * cRequestValidator::CHECK_INTEGER           => zero and positive integer (>= 0)
+ * cRequestValidator::CHECK_POSITIVE_INTEGER  => positive integer value (> 0)
+ * cRequestValidator::CHECK_ALL_INTEGER       => negative, zero, and positive integer value (< 0 && >= 0)
  * cRequestValidator::CHECK_PRIMITIVESTRING   => simple string
  * cRequestValidator::CHECK_STRING            => more complex string
  * cRequestValidator::CHECK_HASH32            => 32-character hash
@@ -127,3 +129,16 @@ $aCheck = [
         'path'   => cRequestValidator::CHECK_PATHSTRING,
     ],
 ];
+
+/**
+ * (?Closure) Custom invalid parameter handler in case you want to process invalid parameter by a user defined logic.
+ *
+ * Example:
+ * ````
+ * $invalidParameterCallback = static function (cRequestValidator $validator): void {
+ *     // Handle the invalid request.
+ * };
+ * ````
+ * @since CONTENIDO 4.11.0-alpha
+ */
+$invalidParameterCallback = null;

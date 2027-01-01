@@ -150,9 +150,9 @@ class cSetupMask
         $this->_tpl->set('s', 'HEADER', $this->_sHeader);
         $this->_tpl->set('s', 'TITLE', "CONTENIDO Setup - " . $this->_sHeader);
 
-        $this->_tpl->set('s', 'CONTENT', $this->_stepTemplateClass->generate($this->_stepTemplate, true));
+        $this->_tpl->set('s', 'CONTENT', $this->_stepTemplateClass->fetch($this->_stepTemplate));
 
-        $this->_tpl->generate("templates/setup.tpl");
+        $this->_tpl->display("templates/setup.tpl");
     }
 
     public function renderSystemCheck()
@@ -170,9 +170,9 @@ class cSetupMask
         $this->_tpl->set('s', 'HEADER', '');
         $this->_tpl->set('s', 'TITLE', '');
 
-        $this->_tpl->set('s', 'CONTENT', $this->_stepTemplateClass->generate($this->_stepTemplate, true));
+        $this->_tpl->set('s', 'CONTENT', $this->_stepTemplateClass->fetch($this->_stepTemplate));
 
-        $this->_tpl->generate("templates/systemcheck/setup.tpl");
+        $this->_tpl->display("templates/systemcheck/setup.tpl");
     }
 
 }

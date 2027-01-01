@@ -17,15 +17,9 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 /**
  * Executes a file of SQL queries
  *
- * @param cDb $db
- * @param string $prefix
- * @param string $file
- * @param array $replacements
- *
- * @return bool
- * @throws cInvalidArgumentException
+ * @throws cInvalidArgumentException|cDbException
  */
-function injectSQL(cDb $db, string $prefix, string $file, array $replacements = [])
+function injectSQL(cDb $db, string $prefix, string $file, array $replacements = []): bool
 {
     $file = trim($file);
 
@@ -62,7 +56,7 @@ function injectSQL(cDb $db, string $prefix, string $file, array $replacements = 
  * @param array $cfg The CONTENIDO configuration array
  * @throws cDbException|cInvalidArgumentException
  */
-function addAutoIncrementToTables(cDB $db, array $cfg)
+function addAutoIncrementToTables(cDB $db, array $cfg): void
 {
     // All primary keys in tables except these below!
     $filterTables = [
@@ -107,7 +101,7 @@ function addAutoIncrementToTables(cDB $db, array $cfg)
  * Adds salts to the passwords of the backend and frontend users. Converts old passwords into new ones
  * @throws cDbException
  */
-function addSaltsToTables(cDb $db)
+function addSaltsToTables(cDb $db): void
 {
     $db2 = getSetupMySQLDBConnection();
 
@@ -154,7 +148,7 @@ function addSaltsToTables(cDb $db)
     }
 }
 
-function urlDecodeTables(cDb $db)
+function urlDecodeTables(cDb $db): void
 {
     urlDecodeTable($db, cDb::getTableName('frontendusers'));
     urlDecodeTable($db, cDb::getTableName('content'));
@@ -170,7 +164,7 @@ function urlDecodeTables(cDb $db)
     urlDecodeTable($db, cDb::getTableName('pi_news_jobs'), true);
 }
 
-function urlDecodeTable(cDb $db, string $table, bool $checkTableExists = false)
+function urlDecodeTable(cDb $db, string $table, bool $checkTableExists = false): void
 {
     if ($checkTableExists === true) {
         $db->query("SHOW TABLES LIKE '%s'", $table);
@@ -204,7 +198,7 @@ function urlDecodeTable(cDb $db, string $table, bool $checkTableExists = false)
     }
 }
 
-function convertToDatetime(cDb $db, array $cfg)
+function convertToDatetime(cDb $db, array $cfg): void
 {
     $db->query("SHOW TABLES LIKE '%s'", $cfg['sql']['sqlprefix'] . '_piwf_art_allocation');
     if ($db->nextRecord()) {
@@ -221,7 +215,7 @@ function convertToDatetime(cDb $db, array $cfg)
  * @param string $defaultTime - Format has to be 'HH:MM:SS'
  * @throws cDbException
  */
-function convertDateValuesToDateTimeValue(cDb $db, string $table, string $field, string $defaultTime = '00:00:00')
+function convertDateValuesToDateTimeValue(cDb $db, string $table, string $field, string $defaultTime = '00:00:00'): void
 {
     // Update format 'YYYY-MM-DD' to 'YYYY-MM-DD 00:00:00'
     $sql = "UPDATE `:table` SET `:field` = CONCAT(`:field`, ' ', ':time') WHERE CHAR_LENGTH(`:field`) = 10";
@@ -240,8 +234,7 @@ function convertDateValuesToDateTimeValue(cDb $db, string $table, string $field,
  */
 function convertNullDateValuesToDateTimeValue(
     cDb $db, string $table, string $field, string $defaultDateTime = '0000-00-00 00:00:00'
-)
-{
+): void {
     // Update '' or NULL values to '0000-00-00 00:00:00'
     if ($defaultDateTime === 'CURRENT_TIMESTAMP' || $defaultDateTime === 'NOW()') {
         $sql = "UPDATE `:table` SET :field = :datetime WHERE `:field` IS NULL";
@@ -255,7 +248,7 @@ function convertNullDateValuesToDateTimeValue(
  * Changes the primary key of the given table to an auto increment type
  * @throws cDbException|cInvalidArgumentException
  */
-function alterTableHandling(string $tableName)
+function alterTableHandling(string $tableName): void
 {
     $db = getSetupMySQLDBConnection(false);
     $dbAlter = getSetupMySQLDBConnection(false);
@@ -352,7 +345,7 @@ function splitSqlFile(string $sql, string $delimiter): array
             // which means they're escaped quotes.
             $escaped_quotes = preg_match_all("/(?<!\\\\)(\\\\\\\\)*\\\\'/", $tokens[$i], $matches);
 
-            $unescaped_quotes = $total_quotes - $escaped_quotes;
+            $unescaped_quotes = (int) ($total_quotes - $escaped_quotes);
 
             // If the number of unescaped quotes is even, then the delimiter did NOT occur inside a string literal.
             if (($unescaped_quotes % 2) == 0) {
@@ -377,7 +370,7 @@ function splitSqlFile(string $sql, string $delimiter): array
                     // which means they're escaped quotes.
                     $escaped_quotes = preg_match_all("/(?<!\\\\)(\\\\\\\\)*\\\\'/", $tokens[$j], $matches);
 
-                    $unescaped_quotes = $total_quotes - $escaped_quotes;
+                    $unescaped_quotes = (int) ($total_quotes - $escaped_quotes);
 
                     if (($unescaped_quotes % 2) == 1) {
                         // odd number of unescaped quotes. In combination with the previous incomplete

@@ -30,6 +30,12 @@ class MailedFormProcessor extends DefaultFormProcessor
     public const MAIL_MODE_CLIENT = 'client';
     public const MAIL_MODE_SYSTEM = 'system';
 
+    /** @var string [] */
+    protected const SUPPORTED_MAIL_MODES = [
+        self::MAIL_MODE_CLIENT,
+        self::MAIL_MODE_SYSTEM
+    ];
+
     /**
      * Sends client & system mail independently.
      * If an error occurs on sending the first mail the second mail is sent
@@ -37,7 +43,7 @@ class MailedFormProcessor extends DefaultFormProcessor
      *
      * @throws PifaMailException if any mail could not be sent
      * @throws cException
-     * @throws cInvalidArgumentException|SmartyException
+     * @throws cInvalidArgumentException|\Smarty\Exception
      * @inheritDoc
      */
     protected function _processStoredData()
@@ -47,7 +53,7 @@ class MailedFormProcessor extends DefaultFormProcessor
 
         // client mail
         try {
-            $mailOptions = $this->_getMailOptions(self::MAIL_MODE_CLIENT);
+            $mailOptions = $this->getMailOptions(self::MAIL_MODE_CLIENT);
 
             // send mail
             if ($mailOptions !== false) {
@@ -59,7 +65,7 @@ class MailedFormProcessor extends DefaultFormProcessor
 
         // system mail
         try {
-            $mailOptions = $this->_getMailOptions(self::MAIL_MODE_SYSTEM);
+            $mailOptions = $this->getMailOptions(self::MAIL_MODE_SYSTEM);
 
             // send mail
             if ($mailOptions !== false) {
@@ -80,11 +86,11 @@ class MailedFormProcessor extends DefaultFormProcessor
      *
      * @param string $mode mail mode, must be "client" or "system"
      * @return false|array
-     * @throws cException|cInvalidArgumentException|SmartyException
+     * @throws cException|cInvalidArgumentException|\Smarty\Exception
      */
-    protected function _getMailOptions($mode)
+    protected function getMailOptions(string $mode): bool|array
     {
-        if ($mode != self::MAIL_MODE_CLIENT && $mode != self::MAIL_MODE_SYSTEM) {
+        if (!in_array($mode, self::SUPPORTED_MAIL_MODES, true)) {
             return false;
         }
 
@@ -99,7 +105,9 @@ class MailedFormProcessor extends DefaultFormProcessor
         // get subject from template
         $tpl = cSmartyFrontend::getInstance(true);
         $tpl->assign('values', $values);
-        $subject = $tpl->fetch('eval:' . $this->getModule()->getSetting('pifaform_mail_' . $mode . '_subject'));
+        $subject = $tpl->fetch(
+            'eval:' . $this->getModule()->getSetting('pifaform_mail_' . $mode . '_subject')
+        );
 
         // get body from template
         $tpl = cSmartyFrontend::getInstance(true);
@@ -141,9 +149,9 @@ class MailedFormProcessor extends DefaultFormProcessor
             'charSet' => $encoding
         ];
 
-        if ($mode == self::MAIL_MODE_SYSTEM) {
-            $mailOptions['attachmentNames'] = $this->_getAttachmentNames();
-            $mailOptions['attachmentStrings'] = $this->_getAttachmentStrings();
+        if ($mode === self::MAIL_MODE_SYSTEM) {
+            $mailOptions['attachmentNames'] = $this->getAttachmentNames();
+            $mailOptions['attachmentStrings'] = $this->getAttachmentStrings();
         }
 
         return $mailOptions;
@@ -153,14 +161,14 @@ class MailedFormProcessor extends DefaultFormProcessor
      * Return all files that were uploaded by the form as names of attachments
      * to be added to the system mail.
      */
-    protected function _getAttachmentNames(): array
+    protected function getAttachmentNames(): array
     {
         // determine attachment names
         // these are already stored in the FS
         $attachmentNames = [];
         if (0 < count($this->getForm()->getFiles())) {
             $tableName = $this->getForm()->get('data_table');
-            $lastInsertedId = $this->getForm()->getLastInsertedId();
+            $lastInsertedId = (int) $this->getForm()->getLastInsertedId();
             $cfg = cRegistry::getConfig();
             $destPath = $cfg['path']['contenido_cache'] . 'form_assistant/';
             foreach ($this->getForm()->getFiles() as $column => $file) {
@@ -180,7 +188,7 @@ class MailedFormProcessor extends DefaultFormProcessor
      * Returns an empty array cause there are no attachments that will be
      * created on the fly.
      */
-    protected function _getAttachmentStrings(): array
+    protected function getAttachmentStrings(): array
     {
         return [];
     }

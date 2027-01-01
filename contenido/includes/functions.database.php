@@ -67,11 +67,11 @@ function dbGetIndexes(cDb $db, string $table): array
  * @param string $extra Additional info for the field, e.g. 'auto_increment', if the
  *         field should have the AUTO_INCREMENT attribute and empty otherwise.
  * @param string $upgradeStatement NOT USED AT THE MOMENT
- * @param bool $bRemoveIndexes Flag to remove all indexes
+ * @param bool $removeIndexes Flag to remove all indexes
  * @throws cDbException
  */
 function dbUpgradeTable(
-    cDb    $db,
+    cDb $db,
     string $table,
     string $field,
     string $type,
@@ -80,9 +80,8 @@ function dbUpgradeTable(
     string $default,
     string $extra,
     string $upgradeStatement,
-    bool   $bRemoveIndexes = false
-): bool
-{
+    bool $removeIndexes = false
+): bool {
     global $columnCache;
     global $tableCache;
 
@@ -93,7 +92,7 @@ function dbUpgradeTable(
     $parameter = [];
 
     // Parameter checking for $null. If parameter is 'NULL' or 'YES', we
-    // know that we want the colum to allow null entries, otherwise forbid null entries.
+    // know that we want the column to allow null entries, otherwise forbid null entries.
     if ($null == 'NULL' || $null == 'YES') {
         $parameter['NULL'] = 'NULL';
         $null = 'YES';
@@ -112,7 +111,7 @@ function dbUpgradeTable(
 
     // Parameter check for $default. If set, create a default value
     if ($default != '') {
-        if (cString::findFirstPos($type, 'timestamp') !== FALSE || in_array($default, ['NULL', 'CURRENT_TIMESTAMP'])) {
+        if (cString::findFirstPos($type, 'timestamp') !== false || in_array($default, ['NULL', 'CURRENT_TIMESTAMP'])) {
             $parameter['DEFAULT'] = "DEFAULT " . $db->escape($default);
         } else {
             $parameter['DEFAULT'] = "DEFAULT '" . $db->escape($default) . "'";
@@ -123,7 +122,10 @@ function dbUpgradeTable(
 
     // Set default charset
     $cfg = cRegistry::getConfig();
-    $parameter['CHARSET'] = 'DEFAULT CHARSET=' . $cfg['db']['connection']['charset'];
+    $parameter['CHARSET'] = sprintf(
+        'DEFAULT CHARSET=%s',
+        !empty($cfg['db']['connection']['charset']) ? $cfg['db']['connection']['charset'] : CON_DB_CHARSET
+    );
 
     if (!dbTableExists($db, $table)) {
         $sql = "CREATE TABLE `" . $db->escape($table) . "` (`" . $db->escape($field) . "` $type " . $parameter['NULL'] . " " . $parameter['DEFAULT'] . " " . $parameter['KEY'] . ") " . $parameter['CHARSET'] . ';';
@@ -143,7 +145,7 @@ function dbUpgradeTable(
     }
 
     // Remove all keys, as they are being recreated during an upgrade
-    if ($bRemoveIndexes) {
+    if ($removeIndexes) {
         $indexes = dbGetIndexes($db, $table);
         foreach ($indexes as $index) {
             $sql = '';

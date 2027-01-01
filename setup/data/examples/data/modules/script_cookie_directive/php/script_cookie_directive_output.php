@@ -34,11 +34,11 @@ if (!cRegistry::getBackendSessionId()) {
 
     // Show notify
     if (!isset($allowCookie)) {
-        $tpl = cSmartyFrontend::getInstance();
+        $template = cSmartyFrontend::getInstance();
         $url = cUri::getInstance();
 
         // build translations
-        $tpl->assign('trans', [
+        $template->assign('trans', [
             'title' => mi18n("TITLE"),
             'infoText' => mi18n("INFOTEXT"),
             'userInput' => mi18n("USERINPUT"),
@@ -52,7 +52,7 @@ if (!cRegistry::getBackendSessionId()) {
             'lang' => cRegistry::getLanguageId(),
             'acceptCookie' => 1
         ], true), $_GET);
-        $tpl->assign('pageUrlAccept', $acceptUrl);
+        $template->assign('pageUrlAccept', $acceptUrl);
 
         // build deny url
         $denyUrl = $url->appendParameters($url->build([
@@ -60,9 +60,9 @@ if (!cRegistry::getBackendSessionId()) {
             'lang' => cRegistry::getLanguageId(),
             'acceptCookie' => 0
         ], true), $_GET);
-        $tpl->assign('pageUrlDeny', $denyUrl);
+        $template->assign('pageUrlDeny', $denyUrl);
 
-        $tpl->display('get.tpl');
+        $template->display('get.tpl');
     }
 }
 

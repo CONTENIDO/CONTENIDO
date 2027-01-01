@@ -12,6 +12,8 @@
  * @link       https://www.contenido.org
  */
 
+use Pdo\Mysql;
+
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
 /**
@@ -30,13 +32,28 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  *
  * @package    Core
  * @subpackage Database
+ * @since CONTENIDO 4.10.2
  */
 class cDbDriverPdoMysql extends cDbDriverAbstract
 {
     /**
-     * @var ?PDO
+     * Mapping of common MySQLi options to PDO options.
      */
-    protected $_pdo;
+    private array $optionMapping = [
+        MYSQLI_OPT_CONNECT_TIMEOUT => PDO::ATTR_TIMEOUT,
+        MYSQLI_INIT_COMMAND => Mysql::ATTR_INIT_COMMAND,
+        MYSQLI_OPT_LOCAL_INFILE => Mysql::ATTR_LOCAL_INFILE,
+        // Disabled at the moment,  PDO MySQL uses `mysqlnd`, and this build doesn't have this constant!
+        //MYSQLI_READ_DEFAULT_FILE => Mysql::ATTR_READ_DEFAULT_FILE,
+    ];
+
+    protected ?PDO $pdo = null;
+
+    private array $fetchedRows = [];
+
+    private int $rowCursor = 0;
+
+    private bool $resultExhausted = false;
 
     /**
      * @inheritdoc
@@ -58,20 +75,51 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
 
         if (empty($connectConfig) || !isset($connectConfig['host']) || !isset($connectConfig['user']) || !isset($connectConfig['password'])) {
             $this->_handler->halt('Database connection settings incomplete');
-            return NULL;
+            return null;
         }
 
-        $dsn = sprintf('mysql:host=%s;dbname=%s;charset=%s', $connectConfig['host'], $connectConfig['database'], $connectConfig['charset'] ?? 'utf8');
+        $dsn = sprintf('mysql:host=%s', $connectConfig['host']);
+        if (isset($connectConfig['database']) && $connectConfig['database'] !== '') {
+            $dsn .= sprintf(';dbname=%s', $connectConfig['database']);
+        }
+        $dsn .= sprintf(';charset=%s', $connectConfig['charset'] ?? 'utf8');
+
+        // Prepare options. PDO can't handle multiple init commands, extract the first init command
+        // and use the rest after creating the connection.
+        $options = $this->prepareOptionFlags($connectConfig['options'] ?? []);
+        if (!empty($options[Mysql::ATTR_INIT_COMMAND]) && is_array($options[Mysql::ATTR_INIT_COMMAND])) {
+            $initOption = array_shift($options[Mysql::ATTR_INIT_COMMAND]);
+            $execOptions = $options[Mysql::ATTR_INIT_COMMAND];
+            $options[Mysql::ATTR_INIT_COMMAND] = $initOption;
+        } else {
+            $execOptions = [];
+        }
 
         try {
-            $this->_pdo = new PDO($dsn, $connectConfig['user'], $connectConfig['password']);
-            $this->_pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $this->pdo = new PDO($dsn, $connectConfig['user'], $connectConfig['password'], $options);
+            $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            foreach ($execOptions as $execOption) {
+                $this->pdo->exec($execOption);
+            }
         } catch (PDOException $e) {
             $this->_handler->halt('Connection failed: ' . $e->getMessage());
-            return NULL;
+            return null;
         }
 
-        return $this->_pdo;
+        return $this->pdo;
+    }
+
+    /**
+     * @inheritdoc
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function setCachedConnection(mixed $connection): void
+    {
+        if (!$connection instanceof PDO) {
+            throw new UnexpectedValueException('Cached database connection is not a PDO instance.');
+        }
+
+        $this->pdo = $connection;
     }
 
     /**
@@ -97,17 +145,25 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
             return "`$field` " . (is_null($value) ? 'IS NULL' : "= '" . $this->escape($value) . "'");
         }, array_keys($whereClauses), $whereClauses));
 
-        return sprintf('UPDATE `%s` SET %s WHERE %s', $tableName, $updateList, $whereList);
+        return sprintf(implode(' ', [
+            'UPDATE `%s`',
+            'SET %s',
+            'WHERE %s'
+        ]), $tableName, $updateList, $whereList);
     }
 
     /**
      * @inheritdoc
      * @return PDOStatement|false
      */
-    public function query(string $statement): bool
+    public function query(string $statement): bool|PDOStatement
     {
         /** @var PDOStatement $queryId */
-        $queryId = $this->_pdo->query($statement);
+        $queryId = $this->pdo->query($statement);
+
+        $this->fetchedRows = [];
+        $this->rowCursor = 0;
+        $this->resultExhausted = false;
 
         $this->_handler->setQueryId($queryId);
         $this->_handler->setRow(0);
@@ -118,13 +174,47 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
     }
 
     /**
+     * @inheritDoc
+     * @since CONTENIDO 4.10.2
+     */
+    public function beginTransaction(): bool
+    {
+        return $this->pdo->beginTransaction();
+    }
+
+    /**
+     * @inheritDoc
+     * @since CONTENIDO 4.10.2
+     */
+    public function inTransaction(): bool
+    {
+        return $this->pdo->inTransaction();
+    }
+
+    /**
+     * @inheritDoc
+     * @since CONTENIDO 4.10.2
+     */
+    public function commit(): bool
+    {
+        return $this->pdo->commit();
+    }
+
+    /**
+     * @inheritDoc
+     * @since CONTENIDO 4.10.2
+     */
+    public function rollBack(): bool
+    {
+        return $this->pdo->rollBack();
+    }
+
+    /**
      * @inheritdoc
      */
     public function nextRecord(): bool
     {
-        /** @var PDOStatement $queryId */
-        $queryId = $this->_handler->getQueryId();
-        $record = $queryId->fetch(PDO::FETCH_BOTH);
+        $record = $this->fetchNextRow();
 
         $this->_handler->setRecord($record);
         $this->_handler->incrementRow();
@@ -138,14 +228,28 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
      * @inheritdoc
      * @return false|null|object|stdClass|string
      */
-    public function getResultObject(?string $className = NULL)
+    public function getResultObject(?string $className = null)
     {
-        $result = NULL;
-        /** @var PDOStatement $queryId */
-        $queryId = $this->_handler->getQueryId();
+        if (!$this->_handler->getQueryId()) {
+            return null;
+        }
 
-        if ($queryId) {
-            $result = $queryId->fetchObject($className);
+        $record = $this->fetchNextRow();
+        if (!is_array($record)) {
+            return false;
+        }
+
+        $reflection = new ReflectionClass($className ?? stdClass::class);
+        $result = $reflection->newInstanceWithoutConstructor();
+        foreach ($record as $key => $value) {
+            if (is_string($key)) {
+                $result->$key = $value;
+            }
+        }
+
+        $constructor = $reflection->getConstructor();
+        if ($constructor !== null) {
+            $constructor->invoke($result);
         }
 
         return $result;
@@ -182,26 +286,48 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
     /**
      * @inheritdoc
      */
-    public function free()
+    public function getLastInsertedId(): int|string|null
     {
-        /** @var PDOStatement $queryId */
-        $queryId = $this->_handler->getQueryId();
-        if ($queryId) {
-            $queryId->closeCursor();
-            $this->_handler->setQueryId(NULL);
+        try {
+            return $this->pdo->lastInsertId();
+        } catch (PDOException $e) {
+            $this->_handler->halt('Connection failed: ' . $e->getMessage());
+            return null;
         }
     }
 
     /**
      * @inheritdoc
      */
-    public function escape($string)
+    public function free(): void
+    {
+        /** @var PDOStatement $queryId */
+        $queryId = $this->_handler->getQueryId();
+        if ($queryId) {
+            $queryId->closeCursor();
+            $this->_handler->setQueryId(null);
+        }
+
+        $this->fetchedRows = [];
+        $this->rowCursor = 0;
+        $this->resultExhausted = true;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function escape(mixed $string): mixed
     {
         if (is_string($string)) {
-            return $this->_pdo->quote($string);
-        } else {
-            return $string;
+            $quotedString = $this->pdo->quote($string);
+            if ($quotedString === false) {
+                throw new RuntimeException('Unable to escape SQL string.');
+            }
+
+            return substr($quotedString, 1, -1);
         }
+
+        return $string;
     }
 
     /**
@@ -209,11 +335,69 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
      */
     public function seek(int $pos = 0): int
     {
-        // PDO does not support seeking in the same way as MySQLi.
-        // This method can be left unimplemented or throw an exception.
-        // throw new Exception('Seek operation is not supported in PDO.');
-        // TODO Implement seek for PDO or remove usage of seek() for all!
-        return 0;
+        if ($pos < 0) {
+            return 0;
+        }
+
+        /** @var PDOStatement|null $queryId */
+        $queryId = $this->_handler->getQueryId();
+        if (!$queryId) {
+            return 0;
+        }
+
+        while (!array_key_exists($pos, $this->fetchedRows) && !$this->resultExhausted) {
+            $record = $queryId->fetch(PDO::FETCH_BOTH);
+            if (!is_array($record)) {
+                $this->resultExhausted = true;
+                break;
+            }
+
+            $this->fetchedRows[] = $record;
+        }
+
+        if (!array_key_exists($pos, $this->fetchedRows)) {
+            return 0;
+        }
+
+        $this->rowCursor = $pos;
+        $this->_handler->setRow($pos);
+
+        return 1;
+    }
+
+    /**
+     * Returns the next result row, replaying cached rows after a seek or caching
+     * newly fetched rows so the forward-only PDO cursor can be repositioned.
+     *
+     * @return array|false The next row, or false when the result is exhausted
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    private function fetchNextRow(): array|false
+    {
+        if (array_key_exists($this->rowCursor, $this->fetchedRows)) {
+            return $this->fetchedRows[$this->rowCursor++];
+        }
+
+        if ($this->resultExhausted) {
+            return false;
+        }
+
+        /** @var PDOStatement|null $queryId */
+        $queryId = $this->_handler->getQueryId();
+        if (!$queryId) {
+            return false;
+        }
+
+        $record = $queryId->fetch(PDO::FETCH_BOTH);
+        if (!is_array($record)) {
+            $this->resultExhausted = true;
+            return false;
+        }
+
+        $this->fetchedRows[$this->rowCursor] = $record;
+        $this->rowCursor++;
+
+        return $record;
     }
 
     /**
@@ -290,7 +474,7 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
                 AND COLUMN_NAME = :field
         ";
 
-        $stmt = $this->_pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
             ':database' => $this->_dbCfg['connection']['database'],
             ':table' => $table,
@@ -312,8 +496,8 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
     public function getServerInfo(): ?array
     {
         return [
-            'description' => $this->_pdo->getAttribute(PDO::ATTR_SERVER_INFO),
-            'version' => $this->_pdo->getAttribute(PDO::ATTR_SERVER_VERSION),
+            'description' => $this->pdo->getAttribute(PDO::ATTR_SERVER_INFO),
+            'version' => $this->pdo->getAttribute(PDO::ATTR_SERVER_VERSION),
         ];
     }
 
@@ -322,7 +506,7 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
      */
     public function getErrorNumber(): int
     {
-        return $this->_pdo->errorCode();
+        return $this->pdo->errorCode();
     }
 
     /**
@@ -330,14 +514,33 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
      */
     public function getErrorMessage(): string
     {
-        return implode("\n", $this->_pdo->errorInfo());
+        return implode("\n", $this->pdo->errorInfo());
     }
 
     /**
      * @inheritdoc
      */
-    public function disconnect()
+    public function disconnect(): void
     {
-        $this->_pdo = null;
+        $this->pdo = null;
     }
+
+    protected function prepareOptionFlags(mixed $options): array
+    {
+        if (!is_array($options)) {
+            return [];
+        }
+
+        $newOptions = [];
+
+        foreach ($options as $optKey => $optVal) {
+            $pdoOptKey = $this->optionMapping[$optKey] ?? null;
+            if ($pdoOptKey !== null) {
+                $newOptions[$pdoOptKey] = $optVal;
+            }
+        }
+
+        return $newOptions;
+    }
+
 }

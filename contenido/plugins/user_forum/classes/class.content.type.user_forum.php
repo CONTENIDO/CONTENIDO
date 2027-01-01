@@ -17,13 +17,11 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 /**
  * This class contains the features of the contenttype CMS_USERFORUM.
  *
- *
  * @package    Plugin
  * @subpackage UserForum
  */
 class cContentTypeUserForum extends cContentTypeAbstractTabbed
 {
-
     /**
      * Initialize class attributes and handles store events.
      *
@@ -52,8 +50,8 @@ class cContentTypeUserForum extends cContentTypeAbstractTabbed
         // if form is submitted, store the current settings
         // notice: also check the ID of the content type (there could be more
         // than one content type of the same type on the same page!)
-        $action = $_POST['userforum_action'] ?? NULL;
-        $id = $_POST['userforum_id'] ?? NULL;
+        $action = $_POST['userforum_action'] ?? null;
+        $id = $_POST['userforum_id'] ?? null;
         if ('store' === $action && $this->_id == $id) {
             $this->_storeSettings();
         }
@@ -71,7 +69,9 @@ class cContentTypeUserForum extends cContentTypeAbstractTabbed
         $tplTop->set('s', 'ID', $this->_id);
         $tplTop->set('s', 'PREFIX', $this->_prefix);
         $tplTop->set('s', 'HEADLINE', UserForum::i18n('ADMINISTRATION'));
-        $codeTop = $tplTop->generate($this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_top.html', true);
+        $codeTop = $tplTop->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_top.html'
+        );
 
         // available tabs
         // $tabMenu = array('con_tab_base' => Pifa::i18n('form'));
@@ -81,9 +81,11 @@ class cContentTypeUserForum extends cContentTypeAbstractTabbed
         $tplPanel->set('s', 'PREFIX', $this->_prefix);
         $tplPanel->set('d', 'TAB_ID', 'base');
         $tplPanel->set('d', 'TAB_CLASS', 'base');
-        $tplPanel->set('d', 'TAB_CONTENT', $this->_getPanel());
+        $tplPanel->set('d', 'TAB_CONTENT', $this->getPanel());
         $tplPanel->next();
-        $codePanel = $tplPanel->generate($this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_tabs.html', true);
+        $codePanel = $tplPanel->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_tabs.html'
+        );
 
         // build bottom code
         $tplBottom = new cTemplate();
@@ -95,7 +97,9 @@ class cContentTypeUserForum extends cContentTypeAbstractTabbed
         $tplBottom->set('s', 'SETTINGS', json_encode($this->_settings));
         $tplBottom->set('s', 'JS_CLASS_SCRIPT', UserForum::getUrl() . cAsset::backend('scripts/cmsUserforum.js'));
         $tplBottom->set('s', 'JS_CLASS_NAME', 'Con.' . get_class($this));
-        $codeBottom = $tplBottom->generate($this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_bottom.html', true);
+        $codeBottom = $tplBottom->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_bottom.html'
+        );
 
         // build template code
         $code = $this->_encodeForOutput($codeTop);
@@ -113,21 +117,18 @@ class cContentTypeUserForum extends cContentTypeAbstractTabbed
      *
      * @return string The code for the base panel
      */
-    private function _getPanel(): string
+    private function getPanel(): string
     {
         $wrapper = new cHTMLDiv([
-            $this->_getModEmail(),
-            $this->_getModMode(),
-            $this->_getEditMode()
+            $this->getModEmail(),
+            $this->getModMode(),
+            $this->getEditMode()
         ], $this->_prefix . '_panel_base clearfix', $this->_prefix . '_panel_base_' . $this->_id);
 
         return $wrapper->render();
     }
 
-    /**
-     * @return cHTMLDiv
-     */
-    private function _getModMode(): cHTMLDiv
+    private function getModMode(): cHTMLDiv
     {
         $id = 'userforum_modactive_' . $this->_id;
 
@@ -146,14 +147,10 @@ class cContentTypeUserForum extends cContentTypeAbstractTabbed
         ]);
         $div->appendClass('modMode');
 
-        // return div element
         return $div;
     }
 
-    /**
-     * @return cHTMLDiv
-     */
-    private function _getEditMode(): cHTMLDiv
+    private function getEditMode(): cHTMLDiv
     {
         $id = 'userforum_subcomments_' . $this->_id;
 
@@ -172,16 +169,13 @@ class cContentTypeUserForum extends cContentTypeAbstractTabbed
         ]);
         $div->appendClass('editMode');
 
-        // return div element
         return $div;
     }
 
     /**
      * Builds a select element allowing to choose a single form that was created for the current client.
-     *
-     * @return cHTMLDiv
      */
-    private function _getModEmail(): cHTMLDiv
+    private function getModEmail(): cHTMLDiv
     {
         $id = 'userforum_email_' . $this->_id;
 
@@ -189,7 +183,7 @@ class cContentTypeUserForum extends cContentTypeAbstractTabbed
         $infoLabel = new cHTMLLabel(UserForum::i18n('MODSETTINGS'), $id);
         $labelEmail = new cHTMLLabel(UserForum::i18n('MODEMAIL'), $id);
 
-        $value = $this->getSetting('userforum_email', '');
+        $value = $this->getSetting('userforum_email');
         $inputEmail = new cHTMLTextbox('userforum_email', $value, '', '', $id);
 
         // build div element as wrapper
@@ -199,7 +193,6 @@ class cContentTypeUserForum extends cContentTypeAbstractTabbed
         ]);
         $div->appendClass('mail');
 
-        // return div element
         return $div;
     }
 
@@ -232,5 +225,4 @@ class cContentTypeUserForum extends cContentTypeAbstractTabbed
     {
         return '';
     }
-
 }

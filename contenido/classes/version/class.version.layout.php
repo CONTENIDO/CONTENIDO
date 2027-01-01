@@ -49,7 +49,7 @@ class cVersionLayout extends cVersion
      *
      * Initializes class variables.
      *
-     * @param string $layoutId The name of style file
+     * @param string|int $layoutId The name of style file
      * @param array $cfg
      * @param array $cfgClient
      * @param cDb $db CONTENIDO database object

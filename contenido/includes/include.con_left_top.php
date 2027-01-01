@@ -221,9 +221,9 @@ foreach ($savedSearchList as $value) {
     }
 }
 
-$oListOptionRow->setContentData($tplSearch->generate($cfg['path']['templates'] . $cfg['templates']['con_left_top_art_search'], true));
+$oListOptionRow->setContentData($tplSearch->fetch($cfg['path']['templates'] . $cfg['templates']['con_left_top_art_search']));
 
-$sSelfLink = 'main.php?area=' . $area . '&frame=2&' . $sess->name . "=" . $sess->id;
+$sSelfLink = 'main.php?area=' . $area . '&frame=2&' . $sess->name . "=" . $sess->getId();
 $tpl->set('s', 'SELFLINK', $sSelfLink);
 
 $tpl->set('s', 'SEARCH', $oListOptionRow->render());
@@ -260,11 +260,11 @@ foreach ($templateColl->fetchTable(['idtpl' => 'idtpl', 'name' => 'name']) as $e
 
 // Template Dropdown
 $tplCatConfig = new cTemplate();
-$tplCatConfig->set('s', 'TEMPLATE_SELECT', $tpl->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true));
+$tplCatConfig->set('s', 'TEMPLATE_SELECT', $tpl->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']));
 
 $categoryLink = "editcat";
 $editCategory = new cGuiFoldingRow("3498dbbb-ed4a-4618-8e49-3a3635396e22", i18n("Edit category"), $categoryLink);
-$editCategory->setContentData($tplCatConfig->generate($cfg['path']['templates'] . $cfg['templates']['con_left_top_cat_edit'], true));
+$editCategory->setContentData($tplCatConfig->fetch($cfg['path']['templates'] . $cfg['templates']['con_left_top_cat_edit']));
 
 $tpl->set('s', 'CAT_HREF', $sess->url("main.php?area=con_tplcfg&action=tplcfg_edit&frame=4&mode=art") . '&idcat=');
 $tpl->set('s', 'IDCAT', $idcat);
@@ -300,7 +300,7 @@ if (count($languages) > 1 && $perm->have_perm_area_action($area, 'con_synccat'))
     $tplSync->set('s', 'FRAME', $frame);
     $tplSync->set('s', 'SELECTBOX', $selectBox->render());
 
-    $oListOptionRow->setContentData($tplSync->generate($cfg['path']['templates'] . $cfg['templates']['con_left_top_sync'], true));
+    $oListOptionRow->setContentData($tplSync->fetch($cfg['path']['templates'] . $cfg['templates']['con_left_top_sync']));
 
     $tpl->set('s', 'SYNCRONIZATION', $oListOptionRow->render());
     $tpl->set('s', 'SYNCLINK', $sListId);
@@ -351,7 +351,7 @@ $tpl->set('s', 'LEGENDLINK', $legendLinkId);
 $tpl->set('s', 'HELPSCRIPT', getJsHelpContext('con'));
 // CON-1907 show workflow icon only when plugin is installed
 $tpl->set('s', 'DISPLAY', class_exists('Workflows') ? '' : 'display:none;');
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['con_left_top']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['con_left_top']);
 
 /**
  *

@@ -93,9 +93,8 @@ $noResults = false;
 
 $db = cRegistry::getDb();
 
-$langobj = new cApiLanguage($lang);
-
-$langstring = $langobj->get('name') . ' (' . $lang . ')';
+$language = cRegistry::getLanguage();
+$languageLabel = sprintf('%s (%d)', $language->get('name'), $lang);
 
 // Initialize $_REQUEST with common used keys to prevent PHP 'Undefined array key' warnings
 foreach (['dellang', 'editlang', 'editstring', 'elemperpage', 'extralang', 'filter', 'modtrans', 'page', 'search', 'sortby', 'sortmode'] as $_key) {
@@ -104,12 +103,12 @@ foreach (['dellang', 'editlang', 'editstring', 'elemperpage', 'extralang', 'filt
     }
 }
 
-$aTmpExtraLanguages = $_REQUEST['extralang'];
+$tmpExtraLanguages = $_REQUEST['extralang'] ?? [];
 $extraLanguages = [];
-if (is_array($aTmpExtraLanguages)) {
-    foreach ($aTmpExtraLanguages as $idlang) {
-        if ($idlang != $_REQUEST['dellang']) {
-            $extraLanguages[] = $idlang;
+if (is_array($tmpExtraLanguages)) {
+    foreach ($tmpExtraLanguages as $_languageId) {
+        if ($_languageId != $_REQUEST['dellang']) {
+            $extraLanguages[] = $_languageId;
         }
     }
 }
@@ -161,27 +160,27 @@ if (!isset($_REQUEST['page']) || !is_numeric($_REQUEST['page']) || $_REQUEST['pa
 if ($action == 'con_translate_edit') {
     $error = false;
 
-    $savetranslations = $_REQUEST['modtrans'];
-    if (is_array($savetranslations)) {
-        foreach ($savetranslations as $idmod => $savemodtranslations) {
+    $saveTranslations = $_REQUEST['modtrans'] ?? null;
+    if (is_array($saveTranslations)) {
+        foreach ($saveTranslations as $moduleId => $saveModTranslations) {
             // get translation keywords from module
-            $module = new cApiModule($idmod);
+            $module = new cApiModule($moduleId);
             $moduleKeywords = $module->parseModuleForStringsLoadFromFile($cfg, $client, $lang);
             $moduleKeywordsHashes = [];
             foreach ($moduleKeywords as $keyword) {
                 $moduleKeywordsHashes[md5($keyword)] = $keyword;
             }
 
-            foreach ($savemodtranslations as $hash => $stringtranslations) {
-                foreach ($stringtranslations as $idlang => $modlangtranslation) {
-                    $contenidoTranslateFromFile = new cModuleFileTranslation($module, false, $idlang);
+            foreach ($saveModTranslations as $hash => $stringTranslations) {
+                foreach ($stringTranslations as $_languageId => $modLangTranslation) {
+                    $contenidoTranslateFromFile = new cModuleFileTranslation($module, false, (int) $_languageId);
                     $fileTranslations = $contenidoTranslateFromFile->getTranslationArray();
 
-                    $hashparts = explode('_', $hash);
-                    $translationKey = $moduleKeywordsHashes[$hashparts[1]];
-                    $fileTranslations[stripslashes($translationKey)] = stripslashes($modlangtranslation);
-                    $thislangerror = $contenidoTranslateFromFile->saveTranslationArray($fileTranslations);
-                    if (!$thislangerror) {
+                    $hashParts = explode('_', $hash);
+                    $translationKey = $moduleKeywordsHashes[$hashParts[1]];
+                    $fileTranslations[stripslashes($translationKey)] = stripslashes($modLangTranslation);
+                    $result = $contenidoTranslateFromFile->saveTranslationArray($fileTranslations);
+                    if (!$result) {
                         $error = true;
                     }
                 }
@@ -211,20 +210,20 @@ $allTranslations = [];
 foreach ($moduleObjects as $entry) {
     /** @var cApiModule $module */
     $module = $entry['obj'];
-    $idmod = cSecurity::toInteger($module->get('idmod'));
-    $allModules[$idmod] = $module->get('name');
+    $moduleId = cSecurity::toInteger($module->get('idmod'));
+    $allModules[$moduleId] = $module->get('name');
 
     // Get the mi18n strings from modul input/output
     $strings = $module->parseModuleForStringsLoadFromFile($cfg, $client, $lang);
 
-    foreach ($allLanguages as $idlang) {
+    foreach ($allLanguages as $_languageId) {
         // Get the strings from translation file
-        $contenidoTranslateFromFile = new cModuleFileTranslation($module, false, $idlang);
+        $contenidoTranslateFromFile = new cModuleFileTranslation($module, false, (int) $_languageId);
         $fileTranslations = $contenidoTranslateFromFile->getTranslationArray();
 
         $translations = [];
         foreach ($fileTranslations as $key => $value) {
-            $hash = $idmod . '_' . md5($key);
+            $hash = $moduleId . '_' . md5($key);
             $translations[$hash] = $value;
         }
 
@@ -232,17 +231,17 @@ foreach ($moduleObjects as $entry) {
 
         // Insert new strings
         foreach ($strings as $string) {
-            $hash = $idmod . '_' . md5($string);
+            $hash = $moduleId . '_' . md5($string);
             $currentTranslation = $translations[$hash] ?? '';
             if (isset($allTranslations[$hash])) {
-                $allTranslations[$hash]['translations'][$idlang] = $currentTranslation;
+                $allTranslations[$hash]['translations'][$_languageId] = $currentTranslation;
             } else {
                 $allTranslations[$hash] = [
                     'string' => $string,
                     'translations' => [
-                        $idlang => $currentTranslation
+                        $_languageId => $currentTranslation
                     ],
-                    'idmod' => $idmod
+                    'idmod' => $moduleId
                 ];
             }
         }
@@ -269,7 +268,7 @@ if ($search != '' || ($filter != '' && $filter != -1)) {
             if (cString::findFirstPosCI($aTranslation['string'], $search) !== false) {
                 $bFoundSearch = true;
             }
-            foreach ($aTranslation['translations'] as $idlang => $langTranslation) {
+            foreach ($aTranslation['translations'] as $_languageId => $langTranslation) {
                 if (cString::findFirstPosCI($langTranslation, $search) !== false) {
                     $bFoundSearch = true;
                 }
@@ -349,12 +348,12 @@ if (is_array($allLanguages)) {
     $langNames = [];
     $countExtraLangOptions = 0;
     while ($db->nextRecord()) {
-        $idlang = $db->f('idlang');
-        $langString = conHtmlSpecialChars($db->f('name')) . " (" . $db->f('idlang') . ")";
-        $langNames[$idlang] = $langString;
-        if (!in_array($idlang, $allLanguages)) {
-            $option = new cHTMLOptionElement($langString, $idlang);
-            $selectExtraLangs->addOptionElement($idlang, $option);
+        $_languageId = $db->f('idlang');
+        $languageLabel = conHtmlSpecialChars(sprintf('%s (%d)', $db->f('name'), $_languageId));
+        $langNames[$_languageId] = $languageLabel;
+        if (!in_array($_languageId, $allLanguages)) {
+            $option = new cHTMLOptionElement($languageLabel, $_languageId);
+            $selectExtraLangs->addOptionElement($_languageId, $option);
             $countExtraLangOptions++;
         }
     }
@@ -432,13 +431,13 @@ $filterSelect = '<select name="filter">';
 $filterSelect .= '<option value="-1">' . i18n("-- filter by --") . '</option>';
 if (is_array($allModules) && count($allModules) > 0) {
     $filterSelect .= '<optgroup label="' . i18n("Module name") . '">';
-    foreach ($allModules as $idmod => $sModule) {
-        if ($_REQUEST['filter'] == 'module_' . $idmod) {
+    foreach ($allModules as $moduleId => $sModule) {
+        if ($_REQUEST['filter'] == 'module_' . $moduleId) {
             $sSelected = ' selected';
         } else {
             $sSelected = '';
         }
-        $filterSelect .= '<option value="module_' . $idmod . '"' . $sSelected . '>' . $sModule . '</option>';
+        $filterSelect .= '<option value="module_' . $moduleId . '"' . $sSelected . '>' . $sModule . '</option>';
     }
     $filterSelect .= '</optgroup>';
 }
@@ -474,7 +473,7 @@ $tableHeaders = [
     addSortImages($i++, i18n('Module name')),
     addSortImages($i++, i18n('In use by')),
     addSortImages($i++, i18n('Translation ID')),
-    addSortImages($i++, i18n('Current language') . ': ' . $langstring)
+    addSortImages($i++, i18n('Current language') . ': ' . $languageLabel)
 ];
 foreach ($extraLanguages as $idExtraLang) {
     $delImage = new cHTMLImage('images/but_cancel.gif');
@@ -745,7 +744,7 @@ foreach ($extraLanguages as $idExtraLangTemp) {
     $idExtraLangCount++;
 }
 
-$pagerLink->setCustom('contenido', $sess->id);
+$pagerLink->setCustom('contenido', $sess->getId());
 $pager = new cGuiObjectPager(
     '02420d6b-a77e-4a97-9395-7f6be480f471',
     $counter,
@@ -775,5 +774,5 @@ if (!$noResults) {
 }
 
 $page->setMarkScript(2);
-$page->setEncoding($langobj->get('encoding'));
+$page->setEncoding($language->get('encoding'));
 $page->render();

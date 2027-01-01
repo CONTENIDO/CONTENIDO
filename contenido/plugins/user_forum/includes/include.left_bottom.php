@@ -25,4 +25,4 @@ $menu = $leftBottom->receiveData($_GET);
 $tpl = new cTemplate();
 $tpl->set('s', 'menu', $menu->render(false));
 $tpl->set('s', 'DELETE_MESSAGE', UserForum::i18n('ALLDELETEFROMCAT'));
-$tpl->generate($cfg['templates']['user_forum_left_bottom']);
+$tpl->display($cfg['templates']['user_forum_left_bottom']);

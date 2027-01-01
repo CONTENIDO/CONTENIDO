@@ -81,7 +81,7 @@ if (!$result) {
     }
     $hiddenfields = '<input type="hidden" name="action" value="storeallocation">
         <input type="hidden" name="idart" value="' . $idart . '">
-        <input type="hidden" name="contenido" value="' . $sess->id . '">
+        <input type="hidden" name="contenido" value="' . $sess->getId() . '">
         <input type="hidden" name="area" value="' . $area . '">
         <input type="hidden" name="frame" value="' . $frame . '">
         <input type="hidden" name="idcat" value="' . $idcat . '">';
@@ -103,7 +103,7 @@ if (!$result) {
     if ($this_locked == 0) {
         $tpl->set('s', 'REMOVE_ALL', i18n("Remove all", 'content_allocation'));
         $tpl->set('s', 'REMOVE', i18n("Remove", 'content_allocation'));
-        $result = $tpl->generate($cfg['pica']['treetemplate_complexlist'], true);
+        $result = $tpl->fetch($cfg['pica']['treetemplate_complexlist']);
     }
 
     $oPage->addStyle($cfg['pica']['style_complexlist']);

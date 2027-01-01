@@ -25,7 +25,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 $pluginName = $cfg['pi_linkchecker']['pluginName'];
 
 // Check permissions for whitelist_view action
-if (!$perm->have_perm_area_action($pluginName, 'whitelist_view')) {
+if (!$perm->hasAreaActionPermission($pluginName, 'whitelist_view')) {
     cRegistry::addErrorMessage(i18n("No permissions"));
     $page = new cGuiPage('generic_page');
     $page->abortRendering();
@@ -64,12 +64,12 @@ while ($db->nextRecord()) {
     $tpl2->set('s', 'URL_ENCODE', base64_encode($db->f('url')));
     $tpl2->set('s', 'ENTRY', cDate::formatToDate(i18n('d.m.Y H:i:s', $pluginName), $db->f('lastview')));
 
-    $whitelist[] = $tpl2->generate($cfg['templates']['linkchecker_whitelist_urls'], 1);
+    $whitelist[] = $tpl2->fetch($cfg['templates']['linkchecker_whitelist_urls']);
 }
 cRegistry::setAppVar('pluginLinkcheckerWhitelist', $whitelist);
 
 
-// Template- and languagevars
+// Template- and language variables
 $tpl->set('s', 'HEADLINE', i18n("Links at whitelist", $pluginName));
 $tpl->set('s', 'HEADLINE_DELETE', i18n("Delete", $pluginName));
 $tpl->set('s', 'HEADLINE_ENTRY', i18n("Entry", $pluginName));
@@ -79,4 +79,4 @@ $tpl->set('s', 'TITLE', 'Whitelist');
 $tpl->set('s', 'WHITELIST', implode('', $whitelist));
 $tpl->set('s', 'WHITELIST_COUNT', $db->numRows());
 
-$tpl->generate($cfg['templates']['linkchecker_whitelist']);
+$tpl->display($cfg['templates']['linkchecker_whitelist']);

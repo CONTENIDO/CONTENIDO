@@ -44,54 +44,42 @@ function statsDisplayInfo($id, $type, $x, $y, $w, $h)
  * Archives the current statistics
  *
  * @param string $yearMonth String with the desired archive date (YYYYMM)
- * @throws cDbException
+ * @throws Throwable|cInvalidArgumentException
  */
-function statsArchive($yearMonth)
+function statsArchive(string $yearMonth): void
 {
     $yearMonth = preg_replace('/\s/', '0', $yearMonth);
 
+    if (!preg_match('/\A(?!0000)[0-9]{4}(?:0[1-9]|1[0-2])\z/', $yearMonth)) {
+        throw new cInvalidArgumentException(sprintf('%s: Invalid year month %s', __METHOD__, $yearMonth));
+    }
+
     $db = cRegistry::getDb();
-    $db2 = cRegistry::getDb();
 
-    $sql = 'SELECT `idcatart`, `idlang`, `idclient`, `visited`, `visitdate` FROM `%s`';
-    $db->query($sql, cDb::getTableName('stat'));
+    $db->wrapInTransaction(static function (cDbDriverHandler $db) use ($yearMonth): void {
+        $db->query(
+            "INSERT INTO `%s` (`archived`, `idcatart`, `idlang`, `idclient`, `visited`, `visitdate`)
+             SELECT '%s', `idcatart`, `idlang`, `idclient`, `visited`, `visitdate`
+             FROM `%s`",
+            cDb::getTableName('stat_archive'),
+            $yearMonth,
+            cDb::getTableName('stat')
+        );
 
-    while ($db->nextRecord()) {
-        $insertSQL = $db2->buildInsert(cDb::getTableName('stat_archive'), [
-            'archived' => $yearMonth,
-            'idcatart' => cSecurity::toInteger($db->f(0)),
-            'idlang' => cSecurity::toInteger($db->f(1)),
-            'idclient' => cSecurity::toInteger($db->f(2)),
-            'visited' => cSecurity::toInteger($db->f(3)),
-            'visitdate' => $db->f(4)
-        ]);
-        $db2->query($insertSQL);
-    }
+        $db->query('DELETE FROM `%s`', cDb::getTableName('stat'));
 
-    $sql = 'TRUNCATE TABLE `%s`';
-    $db->query($sql, cDb::getTableName('stat'));
-
-    // Recreate empty stats
-    $sql = 'SELECT
-                A.idcatart, B.idclient, C.idlang
-            FROM
-                `%s` AS A INNER JOIN
-                `%s` AS B ON A.idcat = B.idcat INNER JOIN
-                `%s` AS C ON A.idcat = C.idcat ';
-    $db->query(
-        $sql, cDb::getTableName('cat_art'),
-        cDb::getTableName('cat'), cDb::getTableName('cat_lang')
-    );
-
-    while ($db->nextRecord()) {
-        $insertSQL = $db2->buildInsert(cDb::getTableName('stat'), [
-            'idcatart' => cSecurity::toInteger($db->f(0)),
-            'idlang' => cSecurity::toInteger($db->f(2)),
-            'idclient' => cSecurity::toInteger($db->f(1)),
-            'visited' => 0,
-        ]);
-        $db2->query($insertSQL);
-    }
+        $db->query(
+            'INSERT INTO `%s` (`idcatart`, `idlang`, `idclient`, `visited`)
+             SELECT A.`idcatart`, C.`idlang`, B.`idclient`, 0
+             FROM `%s` AS A
+             INNER JOIN `%s` AS B ON A.`idcat` = B.`idcat`
+             INNER JOIN `%s` AS C ON A.`idcat` = C.`idcat`',
+            cDb::getTableName('stat'),
+            cDb::getTableName('cat_art'),
+            cDb::getTableName('cat'),
+            cDb::getTableName('cat_lang')
+        );
+    });
 }
 
 /**
@@ -101,14 +89,14 @@ function statsArchive($yearMonth)
  *         specify "current" to retrieve the current entries.
  * @throws cDbException|cException
  */
-function statsOverviewAll($yearMonth)
+function statsOverviewAll(string $yearMonth): void
 {
     global $tpl;
 
     $db = cRegistry::getDb();
     $cfg = cRegistry::getConfig();
-    $client = cRegistry::getClientId();
-    $lang = cRegistry::getLanguageId();
+    $clientId = cRegistry::getClientId();
+    $languageId = cRegistry::getLanguageId();
 
     $sDisplay = 'table-row';
     $bUseHeapTable = $cfg['statistics_heap_table'];
@@ -141,8 +129,8 @@ function statsOverviewAll($yearMonth)
         'tab_cat_tree' => cDb::getTableName('cat_tree'),
         'tab_cat' => cDb::getTableName('cat'),
         'tab_cat_lang' => cDb::getTableName('cat_lang'),
-        'idlang' => $lang,
-        'idclient' => $client,
+        'idlang' => $languageId,
+        'idclient' => $clientId,
     ]);
 
     $currentRow = 2;
@@ -176,7 +164,7 @@ function statsOverviewAll($yearMonth)
 
         $paddingLeft = 10 + (15 * $db->f('level'));
         $text = $db->f(4);
-        $idcat = cSecurity::toInteger($db->f('idcat'));
+        $categoryId = cSecurity::toInteger($db->f('idcat'));
         $bCatVisible = $db->f('visible');
 
         if ($db->f('level') < $iLevel) {
@@ -194,27 +182,27 @@ function statsOverviewAll($yearMonth)
             } else {
                 $iLevel = $db->f('level');
             }
-            $aRowNames[] = $idcat;
+            $aRowNames[] = $categoryId;
         }
 
         // number of arts
         $sql = "SELECT COUNT(*) FROM `%s` WHERE idcat = %d";
         $db2 = cRegistry::getDb();
-        $db2->query($sql, cDb::getTableName('cat_art'), $idcat);
+        $db2->query($sql, cDb::getTableName('cat_art'), $categoryId);
         $db2->nextRecord();
         $numberOfArticles = $db2->f(0);
         $sumNumberOfArticles += $numberOfArticles;
 
         // hits of category total
         if (strcmp($yearMonth, "current") == 0) {
-            $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . " AND B.idclient=" . $client;
+            $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . " AND B.idclient=" . $clientId;
         } else {
             if (!$bUseHeapTable) {
-                $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . "
-                        AND B.idclient=" . $client . " AND B.archived='" . $db2->escape($yearMonth) . "'";
+                $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . "
+                        AND B.idclient=" . $clientId . " AND B.archived='" . $db2->escape($yearMonth) . "'";
             } else {
-                $sql = "SELECT SUM(visited) FROM " . $db2->escape($sHeapTable) . " WHERE idcat=" . $idcat . "
-                        AND idclient=" . $client . " AND archived='" . $db2->escape($yearMonth) . "'";
+                $sql = "SELECT SUM(visited) FROM " . $db2->escape($sHeapTable) . " WHERE idcat=" . $categoryId . "
+                        AND idclient=" . $clientId . " AND archived='" . $db2->escape($yearMonth) . "'";
             }
         }
         $db2->query($sql);
@@ -223,15 +211,15 @@ function statsOverviewAll($yearMonth)
 
         // hits of category in this language
         if (strcmp($yearMonth, "current") == 0) {
-            $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . "
-                    AND B.idlang=" . $lang . " AND B.idclient=" . $client;
+            $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . "
+                    AND B.idlang=" . $languageId . " AND B.idclient=" . $clientId;
         } else {
             if (!$bUseHeapTable) {
-                $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . "
-                        AND B.idlang=" . $lang . " AND B.idclient=" . $client . " AND B.archived='" . $db2->escape($yearMonth) . "'";
+                $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . "
+                        AND B.idlang=" . $languageId . " AND B.idclient=" . $clientId . " AND B.archived='" . $db2->escape($yearMonth) . "'";
             } else {
-                $sql = "SELECT SUM(visited) FROM " . $db2->escape($sHeapTable) . " WHERE idcat=" . $idcat . " AND idlang=" . $lang . "
-                        AND idclient=" . $client . " AND archived='" . $db2->escape($yearMonth) . "'";
+                $sql = "SELECT SUM(visited) FROM " . $db2->escape($sHeapTable) . " WHERE idcat=" . $categoryId . " AND idlang=" . $languageId . "
+                        AND idclient=" . $clientId . " AND archived='" . $db2->escape($yearMonth) . "'";
             }
         }
         $db2->query($sql);
@@ -241,8 +229,8 @@ function statsOverviewAll($yearMonth)
         $icon = '<img alt="" src="' . $cfg['path']['images'] . 'folder.gif" class="align_middle">';
 
         // art
-        $sql = "SELECT * FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('art') . " AS B, " . cDb::getTableName('art_lang') . " AS C WHERE A.idcat=" . $idcat . "
-                AND A.idart=B.idart AND B.idart=C.idart AND C.idlang=" . $lang . " ORDER BY B.idart";
+        $sql = "SELECT * FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('art') . " AS B, " . cDb::getTableName('art_lang') . " AS C WHERE A.idcat=" . $categoryId . "
+                AND A.idart=B.idart AND B.idart=C.idart AND C.idlang=" . $languageId . " ORDER BY B.idart";
         $db2->query($sql);
 
         $numRows = $db2->numRows();
@@ -256,7 +244,7 @@ function statsOverviewAll($yearMonth)
 
         // check if there are subcategories
         $iSumSubCategories = 0;
-        $sSql = "SELECT COUNT(*) AS cat_count FROM " . cDb::getTableName('cat') . " WHERE parentid=" . $idcat . ";";
+        $sSql = "SELECT COUNT(*) AS cat_count FROM " . cDb::getTableName('cat') . " WHERE parentid=" . $categoryId . ";";
         $db3 = cRegistry::getDb();
         $db3->query($sSql);
         if ($db3->nextRecord()) {
@@ -272,7 +260,7 @@ function statsOverviewAll($yearMonth)
         $tpl->set('d', 'TOTAL', $total);
         $tpl->set('d', 'ROWNAME', implode('_', $aRowNames));
         if ($numRows > 0 || $iSumSubCategories > 0) {
-            $tpl->set('d', 'EXPAND', '<a href="javascript:changeVisibility(\'' . implode('_', $aRowNames) . '\', ' . $db->f('level') . ', ' . $idcat . ')">
+            $tpl->set('d', 'EXPAND', '<a href="javascript:changeVisibility(\'' . implode('_', $aRowNames) . '\', ' . $db->f('level') . ', ' . $categoryId . ')">
                                           <img src="' . $cfg['path']['images'] . 'open_all.gif"
                                                alt="' . i18n("Open category") . '"
                                                title="' . i18n("Open category") . '"
@@ -290,7 +278,7 @@ function statsOverviewAll($yearMonth)
         }
         $frontendURL = cRegistry::getFrontendUrl();
         $catName = '';
-        statCreateLocationString($db->f('idcat'), '&nbsp;/&nbsp;', $catName);
+        statCreateLocationString((int) $db->f('idcat'), '&nbsp;/&nbsp;', $catName);
         $tpl->set('d', 'PATH', i18n("Path") . ':&nbsp;/&nbsp;' . $catName);
         $tpl->set('d', 'ULR_TO_PAGE', $frontendURL . 'front_content.php?idcat=' . $db->f('idcat'));
 
@@ -298,9 +286,9 @@ function statsOverviewAll($yearMonth)
         $currentRow++;
 
         while ($db2->nextRecord()) {
-            $idart = cSecurity::toInteger($db2->f('idart'));
+            $articleId = cSecurity::toInteger($db2->f('idart'));
 
-            $aRowNames[] = $idart;
+            $aRowNames[] = $articleId;
 
             $numberOfArticles = '';
 
@@ -314,15 +302,15 @@ function statsOverviewAll($yearMonth)
 
             // hits of art total
             if (strcmp($yearMonth, "current") == 0) {
-                $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . "
-                     AND A.idart=" . $idart . " AND B.idclient=" . $client;
+                $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . "
+                     AND A.idart=" . $articleId . " AND B.idclient=" . $clientId;
             } else {
                 if (!$bUseHeapTable) {
-                    $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . "
-                            AND A.idart=" . $idart . " AND B.idclient=" . $client . " AND B.archived='" . $db3->escape($yearMonth) . "'";
+                    $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . "
+                            AND A.idart=" . $articleId . " AND B.idclient=" . $clientId . " AND B.archived='" . $db3->escape($yearMonth) . "'";
                 } else {
-                    $sql = "SELECT SUM(visited) FROM " . $db3->escape($sHeapTable) . " WHERE idcat=" . $idcat . " AND idart=" . $idart . "
-                            AND idclient=" . $client . " AND archived='" . $db3->escape($yearMonth) . "'";
+                    $sql = "SELECT SUM(visited) FROM " . $db3->escape($sHeapTable) . " WHERE idcat=" . $categoryId . " AND idart=" . $articleId . "
+                            AND idclient=" . $clientId . " AND archived='" . $db3->escape($yearMonth) . "'";
                 }
             }
 
@@ -333,16 +321,16 @@ function statsOverviewAll($yearMonth)
 
             // hits of art in this language
             if (strcmp($yearMonth, "current") == 0) {
-                $sql = "SELECT visited, idart FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . "
-                        AND A.idart=" . $idart . " AND B.idlang=" . $lang . " AND B.idclient=" . $client;
+                $sql = "SELECT visited, idart FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . "
+                        AND A.idart=" . $articleId . " AND B.idlang=" . $languageId . " AND B.idclient=" . $clientId;
             } else {
                 if (!$bUseHeapTable) {
-                    $sql = "SELECT visited, idart FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . "
-                            AND A.idart=" . $idart . " AND B.idlang=" . $lang . " AND B.idclient=" . $client . "
+                    $sql = "SELECT visited, idart FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . "
+                            AND A.idart=" . $articleId . " AND B.idlang=" . $languageId . " AND B.idclient=" . $clientId . "
                             AND B.archived='" . $db3->escape($yearMonth) . "'";
                 } else {
-                    $sql = "SELECT visited, idart FROM " . $db3->escape($sHeapTable) . " WHERE idcat=" . $idcat . " AND idart=" . $idart . "
-                            AND idlang=" . $lang . " AND idclient=" . $client . " AND archived='" . $db3->escape($yearMonth) . "'";
+                    $sql = "SELECT visited, idart FROM " . $db3->escape($sHeapTable) . " WHERE idcat=" . $categoryId . " AND idart=" . $articleId . "
+                            AND idlang=" . $languageId . " AND idclient=" . $clientId . " AND archived='" . $db3->escape($yearMonth) . "'";
                 }
             }
 
@@ -370,7 +358,7 @@ function statsOverviewAll($yearMonth)
             $tpl->set('d', 'EXPAND', '<img alt="" src="' . $cfg['path']['images'] . 'spacer.gif" width="7">');
             $tpl->set('d', 'DISPLAY_ROW', 'none');
             $catName = '';
-            statCreateLocationString($db3->f('idart'), '&nbsp;/&nbsp;', $catName);
+            statCreateLocationString((int) $db3->f('idart'), '&nbsp;/&nbsp;', $catName);
             $tpl->set('d', 'PATH', i18n("Path") . ':&nbsp;/&nbsp;' . $catName);
             $tpl->set('d', 'ULR_TO_PAGE', $frontendURL . 'front_content.php?idart=' . $db3->f('idart'));
             $tpl->next();
@@ -382,13 +370,13 @@ function statsOverviewAll($yearMonth)
 
     // hits total
     if (strcmp($yearMonth, "current") == 0) {
-        $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND B.idclient=" . $client;
+        $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND B.idclient=" . $clientId;
     } else {
         if (!$bUseHeapTable) {
-            $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND B.idclient=" . $client . "
+            $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND B.idclient=" . $clientId . "
                     AND B.archived='" . $db->escape($yearMonth) . "'";
         } else {
-            $sql = "SELECT SUM(visited) FROM " . $db->escape($sHeapTable) . " WHERE idclient=" . $client . " AND archived='" . $db->escape($yearMonth) . "'";
+            $sql = "SELECT SUM(visited) FROM " . $db->escape($sHeapTable) . " WHERE idclient=" . $clientId . " AND archived='" . $db->escape($yearMonth) . "'";
         }
     }
 
@@ -399,14 +387,14 @@ function statsOverviewAll($yearMonth)
 
     // hits total on this language
     if (strcmp($yearMonth, "current") == 0) {
-        $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND B.idlang=" . $lang . "
-                AND B.idclient=" . $client;
+        $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat') . " AS B WHERE A.idcatart=B.idcatart AND B.idlang=" . $languageId . "
+                AND B.idclient=" . $clientId;
     } else {
         if (!$bUseHeapTable) {
-            $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND B.idlang=" . $lang . "
-                    AND B.idclient=" . $client . " AND B.archived='" . $db->escape($yearMonth) . "'";
+            $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND B.idlang=" . $languageId . "
+                    AND B.idclient=" . $clientId . " AND B.archived='" . $db->escape($yearMonth) . "'";
         } else {
-            $sql = "SELECT SUM(visited) FROM " . $db->escape($sHeapTable) . " WHERE idlang=" . $lang . " AND idclient=" . $client . "
+            $sql = "SELECT SUM(visited) FROM " . $db->escape($sHeapTable) . " WHERE idlang=" . $languageId . " AND idclient=" . $clientId . "
                     AND archived='" . $db->escape($yearMonth) . "'";
         }
     }
@@ -437,17 +425,17 @@ function statsOverviewAll($yearMonth)
 /**
  * Generates a statistics page for a given year
  *
- * @param string $year Specifies the year to retrieve the statistics for
+ * @param int $year Specifies the year to retrieve the statistics for
  * @throws cDbException|cException
  */
-function statsOverviewYear($year)
+function statsOverviewYear(int $year): void
 {
     global $tpl;
 
     $db = cRegistry::getDb();
     $cfg = cRegistry::getConfig();
-    $client = cRegistry::getClientId();
-    $lang = cRegistry::getLanguageId();
+    $clientId = cRegistry::getClientId();
+    $languageId = cRegistry::getLanguageId();
 
     $sDisplay = 'table-row';
 
@@ -464,8 +452,8 @@ function statsOverviewYear($year)
             WHERE
                 A.idcat=B.idcat AND
                 B.idcat=C.idcat AND
-                C.idlang=" . $lang . " AND
-                B.idclient=" . $client . "
+                C.idlang=" . $languageId . " AND
+                B.idclient=" . $clientId . "
             ORDER BY idtree";
 
     $db->query($sql);
@@ -498,7 +486,7 @@ function statsOverviewYear($year)
 
         $paddingLeft = 10 + (15 * $db->f('level'));
         $text = $db->f(4);
-        $idcat = cSecurity::toInteger($db->f('idcat'));
+        $categoryId = cSecurity::toInteger($db->f('idcat'));
         $bCatVisible = $db->f('visible');
 
         if ($db->f('level') < $iLevel) {
@@ -516,27 +504,27 @@ function statsOverviewYear($year)
             } else {
                 $iLevel = $db->f('level');
             }
-            $aRowNames[] = $idcat;
+            $aRowNames[] = $categoryId;
         }
 
         $db2 = cRegistry::getDb();
         // number of arts
-        $sql = "SELECT COUNT(*) FROM " . cDb::getTableName('cat_art') . " WHERE idcat=" . $idcat;
+        $sql = "SELECT COUNT(*) FROM " . cDb::getTableName('cat_art') . " WHERE idcat=" . $categoryId;
         $db2->query($sql);
         $db2->nextRecord();
 
         $numberOfArticles = $db2->f(0);
         $sumNumberOfArticles += $numberOfArticles;
-        $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . "
-                AND B.idclient=" . $client . " AND SUBSTRING(B.archived,1,4)=" . cSecurity::toInteger($year) . " GROUP BY SUBSTRING(B.archived,1,4)";
+        $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . "
+                AND B.idclient=" . $clientId . " AND SUBSTRING(B.archived,1,4) = " . $year . " GROUP BY SUBSTRING(B.archived,1,4)";
         $db2->query($sql);
         $db2->nextRecord();
 
         $total = $db2->f(0);
 
         // hits of category in this language
-        $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . "
-                AND B.idlang=" . $lang . " AND B.idclient=" . $client . " AND SUBSTRING(B.archived,1,4)=" . $db2->escape($year) . "
+        $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . "
+                AND B.idlang=" . $languageId . " AND B.idclient=" . $clientId . " AND SUBSTRING(B.archived,1,4) = " . $year . "
                 GROUP BY SUBSTRING(B.archived,1,4)";
         $db2->query($sql);
         $db2->nextRecord();
@@ -546,8 +534,8 @@ function statsOverviewYear($year)
         $icon = '<img alt="" src="' . $cfg['path']['images'] . 'folder.gif" class="align_middle">';
 
         // art
-        $sql = "SELECT * FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('art') . " AS B, " . cDb::getTableName('art_lang') . " AS C WHERE A.idcat=" . $idcat . " AND A.idart=B.idart AND B.idart=C.idart
-                AND C.idlang=" . $lang . " ORDER BY B.idart";
+        $sql = "SELECT * FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('art') . " AS B, " . cDb::getTableName('art_lang') . " AS C WHERE A.idcat=" . $categoryId . " AND A.idart=B.idart AND B.idart=C.idart
+                AND C.idlang=" . $languageId . " ORDER BY B.idart";
         $db2->query($sql);
 
         $numRows = $db2->numRows();
@@ -560,7 +548,7 @@ function statsOverviewYear($year)
 
         // check if there are subcategories
         $iSumSubCategories = 0;
-        $sSql = "SELECT COUNT(*) as cat_count from " . cDb::getTableName('cat') . " WHERE parentid=" . $idcat . ";";
+        $sSql = "SELECT COUNT(*) as cat_count from " . cDb::getTableName('cat') . " WHERE parentid=" . $categoryId . ";";
         $db3 = cRegistry::getDb();
         $db3->query($sSql);
         if ($db3->nextRecord()) {
@@ -578,7 +566,7 @@ function statsOverviewYear($year)
         $tpl->set('d', 'INTHISLANGUAGE', $inThisLanguage);
 
         if ($numRows > 0 || $iSumSubCategories > 0) {
-            $tpl->set('d', 'EXPAND', '<a href="javascript:changeVisibility(\'' . implode('_', $aRowNames) . '\', ' . $db->f('level') . ', ' . $idcat . ')">
+            $tpl->set('d', 'EXPAND', '<a href="javascript:changeVisibility(\'' . implode('_', $aRowNames) . '\', ' . $db->f('level') . ', ' . $categoryId . ')">
                                           <img src="' . $cfg['path']['images'] . 'open_all.gif"
                                                alt="' . i18n("Open category") . '"
                                                title="' . i18n("Open category") . '"
@@ -596,7 +584,7 @@ function statsOverviewYear($year)
         }
         $frontendURL = cRegistry::getFrontendUrl();
         $catName = '';
-        statCreateLocationString($db->f('idcat'), '&nbsp;/&nbsp;', $catName);
+        statCreateLocationString((int) $db->f('idcat'), '&nbsp;/&nbsp;', $catName);
         $tpl->set('d', 'PATH', i18n("Path") . ':&nbsp;/&nbsp;' . $catName);
         $tpl->set('d', 'ULR_TO_PAGE', $frontendURL . 'front_content.php?idcat=' . $db->f('idcat'));
 
@@ -604,9 +592,9 @@ function statsOverviewYear($year)
         $currentRow++;
 
         while ($db2->nextRecord()) {
-            $idart = cSecurity::toInteger($db2->f('idart'));
+            $articleId = cSecurity::toInteger($db2->f('idart'));
 
-            $aRowNames[] = $idart;
+            $aRowNames[] = $articleId;
 
             $numberOfArticles = '';
 
@@ -619,8 +607,8 @@ function statsOverviewYear($year)
             $db3 = cRegistry::getDb();
 
             // hits of art total
-            $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . "
-                    AND A.idart=" . $idart . " AND B.idclient=" . $client . " AND SUBSTRING(B.archived,1,4)=" . $db3->escape($year) . "
+            $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . "
+                    AND A.idart=" . $articleId . " AND B.idclient=" . $clientId . " AND SUBSTRING(B.archived,1,4) = " . $year . "
                     GROUP BY SUBSTRING(B.archived,1,4)";
             $db3->query($sql);
             $db3->nextRecord();
@@ -628,9 +616,9 @@ function statsOverviewYear($year)
             $total = $db3->f(0);
 
             // hits of art in this language
-            $sql = "SELECT visited FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $idcat . "
-                    AND A.idart=" . $idart . " AND B.idlang=" . $lang . " AND B.idclient=" . $client . "
-                    AND SUBSTRING(B.archived,1,4)=" . $db3->escape($year) . " GROUP BY SUBSTRING(B.archived,1,4)";
+            $sql = "SELECT visited FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND A.idcat=" . $categoryId . "
+                    AND A.idart=" . $articleId . " AND B.idlang=" . $languageId . " AND B.idclient=" . $clientId . "
+                    AND SUBSTRING(B.archived,1,4)=" . $year . " GROUP BY SUBSTRING(B.archived,1,4)";
             $db3->query($sql);
             $db3->nextRecord();
 
@@ -644,7 +632,7 @@ function statsOverviewYear($year)
 
             $icon = '<img alt="" src="' . $cfg['path']['images'] . 'article.gif" class="align_middle">';
             $tpl->set('d', 'PADDING_LEFT', $paddingLeft);
-            $tpl->set('d', 'TEXT', conHtmlSpecialChars($text) . ' (idart: ' . $idart . ')');
+            $tpl->set('d', 'TEXT', conHtmlSpecialChars($text) . ' (idart: ' . $articleId . ')');
             $tpl->set('d', 'ICON', $icon);
             $tpl->set('d', 'STATUS', $offOnline);
             $tpl->set('d', 'ROWNAME', implode('_', $aRowNames));
@@ -655,9 +643,9 @@ function statsOverviewYear($year)
             $tpl->set('d', 'INTHISLANGUAGE', $inThisLanguage);
             $tpl->set('d', 'DISPLAY_ROW', 'none');
             $catName = '';
-            statCreateLocationString($idart, '&nbsp;/&nbsp;', $catName);
+            statCreateLocationString($articleId, '&nbsp;/&nbsp;', $catName);
             $tpl->set('d', 'PATH', i18n("Path") . ':&nbsp;/&nbsp;' . $catName);
-            $tpl->set('d', 'ULR_TO_PAGE', $frontendURL . 'front_content.php?idart=' . $idart);
+            $tpl->set('d', 'ULR_TO_PAGE', $frontendURL . 'front_content.php?idart=' . $articleId);
 
             $tpl->next();
             $currentRow++;
@@ -667,16 +655,16 @@ function statsOverviewYear($year)
     }
 
     // hits total
-    $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND B.idclient=" . $client . "
-            AND SUBSTRING(B.archived,1,4)='" . $db->escape($year) . "' GROUP BY SUBSTRING(B.archived,1,4)";
+    $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND B.idclient=" . $clientId . "
+            AND SUBSTRING(B.archived,1,4) = '" . $year . "' GROUP BY SUBSTRING(B.archived,1,4)";
     $db->query($sql);
     $db->nextRecord();
 
     $total = $db->f(0);
 
     // hits total on this language
-    $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND B.idlang=" . $lang . "
-            AND B.idclient=" . $client . " AND SUBSTRING(B.archived,1,4)='" . $db->escape($year) . "' GROUP BY SUBSTRING(B.archived,1,4)";
+    $sql = "SELECT SUM(visited) FROM " . cDb::getTableName('cat_art') . " AS A, " . cDb::getTableName('stat_archive') . " AS B WHERE A.idcatart=B.idcatart AND B.idlang=" . $languageId . "
+            AND B.idclient=" . $clientId . " AND SUBSTRING(B.archived,1,4 ) ='" . $year . "' GROUP BY SUBSTRING(B.archived,1,4)";
     $db->query($sql);
     $db->nextRecord();
 
@@ -707,13 +695,13 @@ function statsOverviewYear($year)
  * @param int $top Specifies the amount of pages to display
  * @throws cDbException|cException
  */
-function statsOverviewTop($yearMonth, $top)
+function statsOverviewTop(string $yearMonth, int $top): void
 {
     global $tpl;
 
     $db = cRegistry::getDb();
-    $client = cRegistry::getClientId();
-    $lang = cRegistry::getLanguageId();
+    $clientId = cRegistry::getClientId();
+    $languageId = cRegistry::getLanguageId();
 
     if (strcmp($yearMonth, "current") == 0) {
         $sql = "SELECT DISTINCT
@@ -726,8 +714,8 @@ function statsOverviewTop($yearMonth, $top)
                     C.idart = B.idart AND
                     C.idlang = A.idlang AND
                     B.idcatart = A.idcatart AND
-                    A.idclient = " . $client . " AND
-                    A.idlang = " . $lang . "
+                    A.idclient = " . $clientId . " AND
+                    A.idlang = " . $languageId . "
                 ORDER BY A.visited DESC
                 LIMIT " . $db->escape($top);
     } else {
@@ -741,9 +729,9 @@ function statsOverviewTop($yearMonth, $top)
                     C.idart = B.idart AND
                     C.idlang = A.idlang AND
                     B.idcatart = A.idcatart AND
-                    A.idclient = " . $client . " AND
+                    A.idclient = " . $clientId . " AND
                     A.archived = '" . $db->escape($yearMonth) . "' AND
-                    A.idlang = " . $lang . " ORDER BY
+                    A.idlang = " . $languageId . " ORDER BY
                     A.visited DESC
                 LIMIT " . $db->escape($top);
     }
@@ -753,7 +741,7 @@ function statsOverviewTop($yearMonth, $top)
     $frontendURL = cRegistry::getFrontendUrl();
     while ($db->nextRecord()) {
         $catName = '';
-        statCreateLocationString($db->f(2), '&nbsp;/&nbsp;', $catName);
+        statCreateLocationString((int) $db->f(2), '&nbsp;/&nbsp;', $catName);
         $tpl->set('d', 'PADDING_LEFT', '5');
         $tpl->set('d', 'PATH', i18n("Path") . ':&nbsp;/&nbsp;' . $catName);
         $tpl->set('d', 'TEXT', conHtmlSpecialChars($db->f(0)) . ' (idart: ' . cSecurity::toInteger($db->f('idart')) . ')');
@@ -768,18 +756,18 @@ function statsOverviewTop($yearMonth, $top)
  *
  * Performs a recursive call, if parent category doesn't match to 0
  *
- * @param int $idcat The category id
+ * @param int $categoryId The category id
  * @param string $seperator Separator for location string
  * @param string $catStr The location string variable (reference)
  * @throws cException|cInvalidArgumentException
  */
-function statCreateLocationString($idcat, $seperator, &$catStr)
+function statCreateLocationString(int $categoryId, string $seperator, string &$catStr)
 {
     $cats = [];
 
     // get category path
     $helper = cCategoryHelper::getInstance();
-    foreach ($helper->getCategoryPath($idcat) as $categoryLang) {
+    foreach ($helper->getCategoryPath($categoryId) as $categoryLang) {
         $cats[] = $categoryLang->getField('name');
     }
 
@@ -793,13 +781,13 @@ function statCreateLocationString($idcat, $seperator, &$catStr)
  * @param int $top Specifies the amount of pages to display
  * @throws cDbException|cException|cInvalidArgumentException
  */
-function statsOverviewTopYear($year, $top)
+function statsOverviewTopYear(int $year, int $top): void
 {
     global $tpl;
 
     $db = cRegistry::getDb();
-    $client = cRegistry::getClientId();
-    $lang = cRegistry::getLanguageId();
+    $clientId = cRegistry::getClientId();
+    $languageId = cRegistry::getLanguageId();
 
     $sql = "SELECT
                 C.title, SUM(A.visited) as visited, B.idcat AS idcat, C.idart AS idart
@@ -811,18 +799,18 @@ function statsOverviewTopYear($year, $top)
                 C.idart = B.idart AND
                 C.idlang = A.idlang AND
                 B.idcatart = A.idcatart AND
-                A.idclient = " . $client . " AND
-                A.archived LIKE '" . $db->escape($year) . "%' AND
-                A.idlang = " . $lang . "
+                A.idclient = " . $clientId . " AND
+                A.archived LIKE '" . $year . "%' AND
+                A.idlang = " . $languageId . "
             GROUP BY A.idcatart
             ORDER BY visited DESC
-            LIMIT " . $db->escape($top);
+            LIMIT " . $top;
 
     $db->query($sql);
     $frontendURL = cRegistry::getFrontendUrl();
     while ($db->nextRecord()) {
         $catName = '';
-        statCreateLocationString($db->f('idcat'), '&nbsp;/&nbsp;', $catName);
+        statCreateLocationString((int) $db->f('idcat'), '&nbsp;/&nbsp;', $catName);
 
         $tpl->set('d', 'PADDING_LEFT', '5px');
         $tpl->set('d', 'PATH', i18n("Path") . ':&nbsp;/&nbsp;' . $catName);
@@ -883,12 +871,10 @@ function statDisplayYearlyTopChooser(string $default): string
 /**
  * Return an array with all years which are available as stat files.
  *
- * @param int $client
- * @param int $lang
- * @return array Array of strings with years.
+ * @return int[] Array of strings with years.
  * @throws cDbException
  */
-function statGetAvailableYears($client, $lang): array
+function statGetAvailableYears(int $clientId, $languageId): array
 {
     $db = cRegistry::getDb();
 
@@ -903,31 +889,27 @@ function statGetAvailableYears($client, $lang): array
                 SUBSTRING(`archived`, 1, 4)
             ORDER BY
                 SUBSTRING(`archived`, 1, 4) DESC";
-    $db->query($sql, cDb::getTableName('stat_archive'), $lang, $client);
+    $db->query($sql, cDb::getTableName('stat_archive'), $languageId, $clientId);
 
     $availableYears = [];
     while ($db->nextRecord()) {
-        $availableYears[] = $db->f(0);
+        $availableYears[] = (int) $db->f(0);
     }
 
     return $availableYears;
 }
 
 /**
- * Return an array with all months for a specific year which are available
- * as stat files.
+ * Return an array with all months for a specific year which are available as stat files.
  *
- * @param string $year
- * @param int $client
- * @param int $lang
- * @return array Array of strings with months.
+ * @return int[] Array of with two digit months.
  * @throws cDbException
  */
-function statGetAvailableMonths($year, $client, $lang): array
+function statGetAvailableMonths(int $year, int $clientId, int $languageId): array
 {
     $db = cRegistry::getDb();
 
-    $availableYears = [];
+    $availableMonths = [];
 
     $sql = "SELECT
                 SUBSTRING(`archived`, 5, 2)
@@ -942,25 +924,24 @@ function statGetAvailableMonths($year, $client, $lang): array
             ORDER BY
                 SUBSTRING(`archived`, 5, 2) DESC";
 
-    $db->query($sql, cDb::getTableName('stat_archive'), $lang, $client, $year);
+    $db->query($sql, cDb::getTableName('stat_archive'), $languageId, $clientId, $year);
     while ($db->nextRecord()) {
-        $availableYears[] = $db->f(0);
+        $availableMonths[] = (int) $db->f(0);
     }
 
-    return $availableYears;
+    return $availableMonths;
 }
 
 /**
  * Resets the statistic for the passed client
  *
- * @param int $client Id of client
  * @throws cDbException
  */
-function statResetStatistic($client)
+function statResetStatistic(int $clientId): void
 {
     $db = cRegistry::getDb();
     $sql = 'UPDATE `%s` SET `visited`= 0 WHERE `idclient` = %d';
-    $db->query($sql, cDb::getTableName('stat'), $client);
+    $db->query($sql, cDb::getTableName('stat'), $clientId);
 }
 
 /**
@@ -970,7 +951,7 @@ function statResetStatistic($client)
  * @param cDb $db Database object
  * @throws cDbException
  */
-function buildHeapTable(string $sHeapTable, cDb $db)
+function buildHeapTable(string $sHeapTable, cDb $db): void
 {
     $sql = "DROP TABLE IF EXISTS `" . $db->escape($sHeapTable) . "`;";
     $db->query($sql);

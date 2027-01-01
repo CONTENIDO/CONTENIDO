@@ -264,7 +264,7 @@
          * and when a field type icon is dragged into the list of form fields in order to
          * create a new form field. When creating a new form field the dragged icon is
          * passed as $draggedItem and will be removed just before dialog is closed. When
-         * the dialog is called to edit an existing form field NULL is passed instead.
+         * the dialog is called to edit an existing form field null is passed instead.
          *
          * After the dialog is opened its #label is focused.
          *

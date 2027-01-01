@@ -237,7 +237,7 @@ $oPagerLink->setCustom('restrictgroup', $requestRestrictGroup);
 $oPagerLink->setCustom('frame', $frame);
 $oPagerLink->setCustom('area', $area);
 $oPagerLink->enableAutomaticParameterAppend();
-$oPagerLink->setCustom('contenido', $sess->id);
+$oPagerLink->setCustom('contenido', $sess->getId());
 
 $pagingLink = "paginglink";
 $oPager = new cGuiObjectPager("25c6a67d-a3f1-4ea4-8391-446c131952c9", $fullTableCount, $requestElemPerPage, $mPage, $oPagerLink, "page", $pagingLink);

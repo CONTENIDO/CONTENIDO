@@ -13,7 +13,7 @@
  * @link       https://www.contenido.org
  */
 
-$tpl = cSmartyFrontend::getInstance();
+$template = cSmartyFrontend::getInstance();
 
 $urlProfileLabel = mi18n("URL_PROFILE");
 $lookLabel = mi18n("LOOK");
@@ -43,31 +43,29 @@ $name = $art->getContent('CMS_HTML', 2002);
 
 //if backend mode set some values and display config tpl
 if (cRegistry::isBackendEditMode()) {
-    $tpl->assign('urlProfileLabel', $urlProfileLabel);
-    $tpl->assign('lookLabel', $lookLabel);
-    $tpl->assign('nameLabel', $nameLabel);
-    $tpl->assign('save', $save);
-    $tpl->assign('label_overview', $label_overview);
+    $template->assign('urlProfileLabel', $urlProfileLabel);
+    $template->assign('lookLabel', $lookLabel);
+    $template->assign('nameLabel', $nameLabel);
+    $template->assign('save', $save);
+    $template->assign('label_overview', $label_overview);
 
-    $tpl->assign('label_optionIcon', $label_optionIcon);
-    $tpl->assign('label_optionButton', $label_optionButton);
+    $template->assign('label_optionIcon', $label_optionIcon);
+    $template->assign('label_optionButton', $label_optionButton);
 
-    $tpl->assign('profile', $profile);
-    $tpl->assign('look', $look);
-    $tpl->assign('name', $name);
+    $template->assign('profile', $profile);
+    $template->assign('look', $look);
+    $template->assign('name', $name);
 
-    $tpl->display('xing_config_view.tpl');
+    $template->display('xing_config_view.tpl');
 } else {
-
     if ($profile != '' && $look != '') {
-
-        $tpl->assign('NAME', $name);
-        $tpl->assign('URL', $profile);
+        $template->assign('NAME', $name);
+        $template->assign('URL', $profile);
 
         if ($look == 'small') {
-            $tpl->display('xing_small.tpl');
+            $template->display('xing_small.tpl');
         } elseif ($look == 'big') {
-            $tpl->display('xing_big.tpl');
+            $template->display('xing_big.tpl');
         }
     }
 }

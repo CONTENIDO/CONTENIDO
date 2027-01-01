@@ -12,32 +12,22 @@
  * @link       https://www.contenido.org
  */
 
-if (!defined('CON_FRAMEWORK')) {
-    define('CON_FRAMEWORK', true);
-}
+require_once __DIR__ . '/index.php';
 
-global $cfg;
+$cronjobRunner = new cCronjobRunner();
 
-// CONTENIDO path
-$contenidoPath = str_replace('\\', '/', realpath(__DIR__ . '/../')) . '/';
+$cronjobRunner->run(function () {
+    $cfg = cRegistry::getConfig();
 
-// CONTENIDO startup process
-include_once($contenidoPath . 'includes/startup.php');
+    // CON-2718
+    $statisticMode = getSystemProperty('stats', 'tracking');
+    if ($statisticMode === 'disabled') {
+        return;
+    }
 
-require_once($cfg['path']['contenido_config'] . 'cfg_actions.inc.php');
+    require_once $cfg['path']['contenido_config'] . 'cfg_actions.inc.php';
+    require_once cRegistry::getBackendPath() . $cfg['path']['includes'] . 'functions.stat.php';
 
-// CON-2718
-$statisticmode = getSystemProperty('stats', 'tracking');
-if ($statisticmode == 'disabled') {
-    return false;
-}
-
-$area = cRegistry::getArea();
-
-include_once(cRegistry::getBackendPath() . $cfg['path']['includes'] . 'functions.stat.php');
-
-if (!isRunningFromWeb() || function_exists('runJob') || $area == 'cronjobs') {
-    $db = cRegistry::getDb();
     $year = date('Y');
     $month = date('m');
 
@@ -49,4 +39,4 @@ if (!isRunningFromWeb() || function_exists('runJob') || $area == 'cronjobs') {
     }
 
     statsArchive(sprintf('%04d%02d', $year, $month));
-}
+});

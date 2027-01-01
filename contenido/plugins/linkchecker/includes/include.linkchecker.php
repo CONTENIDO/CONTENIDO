@@ -15,17 +15,18 @@
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
 /**
- * @var cPermission $perm
  * @var cGuiNotification $notification
  * @var cBackend $backend
  * @var cTemplate $tpl
- * @var cDb $db
- * @var cSession $sess
- * @var array $cfgClient
- * @var int $client
  */
 
+$perm = cRegistry::getPerm();
+$sess = cRegistry::getSession();
+$cfgClient = cRegistry::getClientConfig();
+$db = cRegistry::getDb();
 $cfg = cRegistry::getConfig();
+$client = cRegistry::getClientId();
+
 $pluginName = $cfg['pi_linkchecker']['pluginName'];
 
 if (cRegistry::getAppVar('pluginLinkcheckerIsCronjob') === null) {
@@ -34,7 +35,7 @@ if (cRegistry::getAppVar('pluginLinkcheckerIsCronjob') === null) {
 
 if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
     // Check permissions for linkchecker action
-    if (!$perm->have_perm_area_action($pluginName, 'linkchecker')) {
+    if (!$perm->hasAreaActionPermission($pluginName, 'linkchecker')) {
         cRegistry::addErrorMessage(i18n("No permissions"));
         $page = new cGuiPage('generic_page');
         $page->abortRendering();
@@ -73,7 +74,7 @@ if (!isset($aCacheName['errors'])) {
     $aCacheName['errors'] = '';
 }
 $aCacheName = [
-    'errors' => $sess->id,
+    'errors' => $sess->getId(),
     'errorsCount' => $aCacheName['errors'] . 'ErrorsCountChecked'
 ];
 $oCache = new cFileCache([
@@ -113,7 +114,12 @@ function url_is_uri($sUrl)
 }
 
 /// Repair some selected link
-if (!empty($_GET['idcontent']) && !empty($_GET['idartlang']) && !empty($_GET['oldlink']) && !empty($_GET['repairedlink'])) {
+if (
+    !empty($_GET['idcontent'])
+    && !empty($_GET['idartlang'])
+    && !empty($_GET['oldlink'])
+    && !empty($_GET['repairedlink'])
+) {
     $requestIdArtLang = cSecurity::toInteger($_GET['idartlang']);
 
     if ($_GET['redirect']) {
@@ -134,8 +140,8 @@ if (!empty($_GET['idcontent']) && !empty($_GET['idartlang']) && !empty($_GET['ol
             "SELECT `value` FROM `%s` WHERE `idcontent` = %d AND `idartlang` = %d",
             cDb::getTableName('content'),
             $requestIdContent,
-            $requestIdArtLang)
-        ;
+            $requestIdArtLang
+        );
         $db->nextRecord();
 
         // Generate new value
@@ -152,7 +158,7 @@ if (!empty($_GET['idcontent']) && !empty($_GET['idartlang']) && !empty($_GET['ol
     }
 
     // Reset cache
-    $oCache->remove($aCacheName['errors'], $requestMode);
+    $oCache->remove($aCacheName['errors'], (string) $requestMode);
 }
 
 /* Whitelist: Add */
@@ -166,7 +172,7 @@ if (!empty($_GET['whitelist'])) {
         ]
     );
 
-    $oCache->remove($aCacheName['errors'], $requestMode);
+    $oCache->remove($aCacheName['errors'], (string) $requestMode);
 }
 
 /* Whitelist: Get */
@@ -185,13 +191,14 @@ cRegistry::setAppVar('pluginLinkcheckerWhitelist', $whitelist);
 
 /* Get all links */
 // Cache errors
-$sCache_errors = $oCache->get($aCacheName['errors'], $requestMode);
+$sCache_errors = $oCache->get($aCacheName['errors'], (string) $requestMode);
 
 // Search if cache doesn't exist, or we're in live mode
 $requestLive = $_GET['live'] ?? '';
 if ($sCache_errors && $requestLive != 1) {
     $aErrors = unserialize($sCache_errors);
-} else { // If no cache exists
+} else {
+    // If no cache exists
 
     // Initializing cLinkCheckerSearchLinks class
     $searchLinks = new cLinkcheckerSearchLinks('text', $requestMode);
@@ -255,23 +262,23 @@ if ($sCache_errors && $requestLive != 1) {
         // Search the text
         $aSearchIDInfosNonID = $searchLinks->search(
             $value,
-            $db->f('idart'),
-            $db->f('title'),
-            $db->f('idcat'),
-            $db->f('namecat'),
-            $db->f('idlang'),
-            $db->f('idartlang'),
-            $db->f('idcontent')
+            (int) $db->f('idart'),
+            (string) $db->f('title'),
+            (int) $db->f('idcat'),
+            (string) $db->f('namecat'),
+            (int) $db->f('idlang'),
+            (int) $db->f('idartlang'),
+            (int) $db->f('idcontent')
         );
 
         // Search front_content.php-links
         if ($requestMode != 2) {
             cLinkcheckerTester::searchFrontContentLinks(
                 $value,
-                $db->f('idart'),
-                $db->f('title'),
-                $db->f('idcat'),
-                $db->f('namecat')
+                (int) $db->f('idart'),
+                (string) $db->f('title'),
+                (int) $db->f('idcat'),
+                (string) $db->f('namecat')
             );
         }
     }
@@ -295,23 +302,23 @@ if ($sCache_errors && $requestLive != 1) {
     while ($db->nextRecord()) {
         // Search the text
         $aSearchIDInfosNonID = $searchLinks->search(
-            $db->f('redirect_url'),
-            $db->f('idart'),
-            $db->f('title'),
-            $db->f('idcat'),
-            $db->f('namecat'),
-            $db->f('idlang'),
-            $db->f('idartlang')
+            (string) $db->f('redirect_url'),
+            (int) $db->f('idart'),
+            (string) $db->f('title'),
+            (int) $db->f('idcat'),
+            (string) $db->f('namecat'),
+            (int) $db->f('idlang'),
+            (int) $db->f('idartlang')
         );
 
         // Search front_content.php-links
         if ($requestMode != 2) {
             cLinkcheckerTester::searchFrontContentLinks(
-                $db->f('redirect_url'),
-                $db->f('idart'),
-                $db->f('title'),
-                $db->f('idcat'),
-                $db->f('namecat')
+                $db->f('redirect_url', ''),
+                (int) $db->f('idart'),
+                (string) $db->f('title'),
+                (int) $db->f('idcat'),
+                (string) $db->f('namecat')
             );
         }
     }
@@ -349,7 +356,7 @@ if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
         $oCache->remove($aCacheName['errors'], $requestMode);
 
         $tpl->set('s', 'NO_ERRORS', i18n("<strong>No errors</strong> were found.", $pluginName));
-        $tpl->generate($cfg['templates']['linkchecker_noerrors']);
+        $tpl->display($cfg['templates']['linkchecker_noerrors']);
     } else {
         $tpl->set('s', 'ERRORS_HEADLINE', i18n("Total checked links", $pluginName));
         $tpl->set('s', 'ERRORS_HEADLINE_ARTID', i18n("idart", $pluginName));
@@ -399,7 +406,7 @@ if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
                 $tpl2->set('s', 'ERRORS_ARTICLE', cSecurity::escapeString($aRow[$i]['nameart']));
                 $tpl2->set('s', 'ERRORS_ARTICLE_SHORT', $artNameShort);
                 $tpl2->set('s', 'ERRORS_CATID', cSecurity::toInteger($aRow[$i]['idcat']));
-                $tpl2->set('s', 'ERRORS_LANGARTID', cSecurity::toInteger($aRow[$i]['idartlang']));
+                $tpl2->set('s', 'ERRORS_LANGARTID', cSecurity::toInteger($aRow[$i]['idartlang'] ?? 0));
                 $tpl2->set('s', 'ERRORS_LINK', cSecurity::escapeString($aRow[$i]['url']));
                 $tpl2->set('s', 'ERRORS_LINK_ENCODE', base64_encode($aRow[$i]['url']));
                 $tpl2->set('s', 'ERRORS_LINK_SHORT', $linkShort);
@@ -439,7 +446,7 @@ if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
                 } else {
                     // Repair link
                     $repaired_question = i18n("Linkchecker has found a way to repair your wrong link. Do you want to automatically repair the link to the URL below?", $pluginName);
-                    $url = $aUrl['contenido'] . 'main.php?area=linkchecker&frame=4&contenido=' . $sess->id
+                    $url = $aUrl['contenido'] . 'main.php?area=linkchecker&frame=4&contenido=' . $sess->getId()
                         . '&action=linkchecker&mode=' . $requestMode . '&idcontent=' . $aRow[$i]['idcontent']
                         . '&idartlang=' . $aRow[$i]['idartlang'] . '&oldlink=' . base64_encode($aRow[$i]['url'])
                         . '&repairedlink=' . base64_encode($repaired_link) . '&redirect=' . $aRow[$i]['redirect'];
@@ -449,10 +456,10 @@ if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
                 }
 
                 if ($sKey != "cat") {
-                    $aError_output[$sKey] .= $tpl2->generate($cfg['templates']['linkchecker_test_errors'], 1);
+                    $aError_output[$sKey] .= $tpl2->fetch($cfg['templates']['linkchecker_test_errors']);
                 } else {
                     // special template for idcats
-                    $aError_output[$sKey] .= $tpl2->generate($cfg['templates']['linkchecker_test_errors_cat'], 1);
+                    $aError_output[$sKey] .= $tpl2->fetch($cfg['templates']['linkchecker_test_errors_cat']);
                 }
             }
         }
@@ -481,7 +488,7 @@ if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
             if (empty($sValue)) { // Errors for this type?
                 $tpl2->reset();
                 $tpl2->set('s', 'ERRORS_NOTHING', i18n("No errors for this type.", $pluginName));
-                $aError_output[$sKey] = $tpl2->generate($cfg['templates']['linkchecker_test_nothing'], 1);
+                $aError_output[$sKey] = $tpl2->fetch($cfg['templates']['linkchecker_test_nothing']);
             }
 
             $tpl->set('s', 'ERRORS_SHOW_' . cString::toUpperCase($sKey), $aError_output[$sKey]);
@@ -493,7 +500,7 @@ if (!cRegistry::getAppVar('pluginLinkcheckerIsCronjob')) {
             }
         }
 
-        $tpl->generate($cfg['templates']['linkchecker_test']);
+        $tpl->display($cfg['templates']['linkchecker_test']);
 
         /* Cache */
         // Reset cache

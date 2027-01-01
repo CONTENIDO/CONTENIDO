@@ -17,7 +17,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 
 /**
  * Asset helper class.
- * Adds a version parameter to passed asset files (css & js).
+ * Adds a version parameter to passed asset files (CSS & JS).
  * Helps to serve modified files, so the cached versions on the clients will be updated.
  *
  * @package    Core
@@ -25,13 +25,10 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cAsset
 {
-
     /**
-     * Internal cache for already processed files.
-     *
-     * @var string[]
+     * @var string[] Internal cache for already processed files.
      */
-    protected static $_files = [];
+    protected static array $_files = [];
 
     /**
      * Returns versioned asset file path for the CONTENIDO backend.
@@ -52,7 +49,7 @@ class cAsset
      */
     public static function backend(string $file): string
     {
-        if (!self::_isValidAsset($file)) {
+        if (!self::isValidAsset($file)) {
             return $file;
         }
 
@@ -60,7 +57,7 @@ class cAsset
             return self::$_files[$file];
         }
 
-        $filePathName = self::_getRealPath($file, cRegistry::getBackendPath());
+        $filePathName = self::getRealPath($file, cRegistry::getBackendPath());
         if (!$filePathName) {
             self::$_files[$file] = $file;
             return $file;
@@ -69,7 +66,7 @@ class cAsset
         // Execute chain
         $changedFile = cApiCecHook::executeAndReturn('Contenido.Backend.Asset', $file);
         if ($changedFile === $file) {
-            $file = self::_processFile($file, $filePathName);
+            $file = self::processFile($file, $filePathName);
         }
 
         self::$_files[$file] = $file;
@@ -97,7 +94,7 @@ class cAsset
      */
     public static function frontend(string $file, ?int $client = null): string
     {
-        if (!self::_isValidAsset($file)) {
+        if (!self::isValidAsset($file)) {
             return $file;
         }
         if (is_null($client)) {
@@ -109,7 +106,7 @@ class cAsset
             return $file;
         }
 
-        $filePathName = self::_getRealPath($file, $clientCfg['path']['frontend']);
+        $filePathName = self::getRealPath($file, $clientCfg['path']['frontend']);
         if (!$filePathName) {
             self::$_files[$file] = $file;
             return $file;
@@ -118,12 +115,12 @@ class cAsset
         // Execute chain
         $changedFile = cApiCecHook::executeAndReturn('Contenido.Frontend.Asset', $file, $client);
         if ($changedFile === $file) {
-            $file = self::_processFile($file, $filePathName);
+            $file = self::processFile($file, $filePathName);
         }
 
         self::$_files[$file] = $file;
 
-        return self::_processFile($file, $filePathName);
+        return self::processFile($file, $filePathName);
     }
 
     /**
@@ -132,9 +129,9 @@ class cAsset
      * - Value can't be schemeless (protocol-relative) url
      * - The asset file extension can be '.css' or '.js'
      */
-    protected static function _isValidAsset(string $file): bool
+    protected static function isValidAsset(string $file): bool
     {
-        if (empty($file) || substr($file, 0, 2) === '//') {
+        if (empty($file) || str_starts_with($file, '//')) {
             return false;
         }
         if (filter_var($file, FILTER_VALIDATE_URL) === true) {
@@ -151,10 +148,10 @@ class cAsset
      * @param string $basePath The base path, e.g. path to CONTENIDO backend folder or to a client frontend folder.
      * @return ?string The real path or null in case the path couldn't be resolved.
      */
-    protected static function _getRealPath(string $file, string $basePath): ?string
+    protected static function getRealPath(string $file, string $basePath): ?string
     {
         // Some checks & modifications on the file path
-        if (substr($file, 0, 2) === '..') {
+        if (str_starts_with($file, '..')) {
             $fileToUse = '/' . $file;
         } elseif (in_array(substr($file, 0, 1), ['.', '/']) === false) {
             $fileToUse = '/' . $file;
@@ -175,7 +172,7 @@ class cAsset
      * @param string $filePathName The real path to the file.
      * @return string The modified asset file path, e.g. js/main.js?v=123456789
      */
-    protected static function _processFile(string $file, string $filePathName): string
+    protected static function processFile(string $file, string $filePathName): string
     {
         $parts = cUri::getInstance()->parse($file);
         if (!empty($parts['params']['v'])) {

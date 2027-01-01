@@ -147,9 +147,9 @@ unset($jslibs);
 $oScriptTpl->set('s', 'JS_EDITCONTENT', $markSubItem);
 
 // Set urls to file browsers
-$oScriptTpl->set('s', 'IMAGE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=imagebrowser');
-$oScriptTpl->set('s', 'FILE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=filebrowser');
-$oScriptTpl->set('s', 'MEDIA', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->id . '&appendparameters=imagebrowser');
+$oScriptTpl->set('s', 'IMAGE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=imagebrowser');
+$oScriptTpl->set('s', 'FILE', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=filebrowser');
+$oScriptTpl->set('s', 'MEDIA', $backendUrl . 'frameset.php?area=upl&contenido=' . $sess->getId() . '&appendparameters=imagebrowser');
 $oScriptTpl->set('s', 'FRONTEND', cRegistry::getFrontendUrl());
 
 // Add tiny options
@@ -202,7 +202,7 @@ if (getEffectiveSetting('system', 'insite_editing_activated', 'true') == 'false'
     $oScriptTpl->set('s', 'USE_TINY', '1');
 }
 
-$scripts = $oScriptTpl->generate($backendPath . $cfg['path']['templates'] . $cfg['templates']['con_editcontent'], 1);
+$scripts = $oScriptTpl->fetch($backendPath . $cfg['path']['templates'] . $cfg['templates']['con_editcontent']);
 
 $frontContentUrl = $backendUrl . 'external/backendedit/front_content.php';
 

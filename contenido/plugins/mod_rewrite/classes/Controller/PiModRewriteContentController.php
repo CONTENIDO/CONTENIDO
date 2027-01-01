@@ -23,7 +23,6 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PiModRewriteContentController extends PiModRewriteControllerAbstract
 {
-
     /**
      * Index action
      */
@@ -37,7 +36,7 @@ class PiModRewriteContentController extends PiModRewriteControllerAbstract
      *
      * @throws cInvalidArgumentException|cException
      */
-    public function saveAction()
+    public function saveAction(): void
     {
         $bDebug = $this->getProperty('bDebug');
         $aSeparator = $this->getProperty('aSeparator');
@@ -61,7 +60,7 @@ class PiModRewriteContentController extends PiModRewriteControllerAbstract
 
         // root dir
         if (PiModRewriteUtil::arrayValue($request, 'rootdir', '') !== '') {
-            if (!preg_match('/^[a-zA-Z0-9\-_\/\.]*$/', $request['rootdir'])) {
+            if (!preg_match('/^[a-zA-Z0-9\-_\/.]*$/', $request['rootdir'])) {
                 $this->view->rootdir_error = $this->renderNotification(
                     'error',
                     i18n('The root directory has a invalid format, allowed are the chars [a-zA-Z0-9\-_\/\.]', $this->pluginName)
@@ -340,7 +339,7 @@ class PiModRewriteContentController extends PiModRewriteControllerAbstract
             $this->view->add_startart_name_to_url_chk = ' checked="checked"';
             $mrCfg['mod_rewrite']['add_startart_name_to_url'] = 1;
             if (PiModRewriteUtil::arrayValue($request, 'add_startart_name_to_url', '') !== '') {
-                if (!preg_match('/^[a-zA-Z0-9\-_\/\.]*$/', $request['default_startart_name'])) {
+                if (!preg_match('/^[a-zA-Z0-9\-_\/.]*$/', $request['default_startart_name'])) {
                     $this->view->add_startart_name_to_url_error = $this->renderNotification(
                         'error',
                         i18n('The article name has a invalid format, allowed are the chars /^[a-zA-Z0-9\-_\/\.]*$/', $this->pluginName)                    );

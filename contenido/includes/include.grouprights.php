@@ -43,7 +43,7 @@ if (!is_array($right_list)) {
     $right_list = cRights::getRightsList();
 }
 
-$dataSync['SESS_ID'] = $sess->id;
+$dataSync['SESS_ID'] = $sess->getId();
 $dataSync['ACTION_URL'] = [
     '',
     $sess->url('main.php')
@@ -52,7 +52,7 @@ $dataSync['TYPE_ID'] = 'groupid';
 $dataSync['USER_ID'] = $groupid;
 $dataSync['AREA'] = $area;
 
-// $oTpl->set('s', 'SESS_ID', $sess->id);
+// $oTpl->set('s', 'SESS_ID', $sess->getId());
 // $oTpl->set('s', 'ACTION_URL', $sess->url('main.php'));
 // $oTpl->set('s', 'TYPE_ID', 'groupid');
 // $oTpl->set('s', 'USER_ID', $groupid);

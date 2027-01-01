@@ -251,14 +251,13 @@ if (!class_exists('NewsletterJobCollection')) {
             $oNewsletters->query();
 
             if (($oNewsletter = $oNewsletters->next()) !== false) {
-                $oLanguage = new cApiLanguage($lang);
                 $aRecipients = []; // Needed, as used by reference
                 $oNewsletter->sendDirect(
                     $aSettings['HandlerID'],
                     $recipient->get('idnewsrcp'),
                     false,
                     $aRecipients,
-                    $oLanguage->get('encoding')
+                    cSecurity::toString(cRegistry::getEncoding($lang))
                 );
                 $sMessage .= mi18n("WELCOME_NEWSLETTER");
             }
@@ -271,7 +270,7 @@ if (!class_exists('NewsletterJobCollection')) {
 
                 if (($frontenduser = $oFrontendUsers->next()) !== false) {
                     $frontenduser->set('active', 1);
-                    $sPassword = cString::getPartOfString(md5(rand()), 0, 8); // Generating
+                    $sPassword = cRandomizer::getBytes(8); // Generating
                     // password
                     $frontenduser->set('password', $sPassword);
                     $frontenduser->store();
@@ -367,7 +366,9 @@ if (!class_exists('NewsletterJobCollection')) {
         }
     }
 
-    $tpl = cSmartyFrontend::getInstance();
-    $tpl->assign('CONTENT', $sMessage);
-    $tpl->display($sTemplate);
+    $template = cSmartyFrontend::getInstance();
+    $template->assign('CONTENT', $sMessage);
+    $template->display($sTemplate);
 }
+
+?>

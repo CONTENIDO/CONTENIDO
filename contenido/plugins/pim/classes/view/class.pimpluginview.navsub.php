@@ -33,89 +33,42 @@ class PimPluginViewNavSub
      */
     public const CONTENIDO_NAVIGATION_FILENAME = 'navigation.xml';
 
-    /**
-     * @var string
-     */
-    private $pluginFoldername;
+    private string $pluginFoldername = '';
 
     /**
-     * @var SimpleXMLElement CONTENIDO sub navigations: *_nav_sub
+     * CONTENIDO sub navigations: *_nav_sub
      */
-    public static $xmlNavSub;
+    public static ?SimpleXMLElement $xmlNavSub = null;
 
     /**
-     * @var int Variable for counted nav entries
+     * Variable for counted nav entries
      */
-    protected $navCount = 0;
+    protected int $navCount = 0;
 
     /**
-     * @var string Variable for the filepath to CONTENIDO base navigation.xml
+     * Variable for the filepath to CONTENIDO base navigation.xml
      */
-    protected $navigationXmlPath = '';
+    protected string $navigationXmlPath = '';
 
     /**
-     * @var string Variable for subnavigation name
+     * Variable for subnavigation name
      */
-    protected $subNav;
+    protected string $subNav = '';
 
     /**
-     * @var DOMDocument Class variable for DOMDocument
+     * Class variable for DOMDocument
      */
-    protected $domDocument;
+    protected DOMDocument $domDocument;
 
     /**
-     * @var cApiNavMainCollection Class variable for cApiNavMainCollection
+     * Class variable for cApiNavMainCollection
      */
-    protected $apiNavMainCollection;
+    protected cApiNavMainCollection $apiNavMainCollection;
 
     /**
      * Class variable for cApiNavSubCollection
-     *
-     * @var cApiNavSubCollection
      */
-    protected $apiNavSubCollection;
-
-    /**
-     * Initializing and set variable for DOMDocument
-     */
-    private function setDomDocument(DOMDocument $domDocument)
-    {
-        $this->domDocument = $domDocument;
-    }
-
-    /**
-     * Initializing and set variable for cApiNavMainCollection
-     */
-    private function setApiNavMainCollection(cApiNavMainCollection $apiNavMainCollection)
-    {
-        $this->apiNavMainCollection = $apiNavMainCollection;
-    }
-
-    /**
-     * Initializing and set variable for cApiNavSubCollection
-     */
-    private function setApiNavSubCollection(cApiNavSubCollection $apiNavSubCollection)
-    {
-        $this->apiNavSubCollection = $apiNavSubCollection;
-    }
-
-    /**
-     * Setter for the navigationXmlPath variable.
-     * (Filepath to CONTENIDO base navigation.xml)
-     */
-    private function setNavigationXmlPath(string $path)
-    {
-        $this->navigationXmlPath = $path;
-    }
-
-    /**
-     * Getter for the navigationXmlPath variable.
-     * (Filepath to CONTENIDO base navigation.xml)
-     */
-    private function getNavigationXmlPath(): string
-    {
-        return $this->navigationXmlPath;
-    }
+    protected cApiNavSubCollection $apiNavSubCollection;
 
     /**
      * Construct function
@@ -130,12 +83,54 @@ class PimPluginViewNavSub
         $this->setApiNavSubCollection(new cApiNavSubCollection());
     }
 
+    /**
+     * Initializing and set variable for DOMDocument
+     */
+    private function setDomDocument(DOMDocument $domDocument): void
+    {
+        $this->domDocument = $domDocument;
+    }
+
+    /**
+     * Initializing and set variable for cApiNavMainCollection
+     */
+    private function setApiNavMainCollection(cApiNavMainCollection $apiNavMainCollection): void
+    {
+        $this->apiNavMainCollection = $apiNavMainCollection;
+    }
+
+    /**
+     * Initializing and set variable for cApiNavSubCollection
+     */
+    private function setApiNavSubCollection(cApiNavSubCollection $apiNavSubCollection): void
+    {
+        $this->apiNavSubCollection = $apiNavSubCollection;
+    }
+
+    /**
+     * Setter for the navigationXmlPath variable.
+     * (Filepath to CONTENIDO base navigation.xml)
+     */
+    private function setNavigationXmlPath(string $path): void
+    {
+        $this->navigationXmlPath = $path;
+    }
+
+    /**
+     * Getter for the navigationXmlPath variable.
+     * (Filepath to CONTENIDO base navigation.xml)
+     */
+    private function getNavigationXmlPath(): string
+    {
+        return $this->navigationXmlPath;
+    }
+
     // GET and SET methods for installation routine
 
     /**
      * Set variable for plugin foldername
      */
-    public function setPluginFoldername(string $foldername)
+    public function setPluginFoldername(string $foldername): void
     {
         $this->pluginFoldername = cSecurity::escapeString($foldername);
     }
@@ -145,10 +140,9 @@ class PimPluginViewNavSub
     /**
      * Get nav_sub entries
      *
-     * @return string|false
      * @throws cException
      */
-    public function getNavSubentries()
+    public function getNavSubentries(): bool|string
     {
         // Get contents of plugin.xml file
         $dataPluginXml = file_get_contents(PimPluginHelper::getPluginConfigFile($this->pluginFoldername));
@@ -188,10 +182,8 @@ class PimPluginViewNavSub
 
     /**
      * Get found CONTENIDO navigation entries
-     *
-     * @return string|false
      */
-    private function getContenidoNavigation()
+    private function getContenidoNavigation(): bool|string
     {
         // Path to CONTENIDO navigation XML file
         $this->setNavigationXmlPath(cRegistry::getBackendPath() . 'xml/' . self::CONTENIDO_NAVIGATION_FILENAME);
@@ -208,7 +200,7 @@ class PimPluginViewNavSub
                     // CONTENIDO navigation case
 
                     // Define subnavigation name (example: navigation/content/linkchecker)
-                    $this->subNav = $this->getTranslatedNavigationName('//language/navigation/' . $navSubEntries[1] . '/' . $navSubEntries[2] . '/main');
+                    $this->subNav = (string) $this->getTranslatedNavigationName('//language/navigation/' . $navSubEntries[1] . '/' . $navSubEntries[2] . '/main');
 
                     // Define navigation name (example: navigation/content)
                     return $this->getTranslatedNavigationName('//language/navigation/' . $navSubEntries[1] . '/main');
@@ -226,7 +218,7 @@ class PimPluginViewNavSub
      *
      * @return string|false XML of translated navigation nane
      */
-    private function getTranslatedNavigationName(string $query = '')
+    private function getTranslatedNavigationName(string $query = ''): bool|string
     {
         if ($query == '') {
             return false;
@@ -241,7 +233,9 @@ class PimPluginViewNavSub
         // Run defined query
         $entriesLang = $xpath->query($query);
 
-        return $entriesLang instanceof DOMNodeList && $entriesLang->length ? $entriesLang->item(0)->firstChild->nodeValue : false;
+        return $entriesLang instanceof DOMNodeList && $entriesLang->length
+            ? $entriesLang->item(0)->firstChild->nodeValue
+            : false;
     }
 
     /**
@@ -250,7 +244,7 @@ class PimPluginViewNavSub
      * @return mixed|false
      * @throws cDbException|cException
      */
-    private function checkAndGetPluginNavigation()
+    private function checkAndGetPluginNavigation(): mixed
     {
         // Path to CONTENIDO navigation XML file
         $contenidoLanguageFileLang = cRegistry::getBackendPath() . 'xml/' . self::CONTENIDO_NAVIGATION_FILENAME;
@@ -303,7 +297,7 @@ class PimPluginViewNavSub
      * @return string|bool
      * @throws cException
      */
-    private function getPluginNavigation(string $contenidoNav = '')
+    private function getPluginNavigation(string $contenidoNav = ''): bool|string
     {
         $belang = cRegistry::getBackendLanguage();
         $cfg = cRegistry::getConfig();
@@ -332,7 +326,7 @@ class PimPluginViewNavSub
                 $entries = $xpath->query($query);
 
                 // Prevent misarrangement
-                if ($entries->length == 0) {
+                if ($entries->length === 0) {
                     return false;
                 }
 
@@ -361,9 +355,8 @@ class PimPluginViewNavSub
 
             // Convert found array to a string
             return implode('', $found);
-        } else {
-            return false;
         }
-    }
 
+        return false;
+    }
 }

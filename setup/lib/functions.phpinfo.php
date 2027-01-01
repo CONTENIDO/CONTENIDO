@@ -138,16 +138,3 @@ function isRegisterLongArraysActive(): bool
 
     return true;
 }
-
-/**
- * Checks if the current installed PHP version matches the minimum required PHP version to run CONTENIDO.
- * @return bool
- */
-function isPHPCompatible(): bool
-{
-    if (version_compare(PHP_VERSION, CON_MIN_PHP_VERSION, '>=')) {
-        return true;
-    } else {
-        return false;
-    }
-}

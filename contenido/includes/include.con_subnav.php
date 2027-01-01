@@ -153,8 +153,8 @@ if (($_GET['display_menu'] ?? 0) == 1) {
     $tpl->set('s', 'LANG', $lang);
 
     // Generate the third navigation layer
-    $tpl->generate($cfg['path']['templates'] . $cfg['templates']['con_subnav']);
+    $tpl->display($cfg['path']['templates'] . $cfg['templates']['con_subnav']);
 } else {
     $tpl->reset();
-    $tpl->generate($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
+    $tpl->display($cfg['path']['templates'] . $cfg['templates']['right_top_blank']);
 }

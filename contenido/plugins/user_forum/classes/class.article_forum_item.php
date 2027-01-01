@@ -22,10 +22,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class ArticleForumItem extends Item
 {
-
     protected array $cfg;
-
-    protected $db;
 
     public function __construct()
     {
@@ -33,5 +30,13 @@ class ArticleForumItem extends Item
         $this->cfg = cRegistry::getConfig();
 
         parent::__construct(cDb::getTableName('user_forum'), 'id_user_forum');
+    }
+
+    /**
+     * returns current config
+     */
+    public function getCfg(): array
+    {
+        return $this->cfg;
     }
 }

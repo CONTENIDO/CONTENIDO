@@ -17,6 +17,10 @@
 
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
+/**
+ * @var cTemplate $tpl
+ */
+
 global $action, $perm, $duplicate, $idart, $sourcelanguage, $cfg, $currentuser, $db;
 global $tpl, $sess, $auth, $contenido, $frame, $idtpl, $notification;
 
@@ -948,7 +952,7 @@ if (is_numeric($idcat) && ($idcat >= 0)) {
             $tpl2->next();
         }
 
-        $select = (!$no_article) ? $tpl2->generate($cfg['path']['templates'] . $cfg['templates']['generic_select'], true) : '&nbsp;';
+        $select = (!$no_article) ? $tpl2->fetch($cfg['path']['templates'] . $cfg['templates']['generic_select']) : '&nbsp;';
         $caption = (!$no_article) ? i18n("Items per page:") : '&nbsp;';
         $sourcelanguage = $sourcelanguage ?? $syncoptions;
 
@@ -1090,14 +1094,14 @@ if (is_numeric($idcat) && ($idcat >= 0)) {
         $tpl->set('s', 'DISPLAY_MENU', 1);
 
         // Generate template
-        $tpl->generate($cfg['path']['templates'] . $cfg['templates']['con_art_overview']);
+        $tpl->display($cfg['path']['templates'] . $cfg['templates']['con_art_overview']);
     } else {
         $notification->displayNotification('error', i18n("Permission denied"));
     }
 } else {
     $tpl->reset();
     $tpl->set('s', 'CONTENTS', '');
-    $tpl->generate($cfg['path']['templates'] . $cfg['templates']['blank']);
+    $tpl->display($cfg['path']['templates'] . $cfg['templates']['blank']);
 }
 
 /**

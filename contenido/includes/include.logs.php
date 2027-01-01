@@ -312,8 +312,9 @@ while ($oItem = $actionLogColl->next()) {
     $tpl->set('d', 'RDATETIME', $oItem->get('logtimestamp'));
     $tpl->set('d', 'RUSER', $users[$oItem->get('user_id')]['username']);
     $tpl->set('d', 'RLANG', $aDisplayLanguage[$idlang] ?? $idlang);
-    $areaName = $classarea->getAreaName($actionColl->getAreaForAction($oItem->get('idaction')));
-    $actionName = $actionColl->getActionName($oItem->get('idaction'));
+    $_area = $actionColl->getAreaForAction($oItem->get('idaction'));
+    $areaName = $_area ? $classarea->getAreaName($_area) : '';
+    $actionName = $actionColl->getActionName($oItem->get('idaction')) ?? '';
     // The conversion of areaname may seem pointless, but it's apparently the
     // only way to get the $langAct[''][*] array entries
     $actionDescription = $lngAct[$areaName][$actionName] ?? '';
@@ -330,4 +331,4 @@ while ($oItem = $actionLogColl->next()) {
 $tpl->set('s', 'FORMEND', '</form>');
 
 // Generate template
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['log_main']);
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['log_main']);

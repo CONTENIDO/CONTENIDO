@@ -290,7 +290,7 @@ $oPagerLink->setCustom('searchin', $requestSearchIn);
 $oPagerLink->setCustom('frame', $frame);
 $oPagerLink->setCustom('area', $area);
 $oPagerLink->enableAutomaticParameterAppend();
-$oPagerLink->setCustom('contenido', $sess->id);
+$oPagerLink->setCustom('contenido', $sess->getId());
 // Note, that after the "page" parameter no "pagerlink" parameter is specified -
 // it is not used, as the JS below only uses the INNER html and the "pagerlink"
 // parameter is
@@ -307,10 +307,10 @@ $oPage->addScript('setPager.js');
 
 $sRefreshPager = <<<JS
 <script type="text/javascript">
-var sNavigation = '{$sPagerContent}';
+var sNavigation = '$sPagerContent';
 // Activate time to refresh pager folding row in left top
 var oTimer = window.setInterval(function() {
-    fncSetPager('{$sPagerId}', '{$requestPage}');
+    fncSetPager('$sPagerId', '$requestPage');
 }, 200);
 </script>
 JS;
@@ -321,7 +321,7 @@ $oPage->addScript($sRefreshPager);
 $oTpl = new cTemplate();
 $oTpl->set('s', 'SEND_MESSAGE', $aMsg['SendDescr']);
 $oTpl->set('s', 'DELETE_MESSAGE', $aMsg['DelDescr']);
-$sTemplate = $oTpl->generate($cfg['templates']['newsletter_newsletter_jobs_menu'], true);
+$sTemplate = $oTpl->fetch($cfg['templates']['newsletter_newsletter_jobs_menu']);
 
 $oPage->setContent([$oMenu, $sTemplate]);
 $oPage->render();

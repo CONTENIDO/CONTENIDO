@@ -1,8 +1,9 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: CONTENIDO UserForum\n"
-"POT-Creation-Date: \n"
-"PO-Revision-Date: 2023-03-05 17:59+0100\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 11:38+0100\n"
+"PO-Revision-Date: 2026-12-26 11:43+0100\n"
 "Last-Translator: Murat Purç <murat@purc.de>\n"
 "Language-Team: Claus Schunk <claus.schunk@4fb.de>\n"
 "Language: de_DE\n"
@@ -10,116 +11,154 @@ msgstr ""
 "Content-Type: text/plain; charset=iso-8859-1\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Poedit-KeywordsList: i18n\n"
-"X-Generator: Poedit 3.2.2\n"
+"X-Generator: Poedit 3.8\n"
 
-# class.article_forum_right_bottom.php
-msgid "STATUS"
-msgstr "State"
-
-msgid "EDIT"
-msgstr "edit"
-
-msgid "SAVE"
-msgstr "save"
-
-msgid "DELETE"
-msgstr "delete"
-
-msgid "USER"
-msgstr "name"
-
-msgid "EMAIL"
-msgstr "email"
-
-msgid "LIKE"
-msgstr "likes"
-
-msgid "DISLIKE"
-msgstr "dislikes"
-
-msgid "DATE"
-msgstr "date"
-
-msgid "COMMENT"
-msgstr "comment"
-
-msgid "QUOTE"
-msgstr "qoute"
-
-msgid "TIME"
-msgstr "created"
-
-msgid "EDITDAT"
-msgstr "last edit"
-
-msgid "EDITEDBY"
-msgstr "edited from"
-
-msgid "SETONLINE"
-msgstr "set comment online"
-
-msgid "SETOFFLINE"
-msgstr "set comment offline"
-
-msgid "AT"
-msgstr "at"
-
-msgid "Clock"
-msgstr "o clock"
-
-msgid "FORUM_POST"
-msgstr "comments"
-
-msgid "ACTIONS"
-msgstr "actions"
-
-msgid "EDITED"
-msgstr "last edit at"
-
-msgid "FROM"
-msgstr "from"
-
-msgid "PARAMETER"
-msgstr "parameter"
-
-msgid "CONTENT"
-msgstr "content"
-
-msgid "MODMODE"
-msgstr "With active moderator mode you can moderate the newest comments here"
-
-# class.article_forum_left_bottom.php
-msgid "NOENTRY"
-msgstr "no entries available"
-
-msgid "DELETE_COMMENTS"
-msgstr "delete comments"
-
+#: includes/include.left_bottom.php:27
+#: classes/class.article_forum_left_bottom.php:114
 msgid "ALLDELETEFROMCAT"
 msgstr "delete all comments from this article?"
 
-msgid "ARTICLES"
-msgstr "articles"
-
-msgid "ALLDELETEFROMCATHIER"
-msgstr "delete comments inclusive subcomments?"
-
 # class.content.type.user_forum.php
+#: classes/class.content.type.user_forum.php:71
 msgid "ADMINISTRATION"
 msgstr "administration userform"
 
-msgid "MODEMAIL"
-msgstr "email address moderator"
-
+#: classes/class.content.type.user_forum.php:133
 msgid "ACTIVATEMOD"
 msgstr "moderator forum"
 
+#: classes/class.content.type.user_forum.php:159
 msgid "EDITABLE"
 msgstr "subcomments allowed"
 
 # class.article_forum_collection.php
+#: classes/class.content.type.user_forum.php:187
 msgid "MODSETTINGS"
 msgstr "settings"
 
-msgid "NEWENTRYTEXT"
-msgstr "new comment with following content"
+#: classes/class.content.type.user_forum.php:188
+msgid "MODEMAIL"
+msgstr "email address moderator"
+
+#: classes/class.article_forum_collection.php:368
+msgid "QUOTE"
+msgstr "qoute"
+
+#: classes/class.article_forum_right_bottom.php:96
+msgid "SETOFFLINE"
+msgstr "set comment offline"
+
+#: classes/class.article_forum_right_bottom.php:100
+msgid "SETONLINE"
+msgstr "set comment online"
+
+#: classes/class.article_forum_right_bottom.php:122
+msgid "EDIT"
+msgstr "edit"
+
+#: classes/class.article_forum_right_bottom.php:129
+msgid "ALLDELETEFROMCATHIER"
+msgstr "delete comments inclusive subcomments?"
+
+#: classes/class.article_forum_right_bottom.php:181
+msgid "FORUM_POST"
+msgstr "comments"
+
+#: classes/class.article_forum_right_bottom.php:186
+msgid "ACTIONS"
+msgstr "actions"
+
+#: classes/class.article_forum_right_bottom.php:227
+msgid "EDITED"
+msgstr "last edit at"
+
+#: classes/class.article_forum_right_bottom.php:227
+msgid "FROM"
+msgstr "from"
+
+#: classes/class.article_forum_right_bottom.php:361
+msgid "PARAMETER"
+msgstr "parameter"
+
+#: classes/class.article_forum_right_bottom.php:364
+msgid "CONTENT"
+msgstr "content"
+
+#: classes/class.article_forum_right_bottom.php:400
+#: classes/class.article_forum_right_bottom.php:403
+msgid "EMAIL"
+msgstr "email"
+
+#: classes/class.article_forum_right_bottom.php:402
+msgid "USER"
+msgstr "name"
+
+#: classes/class.article_forum_right_bottom.php:404
+msgid "LIKE"
+msgstr "likes"
+
+#: classes/class.article_forum_right_bottom.php:405
+msgid "DISLIKE"
+msgstr "dislikes"
+
+#: classes/class.article_forum_right_bottom.php:406
+msgid "TIME"
+msgstr "created"
+
+#: classes/class.article_forum_right_bottom.php:407
+msgid "EDITDAT"
+msgstr "last edit"
+
+#: classes/class.article_forum_right_bottom.php:408
+msgid "EDITEDBY"
+msgstr "edited from"
+
+#: classes/class.article_forum_right_bottom.php:420
+msgid "ONLINE"
+msgstr "set comment online"
+
+#: classes/class.article_forum_right_bottom.php:422
+msgid "COMMENT"
+msgstr "comment"
+
+#: classes/class.article_forum_right_bottom.php:474
+msgid "MODMODE"
+msgstr "With active moderator mode you can moderate the newest comments here"
+
+#: classes/class.article_forum_right_bottom.php:573
+msgid "AT"
+msgstr "at"
+
+#: classes/class.article_forum_right_bottom.php:576
+msgid "CLOCK"
+msgstr "hour"
+
+# class.article_forum_left_bottom.php
+#: classes/class.article_forum_left_bottom.php:80
+msgid "NOENTRY"
+msgstr "no entries available"
+
+# class.article_forum_right_bottom.php
+#~ msgid "STATUS"
+#~ msgstr "State"
+
+#~ msgid "SAVE"
+#~ msgstr "save"
+
+#~ msgid "DELETE"
+#~ msgstr "delete"
+
+#~ msgid "DATE"
+#~ msgstr "date"
+
+#~ msgid "Clock"
+#~ msgstr "o clock"
+
+#~ msgid "DELETE_COMMENTS"
+#~ msgstr "delete comments"
+
+#~ msgid "ARTICLES"
+#~ msgstr "articles"
+
+#~ msgid "NEWENTRYTEXT"
+#~ msgstr "new comment with following content"

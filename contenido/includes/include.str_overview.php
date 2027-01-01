@@ -558,7 +558,7 @@ if (count($treeItemObjects)) {
     unset($treeItemObjects[0]);
 }
 
-$syncoptions = $syncoptions ?? '';
+$syncoptions ??= '';
 
 $selfLink = 'main.php';
 $expandLink = $sess->url($selfLink . "?area=$area&frame=$frame&expand=all&syncoptions=$syncoptions");
@@ -633,6 +633,9 @@ $lngCategoryAtTheTopMsg = i18n("This category is already at the top");
 $lngCategoryAtTheBottomMsg = i18n("This category is already at the bottom");
 $lngRootCategoryCantBeMovedMsg = i18n("This category can't be moved since it is already a root category");
 
+/**
+ * @var TreeItem $value
+ */
 foreach ($treeItemObjects as $key => $value) {
     // check if there is any permission for this $idcat in the mainarea 6
     // (=str) and there subareas
@@ -823,7 +826,7 @@ foreach ($treeItemObjects as $key => $value) {
 
         // Button: Move up
         if ($perm->hasAreaActionOrItemPermission($tmp_area, 'str_moveupcat', $value->getId())) {
-            $rand = rand();
+            $rand = cRandomizer::nextInt();
             if ($value->getCustom('parentid') == 0 && $value->getCustom('preid') == 0) {
                 $button = '<img class="con_img_button_off" src="' . $cfg['path']['images'] . 'folder_moveup_inact.gif" title="' . $lngCategoryAtTheTopMsg . '">';
             } else {
@@ -841,7 +844,7 @@ foreach ($treeItemObjects as $key => $value) {
 
         // Button: Move down
         if ($perm->hasAreaActionOrItemPermission($tmp_area, 'str_movedowncat', $value->getId())) {
-            $rand = rand();
+            $rand = cRandomizer::nextInt();
             if ($value->getCustom('postid') == 0) {
                 $button = '<img src="' . $cfg['path']['images'] . 'folder_movedown_inact.gif" title="' . $lngCategoryAtTheBottomMsg . '">';
             } else {
@@ -936,7 +939,7 @@ $tpl->set('s', 'HREF_ACTION', $sess->url("main.php?frame=$frame&area=$area"));
 $tpl->set('s', 'CON_IMAGES', $backendUrl . $cfg['path']['images']);
 
 // Generate input fields for category new layer and category edit layer
-$oSession = new cHTMLHiddenField($sess->name, $sess->id);
+$oSession = new cHTMLHiddenField($sess->name, $sess->getId());
 $oActionEdit = new cHTMLHiddenField('action', 'str_renamecat');
 $oArea = new cHTMLHiddenField('area', 'str');
 $oIdcat = new cHTMLHiddenField('idcat');
@@ -1045,7 +1048,7 @@ if (
 }
 
 // Generate template
-$clang = new cApiLanguage($lang);
+$language = cRegistry::getLanguage();
 
 if (isset($movesubtreeidcat) && $movesubtreeidcat != 0) {
     if (cString::getStringLength($sMoveSubtreeCatName) > 30) {
@@ -1070,5 +1073,5 @@ while ($chainEntry = $cecIterator->next()) {
 }
 $tpl->set('s', 'ADDITIONAL_PAGE_END', implode("\n", $additionalPageEnd));
 
-$tpl->setEncoding($clang->get('encoding'));
-$tpl->generate($cfg['path']['templates'] . $cfg['templates']['str_overview']);
+$tpl->setEncoding($language->get('encoding'));
+$tpl->display($cfg['path']['templates'] . $cfg['templates']['str_overview']);

@@ -50,7 +50,7 @@ class cHTMLCheckbox extends cHTMLFormElement
      * Creates an HTML checkbox element.
      *
      * @param string $name Name of the element
-     * @param string $value Value of the checkbox
+     * @param string|int $value Value of the checkbox
      * @param string $id [optional] ID of the element
      * @param bool $checked [optional] Is element checked?
      * @param bool $disabled [optional] Item disabled flag (non-empty to set disabled)

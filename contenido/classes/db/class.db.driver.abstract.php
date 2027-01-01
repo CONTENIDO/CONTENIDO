@@ -15,8 +15,7 @@
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
 /**
- * This class contains abstract method definitions for each database driver in
- * CONTENIDO.
+ * This class contains abstract method definitions for each database driver in CONTENIDO.
  *
  * @package    Core
  * @subpackage Database
@@ -24,15 +23,11 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 abstract class cDbDriverAbstract
 {
 
-    /**
-     * @var array Local database configuration, see `$cfg['db']` configuration.
-     */
-    protected $_dbCfg = [];
+    /** Database configuration, see `$cfg['db']` configuration. */
+    protected array $_dbCfg = [];
 
-    /**
-     * @var ?cDbDriverHandler Driver handler instance.
-     */
-    protected $_handler = NULL;
+    /** Driver handler instance. */
+    protected ?cDbDriverHandler $_handler = NULL;
 
     /**
      * Constructor to create an instance of this class.
@@ -51,7 +46,7 @@ abstract class cDbDriverAbstract
      *
      * @param cDbDriverHandler $handler Database driver handler instance
      */
-    public function setHandler(cDbDriverHandler $handler)
+    public function setHandler(cDbDriverHandler $handler): void
     {
         $this->_handler = $handler;
     }
@@ -76,6 +71,18 @@ abstract class cDbDriverAbstract
      * @return object|resource|int|NULL Value depends on used driver and is NULL in case of an error
      */
     abstract public function connect();
+
+    /**
+     * Receives a connection reused from the handler's connection cache.
+     *
+     * Drivers that keep their own connection reference should override this.
+     *
+     * @param mixed $connection Reused database connection
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    public function setCachedConnection(mixed $connection): void
+    {
+    }
 
     /**
      * Builds an insert query.
@@ -103,9 +110,37 @@ abstract class cDbDriverAbstract
      * Executes the statement.
      *
      * @param string $statement The statement to execute
-     * @return bool The query success status
+     * @return mixed|bool The query success status
      */
-    abstract public function query(string $statement): bool;
+    abstract public function query(string $statement): mixed;
+
+    /**
+     * Starts a database transaction.
+     *
+     * @since CONTENIDO 4.10.2
+     */
+    abstract public function beginTransaction(): bool;
+
+    /**
+     * Checks if inside a transaction.
+     *
+     * @since CONTENIDO 4.10.2
+     */
+    abstract public function inTransaction(): bool;
+
+    /**
+     * Commits the current database transaction.
+     *
+     * @since CONTENIDO 4.10.2
+     */
+    abstract public function commit(): bool;
+
+    /**
+     * Rolls back the current database transaction.
+     *
+     * @since CONTENIDO 4.10.2
+     */
+    abstract public function rollBack(): bool;
 
     /**
      * Moves the result to the next record, if exists and returns the status of the movement
@@ -121,7 +156,7 @@ abstract class cDbDriverAbstract
      *
      * @return object
      */
-    abstract public function getResultObject(?string $className = NULL);
+    abstract public function getResultObject(?string $className = null);
 
     /**
      * Returns number of affected rows from last executed query (update, delete)
@@ -145,9 +180,16 @@ abstract class cDbDriverAbstract
     abstract public function numFields(): int;
 
     /**
+     * Returns the inserted id for an AUTO_INCREMENT column by the last query.
+     * Returns `null` if the query did not update an AUTO_INCREMENT value.
+     * @since CONTENIDO 4.10.2
+     */
+    abstract public function getLastInsertedId(): int|string|null;
+
+    /**
      * Discard the query result
      */
-    abstract public function free();
+    abstract public function free(): void;
 
     /**
      * Escape string for using in SQL-Statement.
@@ -155,7 +197,7 @@ abstract class cDbDriverAbstract
      * @param string|mixed $string The string to escape
      * @return string|mixed Escaped string
      */
-    abstract public function escape($string);
+    abstract public function escape(mixed $string): mixed;
 
     /**
      * Moves the cursor (position inside current result sets).
@@ -230,6 +272,11 @@ abstract class cDbDriverAbstract
     /**
      * Closes the connection and frees the query id.
      */
-    abstract public function disconnect();
+    abstract public function disconnect(): void;
 
+    /**
+     * Prepares the options for the database driver.
+     * @param mixed $options Database connection options (null, array, or string)
+     */
+    abstract protected function prepareOptionFlags(mixed $options): array;
 }

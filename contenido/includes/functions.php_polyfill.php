@@ -15,33 +15,112 @@
 
 defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization - request aborted.');
 
-if (!function_exists('is_iterable')) {
+if (!function_exists('array_find')) {
     /**
-     * Verify that the contents of a variable is an iterable value.
-     * is_iterable polyfill for PHP < 7.1.
+     * Returns the first element satisfying a callback function
      *
-     * @link https://www.php.net/manual/en/function.is-iterable.php
-     * @param mixed $var The value to check
-     * @return bool Returns TRUE if var is iterable, FALSE otherwise
+     * @phpVersion < PHP 8.4
+     * @link https://www.php.net/manual/en/function.array-find.php
+     * @param array $array The array that should be searched.
+     * @return callable $callback The callback function to call to check each element.
      */
-    function is_iterable($var): bool
+    function array_find(array $array, callable $callback): mixed
     {
-        return is_array($var) || ($var instanceof \Traversable);
+        foreach ($array as $key => $value) {
+            if ($callback($value, $key)) {
+                return $value;
+            }
+        }
+
+        return null;
     }
 }
 
-if (!function_exists('is_countable')) {
+if (!function_exists('array_find_key')) {
     /**
-     * Verify that the content of a variable is an array or an object
-     * implementing the Countable interface.
-     * is_countable polyfill for PHP < 7.3.
+     * Returns the key of the first element satisfying a callback function.
      *
-     * @link https://www.php.net/manual/en/function.is-countable.php
-     * @param mixed $var The value to check
-     * @return bool Returns TRUE if var is countable, FALSE otherwise
+     * @phpVersion < PHP 8.4
+     * @link https://www.php.net/manual/en/function.array-find-key.php
+     * @param array $array The array that should be searched.
+     * @param callable $callback The callback function to call to check each element.
+     * @return string|int|null
      */
-    function is_countable($var): bool
+    function array_find_key(array $array, callable $callback): string|int|null
     {
-        return (is_array($var) || $var instanceof \Countable);
+        foreach ($array as $key => $value) {
+            if ($callback($value, $key)) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+}
+
+if (!function_exists('array_any')) {
+    /**
+     * Checks if at least one array element satisfies a callback function.
+     *
+     * @phpVersion < PHP 8.4
+     * @link https://www.php.net/manual/en/function.array-any.php
+     * @param array $array The array that should be searched.
+     * @param callable $callback The callback function to call to check each element.
+     */
+    function array_any(array $array, callable $callback): bool
+    {
+        foreach ($array as $key => $value) {
+            if ($callback($value, $key)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
+if (!function_exists('array_all')) {
+    /**
+     * Checks if all array elements satisfy a callback function.
+     *
+     * @phpVersion < PHP 8.4
+     * @link https://www.php.net/manual/en/function.array-all.php
+     * @param array $array The array that should be searched.
+     * @param callable $callback The callback function to call to check each element.
+     */
+    function array_all(array $array, callable $callback): bool
+    {
+        foreach ($array as $key => $value) {
+            if (!$callback($value, $key)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}
+
+if (!function_exists('array_is_list')) {
+    /**
+     * Checks whether a given array is a list.
+     *
+     * @phpVersion < PHP 8.1
+     * @link https://www.php.net/manual/en/function.array-is-list.php
+     */
+    function array_is_list(array $array): bool
+    {
+        if ([] === $array || $array === array_values($array)) {
+            return true;
+        }
+
+        $nextKey = -1;
+
+        foreach ($array as $k => $v) {
+            if ($k !== ++$nextKey) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

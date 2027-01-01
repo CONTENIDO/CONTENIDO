@@ -36,18 +36,7 @@ class PiModRewriteUtil
      */
     public static function strNewTree(array $data): array
     {
-        $languageId = cRegistry::getLanguageId();
-
-        PiModRewriteDebugger::log($data, __METHOD__ . ' $data');
-
-        if (cSecurity::toInteger($data['newcategoryid']) > 0) {
-            $mrCatAlias = trim($data['categoryalias']) !== '' ? trim($data['categoryalias']) : trim($data['categoryname']);
-            // set new urlname - because original set urlname isn't validated for double entries in the same parent category
-            PiModRewrite::setCatWebsafeName($mrCatAlias, cSecurity::toInteger($data['newcategoryid']), $languageId);
-            PiModRewrite::setCatUrlPath(cSecurity::toInteger($data['newcategoryid']), $languageId);
-        }
-
-        return $data;
+        return self::strNewCategory($data);
     }
 
     /**
@@ -351,7 +340,7 @@ class PiModRewriteUtil
      * @return array|mixed Loop through of arguments
      * @throws cDbException|cInvalidArgumentException
      */
-    public static function conMoveArticles($data)
+    public static function conMoveArticles(mixed $data): mixed
     {
         PiModRewriteDebugger::log($data, __METHOD__ . ' $data');
 
@@ -384,7 +373,7 @@ class PiModRewriteUtil
      * @return array|mixed Loop through of arguments
      * @throws cDbException|cInvalidArgumentException
      */
-    public static function conCopyArtLang($data)
+    public static function conCopyArtLang(mixed $data): mixed
     {
         PiModRewriteDebugger::log($data, __METHOD__ . ' $data');
 
@@ -422,7 +411,7 @@ class PiModRewriteUtil
      * @return array|mixed Loop through of argument
      * @throws cDbException|cInvalidArgumentException|cException
      */
-    public static function conSyncArticle($data)
+    public static function conSyncArticle(mixed $data): mixed
     {
         PiModRewriteDebugger::log($data, __METHOD__ . ' $data');
 
@@ -514,11 +503,11 @@ class PiModRewriteUtil
         // mod rewrite is activated
         if (PiModRewrite::isEnabled()) {
             // anchor hack
-            $code = preg_replace_callback("/<a([^>]*)href\s*=\s*[\"|\'][\/]#(.?|.+?)[\"|\']([^>]*)>/i", function ($match) {
+            $code = preg_replace_callback("/<a([^>]*)href\s*=\s*[\"'|]\/#(.*?)['\"|]([^>]*)>/i", function ($match) {
                 return PiModRewrite::rewriteHtmlAnchor($match);
             }, $code);
 
-            // remove tinymce single quote entities:
+            // Remove TinyMce single quote entities:
             $code = str_replace("&#39;", "'", $code);
 
             // == IE hack with wrong base href interpretation
@@ -531,15 +520,15 @@ class PiModRewriteUtil
             $baseUri = cApiCecHook::executeAndReturn('Contenido.Frontend.BaseHrefGeneration', $baseUri);
 
             // CON-1389 modifier /e is deprecated as of PHP 5.5
-            $code = preg_replace_callback("/([\"|\'|=])upload\/(.?|.+?)([\"|\'|>])/i", function ($match) use ($baseUri) {
+            $code = preg_replace_callback("/([\"'|=])upload\/(.?|.+?)([\"'|>])/i", function ($match) use ($baseUri) {
                 return stripslashes($match[1] . $baseUri . 'upload/' . $match[2] . $match[3]);
             }, $code);
 
             // define some preparations to replace /front_content.php & ./front_content.php
             // against front_content.php, because urls should start with front_content.php
             $aPattern = [
-                '/([\"|\'|=])\/front_content\.php(.?|.+?)([\"|\'|>])/i',
-                '/([\"|\'|=])\.\/front_content\.php(.?|.+?)([\"|\'|>])/i'
+                "/([\"|'=])\/front_content\.php(.?|.+?)([\"|'>])/i",
+                "/([\"|'=])\.\/front_content\.php(.?|.+?)([\"|'>])/i"
             ];
 
             $aReplace = [
@@ -554,8 +543,8 @@ class PiModRewriteUtil
             $oMRUrlStack = PiModRewriteUrlStackService::getInstance();
             $oMRUrlStack->add('front_content.php');
 
-            $matches = NULL;
-            preg_match_all("/([\"|\'|=])front_content\.php(.?|.+?)([\"|\'|>])/i", $code, $matches, PREG_SET_ORDER);
+            $matches = null;
+            preg_match_all("/([\"|'=])front_content\.php(.?|.+?)([\"|'>])/i", $code, $matches, PREG_SET_ORDER);
             foreach ($matches as $val) {
                 $oMRUrlStack->add('front_content.php' . $val[2]);
             }
@@ -563,7 +552,7 @@ class PiModRewriteUtil
             // ok let it beginn, start mod rewrite class
             $code = str_replace('"front_content.php"', '"' . self::buildNewUrl('front_content.php') . '"', $code);
             $code = str_replace("'front_content.php'", "'" . self::buildNewUrl('front_content.php') . "'", $code);
-            $code = preg_replace_callback("/([\"|\'|=])front_content\.php(.?|.+?)([\"|\'|>])/i", function ($match) {
+            $code = preg_replace_callback("/([\"|'=])front_content\.php(.?|.+?)([\"|'>])/i", function ($match) {
                 return $match[1] . self::buildNewUrl('front_content.php' . $match[2]) . $match[3];
             }, $code);
 
@@ -571,7 +560,7 @@ class PiModRewriteUtil
 
         } else {
             // anchor hack for non mod_rewrite websites
-            $code = preg_replace_callback("/<a([^>]*)href\s*=\s*[\"|\'][\/]#(.?|.+?)[\"|\']([^>]*)>/i", function ($match) {
+            $code = preg_replace_callback("/<a([^>]*)href\s*=\s*[\"'|]\/#(.*?)['\"|]([^>]*)>/i", function ($match) {
                 return PiModRewrite::contenidoHtmlAnchor($match, cSecurity::toBoolean($GLOBALS['is_XHTML']));
             }, $code);
         }
@@ -593,7 +582,7 @@ class PiModRewriteUtil
      * @param int $clientId Client id
      * @throws cDbException
      */
-    public static function setClientLanguageId(int $clientId)
+    public static function setClientLanguageId(int $clientId): void
     {
         // NOTE: Use globals here!
         global $lang;
@@ -685,7 +674,7 @@ class PiModRewriteUtil
      * @param mixed $default Default value to return
      * @return mixed Either the found value or the default value
      */
-    public static function arrayValue($array, $key, $default = NULL)
+    public static function arrayValue(mixed $array, mixed $key, mixed $default = null): mixed
     {
         if (!is_array($array)) {
             return $default;
@@ -702,7 +691,7 @@ class PiModRewriteUtil
      *
      * @param string $header Header value for redirect
      */
-    public static function responseHeader(string $header)
+    public static function responseHeader(string $header): void
     {
         header($header);
 

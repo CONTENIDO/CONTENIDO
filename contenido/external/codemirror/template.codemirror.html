@@ -1,0 +1,24 @@
+
+{ASSETS}
+<script type="text/javascript">
+    (function(Con, $) {
+        $(function() {
+            const editorId = '{ID}';
+            if (!$('#' + editorId)[0]) {
+                // Node is missing, nothing to initialize here...
+                return;
+            }
+            Con.CodeMirrorHelper.init('{ID}', {
+                extraKeys: {
+                    'F11': function() {
+                        Con.CodeMirrorHelper.toggleFullscreenEditor(editorId);
+                    },
+                    'Esc': function() {
+                        Con.CodeMirrorHelper.toggleFullscreenEditor(editorId);
+                    }
+                }
+                {PROPERTIES}
+            });
+        });
+    })(Con, Con.$);
+</script>

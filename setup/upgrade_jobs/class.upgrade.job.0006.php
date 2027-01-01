@@ -56,7 +56,7 @@ class cUpgradeJob_0006 extends cUpgradeJobAbstract
 
             $allClients = $this->_getAllClients();
 
-            // Loop thru al clients and copy old data folder to new data folder
+            // Loop through al clients and copy old data folder to new data folder
             foreach ($allClients as $idclient => $oClient) {
                 // check if config directory exists
                 $configDir = $cfgClient[$idclient]['path']['frontend'] . 'data/config/' . CON_ENVIRONMENT;

@@ -18,7 +18,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  * cException is the base class for all exceptions.
  * You should use this CONTENIDO exception instead of the standard PHP
  * {@link Exception}.
- * This exception type is logged to data/logs/exception.txt.
+ * This exception type is logged to data/logs/$cfg['log_file_names']['exception_log'].
  * If there is a more specific and more appropriate subclass, use the subclass!
  */
 class cException extends Exception
@@ -57,7 +57,7 @@ class cException extends Exception
         $writer = cLogWriter::factory(
             'File',
             [
-                'destination' => $cfg['path']['contenido_logs'] . 'exception.txt',
+                'destination' => $cfg['path']['contenido_logs'] . $cfg['log_file_names']['exception_log'],
             ]
         );
         $this->_logger = new cLog($writer);
@@ -77,15 +77,10 @@ class cException extends Exception
     /**
      * Logs this exception no matter if the log flag is set or not.
      */
-    public function log()
+    public function log(): void
     {
-        // construct the log message with all infos and write it via the logger
-        $logMessage = get_class($this) . ' thrown at line ' . $this->getLine() . ' of file ' . $this->getFile() . ".\r\n";
-        $logMessage .= 'Exception message: ' . $this->getMessage() . "\r\n";
-        $logMessage .= "Call stack:\r\n";
-        $logMessage .= $this->getTraceAsString();
-        $logMessage .= "\r\n";
-        $this->_logger->log($logMessage);
+        // Invoke the `cLogError()` it uses more detailed logging depending on set configuration
+        cLogError($this->getMessage());
     }
 
 }

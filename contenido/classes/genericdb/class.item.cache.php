@@ -26,31 +26,22 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class cItemCache
 {
-
     /**
      * @var cItemCache[] List of self instances (cItemCache)
      */
-    protected static $instances = [];
+    protected static array $instances = [];
 
-    /**
-     * @var array Associative cache array
-     */
-    protected $itemsCache = [];
+    /** Associative cache array */
+    protected array $itemsCache = [];
 
-    /**
-     * @var string Table name for current instance
-     */
-    protected $tableName = '';
+    /** Table name for current instance */
+    protected string $tableName = '';
 
-    /**
-     * @var int Max number of items to cache
-     */
-    protected $maxItemsToCache = 10;
+    /** Max number of items to cache */
+    protected int $maxItemsToCache = 10;
 
-    /**
-     * @var bool Enable caching
-     */
-    protected $enable = false;
+    /** Enable caching */
+    protected bool $enable = false;
 
     /**
      * Constructor to create an instance of this class.
@@ -105,13 +96,11 @@ class cItemCache
 
     /**
      * Returns existing entry from cache by its id.
-     *
-     * @param mixed $id
      */
-    public function getItem($id): ?array
+    public function getItem(mixed $id): ?array
     {
         if (!$this->enable) {
-            return NULL;
+            return null;
         }
 
         return $this->itemsCache[$id] ?? null;
@@ -119,14 +108,11 @@ class cItemCache
 
     /**
      * Returns existing entry from cache by matching proper value.
-     *
-     * @param mixed $property
-     * @param mixed $value
      */
-    public function getItemByProperty($property, $value): ?array
+    public function getItemByProperty(mixed $property, mixed $value): ?array
     {
         if (!$this->enable) {
-            return NULL;
+            return null;
         }
 
         // loop through all cached entries and try to find an entry by its property
@@ -135,7 +121,7 @@ class cItemCache
                 return $aEntry;
             }
         }
-        return NULL;
+        return null;
     }
 
     /**
@@ -146,15 +132,15 @@ class cItemCache
     public function getItemByProperties(array $properties): ?array
     {
         if (!$this->enable) {
-            return NULL;
+            return null;
         }
 
         // loop through all cached entries and try to find an entry by its property
         foreach ($this->itemsCache as $aEntry) {
-            $mFound = NULL;
+            $mFound = null;
             foreach ($properties as $key => $value) {
                 if (isset($aEntry[$key]) && $aEntry[$key] == $value) {
-                    if (NULL === $mFound) {
+                    if (null === $mFound) {
                         $mFound = true;
                     }
                 } else {
@@ -166,16 +152,15 @@ class cItemCache
                 return $aEntry;
             }
         }
-        return NULL;
+        return null;
     }
 
     /**
      * Adds passed item data to internal cache
      *
-     * @param mixed $id
      * @param array $data Usually the recordset
      */
-    public function addItem($id, array $data)
+    public function addItem(mixed $id, array $data): void
     {
         if (!$this->enable) {
             return;
@@ -194,10 +179,8 @@ class cItemCache
 
     /**
      * Removes existing cache entry by its key
-     *
-     * @param mixed $id
      */
-    public function removeItem($id)
+    public function removeItem(mixed $id): void
     {
         if (!$this->enable) {
             return;
@@ -214,7 +197,7 @@ class cItemCache
      *
      * @param array $ids
      */
-    public function removeItems(array $ids)
+    public function removeItems(array $ids): void
     {
         if (!$this->enable) {
             return;

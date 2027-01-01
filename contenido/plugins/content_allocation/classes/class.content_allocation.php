@@ -27,40 +27,29 @@ class pApiContentAllocation
 
     /**
      * References database object
-     *
-     * @var cDb
      */
-    protected $_db = null;
+    protected cDb $db;
 
     /**
-     * @var bool
+     * Debug flag
      */
-    protected $_debug = false;
+    protected bool $isDebug = false;
 
-    /**
-     * @var int
-     */
-    protected $_lang = 0;
+    protected int $languageId = 0;
 
-    /**
-     * @var int
-     */
-    protected $_client = 0;
+    protected int $clientId = 0;
 
-    /**
-     * @var object
-     */
-    protected $_treeObj = null;
+    protected pApiTree $treeObj;
 
     /**
      * pApiContentAllocation constructor
      */
     public function __construct()
     {
-        $this->_db = cRegistry::getDb();
-        $this->_lang = cRegistry::getLanguageId();
-        $this->_client = cRegistry::getClientId();
-        $this->_treeObj = new pApiTree('f31a4384-e5c1-4ede-b1bb-f43657ec73a5');
+        $this->db = cRegistry::getDb();
+        $this->languageId = cRegistry::getLanguageId();
+        $this->clientId = cRegistry::getClientId();
+        $this->treeObj = new pApiTree('f31a4384-e5c1-4ede-b1bb-f43657ec73a5');
     }
 
     /**
@@ -68,20 +57,20 @@ class pApiContentAllocation
      *
      * @throws cDbException
      */
-    public function storeAllocations(int $idartlang, array $allocations)
+    public function storeAllocations(int $idartlang, array $allocations): void
     {
         // empty before insert
         $this->deleteAllocationsByIdartlang($idartlang);
 
         foreach ($allocations as $value) {
-            $sql = $this->_db->buildInsert(
+            $sql = $this->db->buildInsert(
                 cDb::getTableName('pica_alloc_con'),
                 [
                 'idpica_alloc' => $value,
                 'idartlang' => $idartlang,
                 ]
             );
-            $this->_db->query($sql);
+            $this->db->query($sql);
         }
     }
 
@@ -90,9 +79,9 @@ class pApiContentAllocation
      *
      * @throws cDbException
      */
-    public function deleteAllocations(int $idpica_alloc)
+    public function deleteAllocations(int $idpica_alloc): void
     {
-        $this->_db->query(
+        $this->db->query(
             'DELETE FROM `%s` WHERE `idpica_alloc` = %d',
             cDb::getTableName('pica_alloc_con'),
             $idpica_alloc
@@ -104,9 +93,9 @@ class pApiContentAllocation
      *
      * @throws cDbException
      */
-    public function deleteAllocationsByIdartlang(int $idartlang)
+    public function deleteAllocationsByIdartlang(int $idartlang): void
     {
-        $this->_db->query(
+        $this->db->query(
             'DELETE FROM `%s` WHERE `idartlang` = %d',
             cDb::getTableName('pica_alloc_con'),
             $idartlang
@@ -130,11 +119,11 @@ class pApiContentAllocation
                 `idartlang` = %d AND a.idpica_alloc = b.idpica_alloc
             ;";
 
-        $this->_db->query($sql, cDb::getTableName('pica_alloc'), cDb::getTableName('pica_alloc_con'), $idartlang);
+        $this->db->query($sql, cDb::getTableName('pica_alloc'), cDb::getTableName('pica_alloc_con'), $idartlang);
 
         $result = [];
-        while ($this->_db->nextRecord()) {
-            $result[] = cSecurity::toInteger($this->_db->f('idpica_alloc'));
+        while ($this->db->nextRecord()) {
+            $result[] = cSecurity::toInteger($this->db->f('idpica_alloc'));
         }
 
         return $result;
@@ -163,12 +152,12 @@ class pApiContentAllocation
             'idartlang' => cSecurity::toInteger($idartlang)
         ];
 
-        $this->_db->query($sql, $params);
+        $this->db->query($sql, $params);
 
         $result = [];
-        while ($this->_db->nextRecord()) {
-            $idPicaAlloc = cSecurity::toInteger($this->_db->f('idpica_alloc'));
-            $result[$idPicaAlloc] = $this->_treeObj->fetchItemNameLang($idPicaAlloc);
+        while ($this->db->nextRecord()) {
+            $idPicaAlloc = cSecurity::toInteger($this->db->f('idpica_alloc'));
+            $result[$idPicaAlloc] = $this->treeObj->fetchItemNameLang($idPicaAlloc);
         }
 
         return $result;
@@ -180,7 +169,7 @@ class pApiContentAllocation
      * @param ?array $restrictions [optional]
      * @return string|bool $sql or false
      */
-    public function findMatchingContent(?array $restrictions = null, int $max = 0)
+    public function findMatchingContent(?array $restrictions = null, int $max = 0): bool|string
     {
         if (!is_array($restrictions)) {
             return false;
@@ -243,7 +232,7 @@ class pApiContentAllocation
             $sql .= " LIMIT " . $max;
         }
 
-        if ($this->_debug) {
+        if ($this->isDebug) {
             print "<!-- $sql -->";
         }
 
@@ -278,10 +267,10 @@ class pApiContentAllocation
             $offset,
             $numOfRows
         );
-        $this->_db->query($sql);
+        $this->db->query($sql);
 
         $result = [];
-        while (false !== $oRow = $this->_db->getResultObject()) {
+        while (false !== $oRow = $this->db->getResultObject()) {
             $result[] = $oRow;
         }
 
@@ -346,7 +335,7 @@ class pApiContentAllocation
             $sql .= " LIMIT " . $offset . ", " . $numOfRows;
         }
 
-        if ($this->_debug) {
+        if ($this->isDebug) {
             print "<!-- $sql -->";
         }
 
@@ -373,10 +362,10 @@ class pApiContentAllocation
         }
 
         $sql = $this->_buildQuery_MatchingContentByCategories($categoryIds, $offset, $numOfRows);
-        $this->_db->query($sql);
+        $this->db->query($sql);
         $result = [];
 
-        while (false !== $row = $this->_db->getResultObject()) {
+        while (false !== $row = $this->db->getResultObject()) {
             if ($resultType == 'article_language_id') {
                 $result[] = $row->idartlang;
             } else {
@@ -416,8 +405,8 @@ class pApiContentAllocation
             ' . cDb::getTableName('cat_lang') . ' AS d
         WHERE
             ' . $whereCategoryIN . '
-            b.idclient = ' . cSecurity::toInteger($this->_client) . ' AND
-            a.idlang = ' . cSecurity::toInteger($this->_lang) . ' AND
+            b.idclient = ' . cSecurity::toInteger($this->clientId) . ' AND
+            a.idlang = ' . cSecurity::toInteger($this->languageId) . ' AND
             a.idartlang != d.startidartlang AND
             a.online = 1 AND
             c.idcat = d.idcat AND
@@ -425,7 +414,7 @@ class pApiContentAllocation
             a.idart = b.idart
             ' . $limit . ' ';
 
-        if ($this->_debug) {
+        if ($this->isDebug) {
             print "<!-- $sql -->";
         }
 

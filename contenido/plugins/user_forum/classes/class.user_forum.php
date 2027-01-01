@@ -17,17 +17,13 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 /**
  * This class contains plugin settings.
  *
- *
  * @package    Plugin
  * @subpackage UserForum
  */
 class UserForum
 {
-
     /**
-     * name of this plugin
-     *
-     * @var string
+     * Name of this plugin
      */
     private static string $name = 'user_forum';
 
@@ -68,30 +64,9 @@ class UserForum
     {
         try {
             return i18n($key, self::$name);
-        } catch (\cException $e) {
-            error_log(sprintf(
-                'Plugin "%s" translation error: %s. Key: %s', self::$name, $e->getMessage(), $key)
-            );
+        } catch (cException $e) {
+            $e->log();
             return $key;
-        }
-    }
-
-    /**
-     * cleanup of struct array
-     *
-     * @param mixed $forumStruct
-     * @param array $result
-     * @param int $level
-     */
-    public static function normalizeArray(mixed $forumStruct, array &$result, int $level = 0): void
-    {
-        if (is_array($forumStruct)) {
-            foreach ($forumStruct as $key => $value) {
-                $value['level'] = $level;
-                unset($value['children']);
-                $result[$key] = $value;
-                self::normalizeArray($value['children'], $result, $level + 1);
-            }
         }
     }
 }

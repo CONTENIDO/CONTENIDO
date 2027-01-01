@@ -192,7 +192,7 @@ if ($PC_debug) {
 function logMessage(string $msg, string $PC_writeDir, string $PC_useLog, bool $PC_debug)
 {
     if ($PC_useLog == 1) {
-        $logfile = $PC_writeDir . "pseudo-cron.log";
+        $logfile = $PC_writeDir . 'pseudo-cron.log';
 
         if (cFileHandler::writeable($logfile)) {
             $file = fopen($logfile, "ab");
@@ -398,8 +398,8 @@ function markLastRun(string $jobName, int $lastRun, string $PC_writeDir)
 {
     $jobFile = getJobFileName($jobName, $PC_writeDir);
 
-    if ($file = @fopen($jobFile, "w")) {
-        fputs($file, $lastRun);
+    if ($file = @fopen($jobFile, 'w')) {
+        fputs($file, (string) $lastRun);
         fclose($file);
     } else {
         try {
@@ -434,6 +434,7 @@ function runJob(
     $lastActual = getLastActialRunTime($job[PC_CMD], $PC_writeDir);
     $lastScheduled = getLastScheduledRunTime($extJob, $PC_debug);
 
+    $PC_useLog = (string) $PC_useLog;
     if ($lastScheduled > $lastActual) {
         logMessage("Running    " . $job[PC_CRONLINE], $PC_writeDir, $PC_useLog, $PC_debug);
         logMessage("  Last run:       " . date("r", $lastActual), $PC_writeDir, $PC_useLog, $PC_debug);

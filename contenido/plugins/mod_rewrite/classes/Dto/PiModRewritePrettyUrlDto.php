@@ -25,15 +25,11 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PiModRewritePrettyUrlDto
 {
-    /**
-     * @var string The category path in the pretty URL.
-     */
-    private $urlPath;
+    /** The category path in the pretty URL. */
+    private string $urlPath;
 
-    /**
-     * @var string The article name in the pretty URL.
-     */
-    private $urlName;
+    /** The article name in the pretty URL. */
+    private string $urlName;
 
     /**
      * @param string $urlPath The category path in the pretty URL.

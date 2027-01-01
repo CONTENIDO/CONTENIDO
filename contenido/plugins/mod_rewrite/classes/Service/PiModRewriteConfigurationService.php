@@ -25,10 +25,8 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PiModRewriteConfigurationService
 {
-    /**
-     * @var PiModRewriteConfigurationService Self-instance
-     */
-    private static $instance;
+    /** Self-instance */
+    private static ?PiModRewriteConfigurationService $instance = null;
 
     /**
      * Constructor, sets some properties.
@@ -59,7 +57,7 @@ class PiModRewriteConfigurationService
      * @param bool $forceReload Flag to force to reload configuration, e.g., after done changes on it
      * @throws cInvalidArgumentException
      */
-    public function loadConfiguration(int $clientId, bool $forceReload = false)
+    public function loadConfiguration(int $clientId, bool $forceReload = false): void
     {
         // NOTE: Use global here!
         global $cfg;
@@ -138,12 +136,12 @@ class PiModRewriteConfigurationService
         }
 
         if (!cFileHandler::isFile($file) || !is_readable($file)) {
-            return NULL;
+            return null;
         }
         if ($content = cFileHandler::read($file)) {
             return unserialize($content);
         } else {
-            return NULL;
+            return null;
         }
     }
 

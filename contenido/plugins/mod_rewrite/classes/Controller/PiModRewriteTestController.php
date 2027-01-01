@@ -23,16 +23,13 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PiModRewriteTestController extends PiModRewriteControllerAbstract
 {
-
-    /**
-     * @var int Number of max items to process
-     */
-    protected $maxItems = 0;
+    /** Number of max items to process */
+    protected int $maxItems = 0;
 
     /**
      * Initializer method, sets some view variables
      */
-    public function init()
+    public function init(): void
     {
         $this->view->content = '';
         $this->view->form_idart_chk = $this->getRequestParam('idart') ? ' checked="checked"' : '';
@@ -46,7 +43,7 @@ class PiModRewriteTestController extends PiModRewriteControllerAbstract
     /**
      * Index action
      */
-    public function indexAction()
+    public function indexAction(): void
     {
         $this->view->content = '';
     }
@@ -56,7 +53,7 @@ class PiModRewriteTestController extends PiModRewriteControllerAbstract
      *
      * @throws cDbException|cException|cInvalidArgumentException
      */
-    public function testAction()
+    public function testAction(): void
     {
         $this->view->content = '';
 
@@ -168,9 +165,9 @@ class PiModRewriteTestController extends PiModRewriteControllerAbstract
         // render information about the current test
         $msg = $this->view->lng_result_message_tpl;
         $msg = str_replace('{time}', $totalTime, $msg);
-        $msg = str_replace('{num_urls}', ($successCounter + $failCounter), $msg);
-        $msg = str_replace('{num_success}', $successCounter, $msg);
-        $msg = str_replace('{num_fail}', $failCounter, $msg);
+        $msg = str_replace('{num_urls}', (string) ($successCounter + $failCounter), $msg);
+        $msg = str_replace('{num_success}', (string) $successCounter, $msg);
+        $msg = str_replace('{num_fail}', (string) $failCounter, $msg);
 
         $this->view->content = $msg . $this->view->content;
     }

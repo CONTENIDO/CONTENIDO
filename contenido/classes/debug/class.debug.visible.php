@@ -17,8 +17,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 /**
  * Debug object to show info on screen.
  * In case you cannot output directly to screen when debugging a live system,
- * this object writes
- * the info to a file located in /data/log/debug.log.
+ * this object writes* the info to a file located in /data/log/$cfg['log_file_names']['debug_log'].
  *
  * @package    Core
  * @subpackage Debug
@@ -28,24 +27,21 @@ class cDebugVisible implements cDebugInterface
 
     use cDebugVisibleTrait;
 
-    /**
-     * Singleton instance
-     *
-     * @var cDebugVisible
-     */
-    private static $_instance;
+    /** Singleton instance */
+    private static ?cDebugVisible $instance = null;
+    private cTemplate $template;
+    private string $templateFile;
 
     /**
      * Return singleton instance.
-     *
-     * @return cDebugVisible
      */
-    static public function getInstance(): cDebugInterface
+    static public function getInstance(): static
     {
-        if (self::$_instance == NULL) {
-            self::$_instance = new self();
+        if (self::$instance === null) {
+            self::$instance = new self();
         }
-        return self::$_instance;
+
+        return self::$instance;
     }
 
     /**
@@ -53,64 +49,60 @@ class cDebugVisible implements cDebugInterface
      */
     private function __construct()
     {
-    }
-
-    /**
-     * Writes a line.
-     * This method does nothing!
-     *
-     * @param string $sText
-     * @see cDebugInterface::out()
-     */
-    public function out($sText)
-    {
-    }
-
-    /**
-     * Outputs contents of passed variable in a preformatted, readable way
-     *
-     * @param mixed $mVariable The variable to be displayed
-     * @param string $sVariableDescription [optional] The variable's name or description
-     * @param bool $bExit [optional] If set to true, your app will die() after output of current var
-     * @throws cInvalidArgumentException
-     */
-    public function show($mVariable, $sVariableDescription = '', $bExit = false)
-    {
-        $varText = $this->_prepareDumpValue($mVariable);
-
-        $tpl = new cTemplate();
-        $tpl->set('s', 'STYLES', $this->_getStyles());
-        $tpl->set('s', 'VAR_DESCRIPTION', $sVariableDescription);
-        $tpl->set('s', 'VAR_TEXT', $varText);
-
         $cfg = cRegistry::getConfig();
-        $tpl->generate(cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visible']);
-        if ($bExit === true) {
+
+        $this->template = new cTemplate();
+        $this->templateFile = cRegistry::getBackendPath() . $cfg['path']['templates'] . $cfg['templates']['debug_visible'];
+    }
+
+    /**
+     * This method does nothing!
+     * @inheritDoc
+     */
+    public function out(string $message): void
+    {
+    }
+
+    /**
+     * Outputs contents of passed variable in a preformatted, readable way.
+     *
+     * @inheritDoc
+     */
+    public function show(mixed $var, string $label = '', bool $exit = false): void
+    {
+        $varText = $this->prepareDumpValue($var);
+
+        $this->template->set('s', 'STYLES', $this->getStyles());
+        $this->template->set('s', 'VAR_DESCRIPTION', $label);
+        $this->template->set('s', 'VAR_TEXT', $varText);
+        $this->template->display($this->templateFile);
+
+        if ($exit) {
             die('<p class="cms_debug_footer"><b>debugg\'ed</b></p>');
         }
     }
 
     /**
-     * Interface implementation
-     *
-     * @param mixed $mVariable
-     * @param string $sVariableDescription [optional]
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function add($mVariable, $sVariableDescription = '')
+    public function add(mixed $var, string $label = ''): void
     {
     }
 
     /**
-     * Interface implementation
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function reset()
+    public function reset(): void
     {
     }
 
     /**
-     * Interface implementation
+     * This method does nothing!
+     * @inheritDoc
      */
-    public function showAll()
+    public function showAll(): void
     {
     }
 

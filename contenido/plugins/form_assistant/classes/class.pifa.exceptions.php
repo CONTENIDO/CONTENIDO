@@ -67,26 +67,17 @@ class PifaNotYetStoredException extends PifaException
  */
 class PifaValidationException extends PifaException
 {
-    /**
-     * @var array
-     */
-    private $_errors = [];
+    private array $errors = [];
 
-    /**
-     * @param array $errors
-     */
     public function __construct(array $errors)
     {
         // parent::__construct($message, $code, $previous);
-        $this->_errors = $errors;
+        $this->errors = $errors;
     }
 
-    /**
-     * @return array
-     */
-    public function getErrors()
+    public function getErrors(): array
     {
-        return $this->_errors;
+        return $this->errors;
     }
 }
 

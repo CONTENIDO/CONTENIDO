@@ -39,14 +39,14 @@ if (count($files) > 0) {
     }
 }
 
-$tpl = cSmartyFrontend::getInstance();
-$tpl->assign('pictures', $pictures);
+$template = cSmartyFrontend::getInstance();
+$template->assign('pictures', $pictures);
 
 // Translations
-$tpl->assign('back', mi18n("Back"));
-$tpl->assign('forward', mi18n("Forward"));
+$template->assign('back', mi18n("Back"));
+$template->assign('forward', mi18n("Forward"));
 
-$tpl->display('picture_gallery.tpl');
+$template->display('picture_gallery.tpl');
 
 if (cRegistry::isBackendEditMode()) {
     echo '<div><label class="con_content_type_label">' . mi18n("Label") . '</label></div>';

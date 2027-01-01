@@ -27,34 +27,25 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  */
 class PifaImporter
 {
-
     /**
      * The XML reader that is used to import a XML file.
-     *
-     * @var cXmlReader
      */
-    private $_reader;
+    private cXmlReader $reader;
 
     /**
      * PIFA form collection used to create new item.
-     *
-     * @var PifaFormCollection
      */
-    private $_pifaFormColl;
+    private PifaFormCollection $pifaFormColl;
 
     /**
      * PIFA field collection used to create new item.
-     *
-     * @var PifaFieldCollection
      */
-    private $_pifaFieldColl;
+    private PifaFieldCollection $pifaFieldColl;
 
     /**
      * Name of data table to create
-     *
-     * @var ?string
      */
-    private $_tableName;
+    private ?string $tableName = null;
 
     /**
      * Create an instance.
@@ -62,17 +53,14 @@ class PifaImporter
      */
     public function __construct()
     {
-        $this->_reader = new cXmlReader();
-        $this->_pifaFormColl = new PifaFormCollection();
-        $this->_pifaFieldColl = new PifaFieldCollection();
+        $this->reader = new cXmlReader();
+        $this->pifaFormColl = new PifaFormCollection();
+        $this->pifaFieldColl = new PifaFieldCollection();
     }
 
-    /**
-     * @param ?string $tableName
-     */
-    public function setTableName($tableName)
+    public function setTableName(?string $tableName): void
     {
-        $this->_tableName = $tableName;
+        $this->tableName = $tableName;
     }
 
     /**
@@ -84,26 +72,26 @@ class PifaImporter
      * @throws PifaException if table could not be created
      * @throws cDbException|cException
      */
-    public function import(string $xml)
+    public function import(string $xml): void
     {
         // load XML
-        if (!$this->_reader->loadXML($xml)) {
+        if (!$this->reader->loadXML($xml)) {
             throw new PifaException('XML could not be loaded');
         }
 
         // import form
         /** @var DOMElement $formElem */
-        $formElem = $this->_reader->getXpathNode('/pifa/form');
-        if (is_null($this->_tableName)) {
-            $this->_tableName = $formElem->getAttribute('table');
+        $formElem = $this->reader->getXpathNode('/pifa/form');
+        if (is_null($this->tableName)) {
+            $this->setTableName($formElem->getAttribute('table'));
         }
-        $this->_checkTableName();
-        $pifaForm = $this->_createPifaForm($formElem);
+        $this->checkTableName();
+        $pifaForm = $this->createPifaForm($formElem);
 
         // import fields
-        $fieldElems = $this->_reader->getXpathNodeList('/pifa/form/field');
+        $fieldElems = $this->reader->getXpathNodeList('/pifa/form/field');
         foreach ($fieldElems as $fieldElem) {
-            $this->_createPifaField($fieldElem, $pifaForm);
+            $this->createPifaField($fieldElem, $pifaForm);
         }
 
         // create table
@@ -111,7 +99,7 @@ class PifaImporter
         $pifaForm->createTable('true' === $formElem->getAttribute('timestamp'));
 
         // import data
-        $rowElems = $this->_reader->getXpathNodeList('/pifa/data/row');
+        $rowElems = $this->reader->getXpathNodeList('/pifa/data/row');
         $db = cRegistry::getDb();
         /** @var DOMElement $rowElem */
         foreach ($rowElems as $rowElem) {
@@ -120,12 +108,12 @@ class PifaImporter
             if ('true' == $formElem->getAttribute('timestamp')) {
                 $fields['pifa_timestamp'] = $rowElem->getAttribute('timestamp');
             }
-            $colElems = $this->_reader->getXpathNodeList($rowPath . '/col');
+            $colElems = $this->reader->getXpathNodeList($rowPath . '/col');
             /** @var DOMElement $colElem */
             foreach ($colElems as $colElem) {
                 $fields[$colElem->getAttribute('name')] = $colElem->nodeValue;
             }
-            $sql = $db->buildInsert($this->_tableName, $fields);
+            $sql = $db->buildInsert($this->tableName, $fields);
             $db->query($sql);
         }
     }
@@ -134,33 +122,30 @@ class PifaImporter
      * Create new PIFA form for current client and language.
      *
      * @param DOMElement $formElem to get data from
-     * @return PifaForm
+     * @throws cDbException
+     * @throws cException
+     * @throws cInvalidArgumentException
      */
-    private function _createPifaForm(DOMElement $formElem)
+    private function createPifaForm(DOMElement $formElem): PifaForm
     {
-        return $this->_pifaFormColl->createNewItem([
+        return $this->pifaFormColl->createNewItem([
             'idclient' => cRegistry::getClientId(),
             'idlang' => cRegistry::getLanguageId(),
             'name' => $formElem->getAttribute('name'),
-            'data_table' => $this->_tableName,
+            'data_table' => $this->tableName,
             'method' => $formElem->getAttribute('method'),
-            'with_timestamp' => (int)('true' === $formElem->getAttribute('timestamp')),
+            'with_timestamp' => (int) ('true' === $formElem->getAttribute('timestamp')),
         ]);
     }
 
     /**
      * Create PIFA field for given PIFA form..
      *
-     * @param DOMElement $fieldElem
-     * @param PifaForm $pifaForm
-     *
-     * @return PifaField
      * @throws PifaException
      * @throws cException
      */
-    private function _createPifaField(DOMElement $fieldElem, PifaForm $pifaForm)
+    private function createPifaField(DOMElement $fieldElem, PifaForm $pifaForm): PifaField
     {
-
         // get XPATH of this element to access children
         $fieldPath = $fieldElem->getNodePath();
 
@@ -168,9 +153,9 @@ class PifaImporter
         $data = [
             'idform' => $pifaForm->get('idform'),
             'field_rank' => $fieldElem->getAttribute('rank'),
-            'field_type' => $this->_getPifaFieldTypeId($fieldElem->getAttribute('type')),
+            'field_type' => (int) $this->getPifaFieldTypeId($fieldElem->getAttribute('type')),
             'column_name' => $fieldElem->getAttribute('column'),
-            'obligatory' => (int)('true' === $fieldElem->getAttribute('obligatory')),
+            'obligatory' => (int) ('true' === $fieldElem->getAttribute('obligatory')),
         ];
 
         // import default (optional)
@@ -179,38 +164,38 @@ class PifaImporter
         }
 
         // import label
-        $label = $this->_reader->getXpathValue($fieldPath . '/label');
+        $label = $this->reader->getXpathValue($fieldPath . '/label');
         $data['label'] = strip_tags($label);
         /** @var DOMElement $labelElem */
-        $labelElem = $this->_reader->getXpathNode($fieldPath . '/label');
+        $labelElem = $this->reader->getXpathNode($fieldPath . '/label');
         if ($labelElem) {
             $display = (int)('true' === $labelElem->getAttribute('display'));
             $data['display_label'] = $display;
         }
 
         // import help (optional)
-        if (0 < $this->_reader->countXpathNodes($fieldPath . '/help')) {
-            $help = $this->_reader->getXpathValue($fieldPath . '/help');
+        if (0 < $this->reader->countXpathNodes($fieldPath . '/help')) {
+            $help = $this->reader->getXpathValue($fieldPath . '/help');
             $help = $this->_unCdata($help);
             $data['help_text'] = $help;
         }
 
         // import error (optional)
-        if (0 < $this->_reader->countXpathNodes($fieldPath . '/error')) {
-            $error = $this->_reader->getXpathValue($fieldPath . '/error');
+        if (0 < $this->reader->countXpathNodes($fieldPath . '/error')) {
+            $error = $this->reader->getXpathValue($fieldPath . '/error');
             $error = $this->_unCdata($error);
             $data['error_message'] = $error;
         }
 
         // import rule (optional)
-        if (0 < $this->_reader->countXpathNodes($fieldPath . '/rule')) {
-            $rule = $this->_reader->getXpathValue($fieldPath . '/rule');
+        if (0 < $this->reader->countXpathNodes($fieldPath . '/rule')) {
+            $rule = $this->reader->getXpathValue($fieldPath . '/rule');
             $rule = $this->_unCdata($rule);
             $data['rule'] = $rule;
         }
 
         // import classes
-        $classElems = $this->_reader->getXpathNodeList($fieldPath . '/classes/class');
+        $classElems = $this->reader->getXpathNodeList($fieldPath . '/classes/class');
         $cssClass = [];
         foreach ($classElems as $classElem) {
             $cssClass[] = $classElem->nodeValue;
@@ -219,12 +204,12 @@ class PifaImporter
 
         // import options
         /** @var DOMElement $optionsElem */
-        $optionsElem = $this->_reader->getXpathNode($fieldPath . '/options');
+        $optionsElem = $this->reader->getXpathNode($fieldPath . '/options');
         if ($optionsElem) {
             if ($optionsElem->hasAttribute('source')) {
                 $data['option_class'] = $optionsElem->getAttribute('source');
             }
-            $optionElems = $this->_reader->getXpathNodeList($fieldPath . '/options/option');
+            $optionElems = $this->reader->getXpathNodeList($fieldPath . '/options/option');
             $optionLabels = $optionValues = [];
             /** @var DOMElement $optionElem */
             foreach ($optionElems as $optionElem) {
@@ -235,23 +220,21 @@ class PifaImporter
             $data['option_values'] = implode(',', $optionValues);
         }
 
-        return $this->_pifaFieldColl->createNewItem($data);
+        return $this->pifaFieldColl->createNewItem($data);
     }
 
     /**
      * @throws PifaDatabaseException
      * @throws cDbException
      */
-    private function _checkTableName()
+    private function checkTableName(): void
     {
         $db = cRegistry::getDb();
         $sql = "-- _checkTableName()
-            SHOW TABLES
-                LIKE '" . $db->escape($this->_tableName) . "'
-            ;";
-        $db->query($sql);
+            SHOW TABLES LIKE '%s';";
+        $db->query($sql, $this->tableName);
         if (0 < $db->numRows()) {
-            throw new PifaDatabaseException("table $this->_tableName already exists");
+            throw new PifaDatabaseException("table $this->tableName already exists");
         }
     }
 
@@ -260,38 +243,12 @@ class PifaImporter
      * appropriate database record.
      *
      * @param string $fieldTypeName to map
-     * @return mixed
      */
-    private function _getPifaFieldTypeId(string $fieldTypeName)
+    private function getPifaFieldTypeId(string $fieldTypeName): ?int
     {
         $fieldTypeName = cString::toUpperCase($fieldTypeName);
-        $fieldTypeIds = [
-            'INPUTTEXT' => PifaField::INPUTTEXT,
-            'TEXTAREA' => PifaField::TEXTAREA,
-            'INPUTPASSWORD' => PifaField::INPUTPASSWORD,
-            'INPUTRADIO' => PifaField::INPUTRADIO,
-            'INPUTCHECKBOX' => PifaField::INPUTCHECKBOX,
-            'SELECT' => PifaField::SELECT,
-            'SELECTMULTI' => PifaField::SELECTMULTI,
-            'DATEPICKER' => PifaField::DATEPICKER,
-            'INPUTFILE' => PifaField::INPUTFILE,
-            'PROCESSBAR' => PifaField::PROCESSBAR,
-            'SLIDER' => PifaField::SLIDER,
-            // 'CAPTCHA' => PifaField::CAPTCHA,
-            'BUTTONSUBMIT' => PifaField::BUTTONSUBMIT,
-            'BUTTONRESET' => PifaField::BUTTONRESET,
-            // @deprecated use PifaField::BUTTON instead
-            'BUTTONBACK' => PifaField::BUTTONBACK,
-            'BUTTON' => PifaField::BUTTON,
-            'MATRIX' => PifaField::MATRIX,
-            'PARAGRAPH' => PifaField::PARA,
-            'INPUTHIDDEN' => PifaField::INPUTHIDDEN,
-            'FIELDSET_BEGIN' => PifaField::FIELDSET_BEGIN,
-            'FIELDSET_END' => PifaField::FIELDSET_END,
-            'BUTTONIMAGE' => PifaField::BUTTONIMAGE,
-        ];
 
-        return $fieldTypeIds[$fieldTypeName];
+        return PifaField::FIELD_TYPE_ID_MAP[$fieldTypeName] ?? null;
     }
 
     /**
@@ -308,6 +265,6 @@ class PifaImporter
         if (is_null($match)) {
             throw new PifaException("could not _unCdata() '$str'");
         }
-        return (string)$match;
+        return (string) $match;
     }
 }

@@ -411,9 +411,8 @@ class cContentTypeImgeditor extends cContentTypeAbstractTabbed
         $templateTop->set('s', 'ID', $this->_id);
         $templateTop->set('s', 'PREFIX', $this->_prefix);
         $templateTop->set('s', 'HEADLINE', i18n('Image settings'));
-        $codeTop = $templateTop->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_top.html',
-            true
+        $codeTop = $templateTop->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_top.html'
         );
 
         $tabMenu = [
@@ -441,9 +440,8 @@ class cContentTypeImgeditor extends cContentTypeAbstractTabbed
         $templateTabs->set('d', 'TAB_CONTENT', $this->_generateTabMeta());
         $templateTabs->next();
 
-        $codeTabs = $templateTabs->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_tabs.html',
-            true
+        $codeTabs = $templateTabs->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_tabs.html'
         );
 
         // Write setting dirname (without backslash at the end)
@@ -466,9 +464,8 @@ class cContentTypeImgeditor extends cContentTypeAbstractTabbed
             cRegistry::getBackendUrl() . cAsset::backend('scripts/content_types/cmsImgeditor.js')
         );
         $templateBottom->set('s', 'JS_CLASS_NAME', 'Con.cContentTypeImgeditor');
-        $codeBottom = $templateBottom->generate(
-            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_bottom.html',
-            true
+        $codeBottom = $templateBottom->fetch(
+            $this->_cfg['path']['contenido'] . 'templates/standard/template.cms_abstract_tabbed_edit_bottom.html'
         );
 
         // construct the whole template code

@@ -17,23 +17,14 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
 
 final class PiNewsletter
 {
+    /** Name of this plugin */
+    private string $name;
 
-    /**
-     * Name of this plugin
-     * @var string
-     */
-    private $name;
+    /** Foldername of this plugin*/
+    private string $folderName;
 
-    /**
-     * Foldername of this plugin
-     * @var string
-     */
-    private $folderName;
-
-    /**
-     * @var array
-     */
-    private $data = [];
+    /** Internal data array */
+    private array $data = [];
 
     public function __construct()
     {
@@ -43,8 +34,6 @@ final class PiNewsletter
 
     /**
      * Returns plugin name.
-     *
-     * @return string
      */
     public function getName(): string
     {
@@ -53,8 +42,6 @@ final class PiNewsletter
 
     /**
      * Returns plugin folder name.
-     *
-     * @return string
      */
     public function getFolderName(): string
     {
@@ -89,7 +76,7 @@ final class PiNewsletter
         return $this->data[$key];
     }
 
-    private function initializeDateTimeFormatData(int $languageId)
+    private function initializeDateTimeFormatData(int $languageId): void
     {
         $cfg = cRegistry::getConfig();
 
@@ -114,5 +101,4 @@ final class PiNewsletter
         $this->data[$dateKey] = $dateFormat;
         $this->data[$timeKey] = $timeFormat;
     }
-
 }

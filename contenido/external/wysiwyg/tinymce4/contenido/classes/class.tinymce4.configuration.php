@@ -217,7 +217,7 @@ class cTinymce4Configuration {
                 // Edit/delete links only for sysadmin
                 $oLinkDelete = new cHTMLLink();
                 $oLinkDelete->setCLink(cRegistry::getArea(), cRegistry::getFrame(), 'system_wysiwyg_tinymce4_delete_item');
-                $oLinkDelete->setCustom('external_plugin_idx', urlencode($i));
+                $oLinkDelete->setCustom('external_plugin_idx', urlencode((string) $i));
                 $img = new cHTMLImage(cRegistry::getBackendUrl() . cRegistry::getConfigValue('path', 'images') . 'delete.gif');
                 $img->setAttribute('alt', i18n("Delete"));
                 $img->setAttribute('title', i18n("Delete"));

@@ -211,7 +211,12 @@ $ta_code->updateAttributes(['wrap' => getEffectiveSetting('script_editor', 'wrap
 $form->add(i18n('Name'), $tb_name);
 $form->add(i18n('Code'), $ta_code);
 
-$oCodeMirror = new CodeMirror('code', 'js', cString::getPartOfString(cString::toLowerCase($belang), 0, 2), true, $cfg);
+$oCodeMirror = new CodeMirror(
+    'code',
+    'js',
+    cRegistry::getBackendLanguageCode(),
+    true,
+);
 if ($readOnly) {
     $oCodeMirror->setProperty('readOnly', 'true');
     $form->setActionButton('submit', cRegistry::getBackendUrl() . 'images/but_ok_off.gif', i18n('Overwriting files is disabled'), 's');
