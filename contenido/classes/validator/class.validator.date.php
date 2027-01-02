@@ -24,7 +24,7 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  * $validator = cValidatorFactory::getInstance('date');
  * if ($validator->isValid('2021-10-08 00:00:00')) {
  *     // date is valid, not NULL, not 0000-00-00 00:00:00
- *    // can be Y-m-d too, needs no time stamp
+ *     // can be Y-m-d too, needs no time stamp
  * } else {
  *     $errors = $validator->getErrors();
  *     foreach ($errors as $pos => $errItem) {
@@ -49,13 +49,11 @@ class cValidatorDate extends cValidatorAbstract
     }
 
     /**
-     * @param mixed $value
-     *
-     * @return bool
+     * @param string|mixed $value The date to validate.
      * @see cValidatorAbstract::_isValid()
      *
      */
-    protected function _isValid($value): bool
+    protected function _isValid(mixed $value): bool
     {
         if (!is_string($value) || empty($value)) {
             $this->addError('Parameter must be string and not empty', 2);
@@ -64,15 +62,18 @@ class cValidatorDate extends cValidatorAbstract
 
         $format = 'Y-m-d H:i:s';
         // if $date is just a date, not datetime, simulate datetime, as it is only necessary to check validity
-        if (strlen($value) == 10) $value = $value . " 00:00:00";
+        if (strlen($value) === 10) {
+            $value .= ' 00:00:00';
+        }
 
         $d = DateTime::createFromFormat($format, $value);
         if ($d && $d->format($format) == $value) {
             return true;
-        } else {
-            $this->addError('Invalid date', 1);
-            return false;
         }
+
+        $this->addError('Invalid date', 1);
+
+        return false;
     }
 
 }

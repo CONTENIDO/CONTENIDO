@@ -257,9 +257,9 @@ class ArticleForumCollection extends ItemCollection
             && $this->item->getField('forum') === $forum
         ) {
             // load timestamp from db to check if the article was already edited.
-            if ($this->item->getField('editedat') === '0000-00-00 00:00:00') {
+            if (cDate::isEmptyDate($this->item->getField('editedat'))) {
                 // case : never edited
-                $timeStamp = '0000-00-00 00:00:00';
+                $timeStamp = date('Y-m-d H:i:s', time());
             } else {
                 $timeStamp = $this->item->getField('editedat');
             }
@@ -380,7 +380,7 @@ class ArticleForumCollection extends ItemCollection
     /**
      * @throws cDbException
      */
-    public function getArticleTitle($articleId, $languageId): array
+    public function getArticleTitle(int $articleId, int $languageId): array
     {
         $articleId = cSecurity::toInteger($articleId);
         $languageId = cSecurity::toInteger($languageId);

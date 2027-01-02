@@ -250,7 +250,7 @@ if ($action === 'news_job_run' && $perm->have_perm_area_action($area, $action) &
                 $sStatus = sprintf(i18n("Error: %s", 'newsletter'), $oLog->get('status'));
         }
 
-        if ($oLog->get('sent') == '0000-00-00 00:00:00') {
+        if (cDate::isEmptyDate($oLog->get('sent'))) {
             $sSent = "-";
         } else {
             $sSent = date($sDateFormat, strtotime($oLog->get('sent')));

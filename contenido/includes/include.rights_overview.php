@@ -401,11 +401,7 @@ $tpl->set('d', 'CATFIELD', $sInputValidTo);
 $tpl->next();
 
 // account active or not
-if ($sCurrentValueFrom == '') {
-    $sCurrentValueFrom = '0000-00-00 00:00:00';
-}
-
-if (($sCurrentValueTo == '') || ($sCurrentValueTo == '0000-00-00 00:00:00')) {
+if (cDate::isEmptyDate($sCurrentValueTo)) {
     $sCurrentValueTo = '9999-99-99 99:99:99';
 }
 

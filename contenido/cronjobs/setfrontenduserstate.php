@@ -20,8 +20,8 @@ $cronjobRunner->run(function () {
     $db = cRegistry::getDb();
 
     $sSql = "UPDATE " . cDb::getTableName('frontendusers') . "
-            SET active = 0
-            WHERE (valid_to < NOW() AND valid_to != '0000-00-00 00:00:00')
-            OR (valid_from > NOW() AND valid_from != '0000-00-00 00:00:00')";
+            SET `active` = 0
+            WHERE (`valid_to` < NOW() AND `valid_to` != '0000-00-00 00:00:00')
+            OR (`valid_from` > NOW() AND `valid_from` != '0000-00-00 00:00:00')";
     $db->query($sSql);
 });

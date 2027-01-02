@@ -509,7 +509,7 @@ class NewsletterJob extends Item
         if ($this->get('rcpcount') == 0) {
             // No recipients, job finished
             $this->set('status', 9);
-            if ($this->get('started') == '0000-00-00 00:00:00') {
+            if (cDate::isEmptyDate($this->get('started'))) {
                 $this->set('started', date('Y-m-d H:i:s'), false);
             }
             $this->set('finished', date('Y-m-d H:i:s'), false);

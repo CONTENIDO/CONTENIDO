@@ -154,7 +154,7 @@ class cSecurity
     }
 
     /**
-     * Escaped a query-string with mysql_real_escape_string.
+     * Escaped a query-string with mysqli_real_escape_string.
      *
      * @param mixed $value Input value, e.g. a string
      * @param ?cDb $db CONTENIDO database object
