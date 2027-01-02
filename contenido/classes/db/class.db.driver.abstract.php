@@ -60,6 +60,29 @@ abstract class cDbDriverAbstract
     }
 
     /**
+     * Returns and validates the database connection configuration.
+     * @throws cDbException
+     * @since CONTENIDO 4.11.0-alpha
+     */
+    protected function getConnectionConfig(): ?array
+    {
+        $connectConfig = $this->_dbCfg['connection'] ?? null;
+
+        if (!is_array($connectConfig)
+            || !isset($connectConfig['host'])
+            || !isset($connectConfig['user'])
+            || !isset($connectConfig['password'])
+        ) {
+            $message = 'Database connection settings incomplete';
+            $this->_handler?->setErrorMessage($message);
+            $this->_handler?->halt($message);
+            return null;
+        }
+
+        return $connectConfig;
+    }
+
+    /**
      * Abstract method for checking database driver base functions.
      * If this check fails, the database connection will not be established.
      */

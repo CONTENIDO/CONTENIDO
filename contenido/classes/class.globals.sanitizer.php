@@ -23,11 +23,12 @@ defined('CON_FRAMEWORK') || die('Illegal call: Missing framework initialization 
  * It is possible to overwrite them by the sanitization definitions in a custom local configuration file:
  * - 'data/config/{ENVIRONMENT}/config.globals.sanitizer.local.php'
  *
- * This is the default behavior, and it is during the CONTENIDO bootstrap process.
+ * This is the default behavior, and the sanitization of the globals is done during the
+ * CONTENIDO bootstrap process.
  *
- * Custom sanitization can also be done by setting custom sanitization definitions:
+ * A custom sanitization can also be done by setting them like:
  * <pre>
- * // $GLOBALS['id'] and $GLOBALS['age'] must be of type integer
+ * // e.g. $GLOBALS['id'] and $GLOBALS['age'] must be of type integer
  * $globalsSanitizer = cGlobalsSanitizer::getInstance();
  * $globalsSanitizer->setCustomConfigurationByType($globalsSanitizer::TYPE_INTEGER, ['id', 'age'])
  *     ->sanitize();

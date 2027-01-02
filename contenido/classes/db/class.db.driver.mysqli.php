@@ -78,24 +78,30 @@ class cDbDriverMysqli extends cDbDriverAbstract
      */
     public function connect(): ?mysqli
     {
-        $dbHandler = @mysqli_init();
-        if (!$dbHandler || $dbHandler->connect_error != '' || $dbHandler->error != '') {
-            $this->_handler->halt('Can not initialize database connection.');
+        $connectConfig = $this->getConnectionConfig();
+        if ($connectConfig === null) {
             return null;
         }
 
-        if (isset($this->_dbCfg['connection'])) {
-            $connectConfig = $this->_dbCfg['connection'];
+        try {
+            $dbHandler = mysqli_init();
+        } catch (Throwable $e) {
+            $message = 'Can not initialize database connection: ' . $e->getMessage();
+            $this->_handler->setErrorMessage($message);
+            $this->_handler->halt($message);
+            return null;
         }
-        if (empty($connectConfig) || !isset($connectConfig['host']) || !isset($connectConfig['user']) || !isset($connectConfig['password'])) {
-            $this->_handler->halt('Database connection settings incomplete');
+        if (!$dbHandler) {
+            $message = 'Can not initialize database connection.';
+            $this->_handler->setErrorMessage($message);
+            $this->_handler->halt($message);
             return null;
         }
 
         // set existing option flags
         $options = $this->prepareOptionFlags($connectConfig['options'] ?? []);
         foreach ($options as $optKey => $optVal) {
-            mysqli_options($dbHandler, $optKey, $optVal);
+            $dbHandler->options($optKey, $optVal);
         }
 
         if (cString::findFirstPos($connectConfig['host'], ':') !== false) {
@@ -113,21 +119,51 @@ class cDbDriverMysqli extends cDbDriverAbstract
         $connectConfig['flags'] = cSecurity::toInteger($connectConfig['flags'] ?? '0');
         $connectConfig['database'] = $connectConfig['database'] ?? null;
 
-        $res = mysqli_real_connect(
-            $dbHandler, $connectConfig['host'], $connectConfig['user'], $connectConfig['password'],
-            $connectConfig['database'], $connectConfig['port'], $connectConfig['socket'], $connectConfig['flags']
-        );
-
-        // check if connection could be established
-        if (!$res) {
-            $this->_handler->halt('MySQLi _connect() Error connecting to database ' . $connectConfig['database']);
+        // Connect to the database
+        try {
+            $res = $dbHandler->real_connect(
+                $connectConfig['host'],
+                $connectConfig['user'],
+                $connectConfig['password'],
+                $connectConfig['database'],
+                $connectConfig['port'],
+                $connectConfig['socket'],
+                $connectConfig['flags']
+            );
+        } catch (Throwable $e) {
+            $message = 'MySQLi connection failed: ' . $e->getMessage();
+            $this->_handler->setErrorNumber((int) $e->getCode())
+                ->setErrorMessage($message)
+                ->halt($message);
             return null;
         }
 
-        // set connection charset
+        // Check if connection could be established
+        if (!$res) {
+            $errorNumber = (int) $dbHandler->connect_errno;
+            $errorMessage = (string) $dbHandler->connect_error;
+            $message = 'MySQLi connection failed';
+            if ($errorNumber || $errorMessage) {
+                $message .= ' (' . ($errorNumber ?: 'unknown') . '): ' . ($errorMessage ?: 'unknown error');
+            }
+            $this->_handler->setErrorNumber($errorNumber)
+                ->setErrorMessage($message)
+                ->halt($message);
+            return null;
+        }
+
+        // Set the connection charset
         if (isset($connectConfig['charset']) && $connectConfig['charset'] != '') {
-            if (!mysqli_set_charset($dbHandler, $connectConfig['charset'])) {
-                $this->_handler->halt('Could not set database charset to ' . $connectConfig['charset']);
+            if (!$dbHandler->set_charset($connectConfig['charset'])) {
+                $errorNumber = (int) $dbHandler->errno;
+                $errorMessage = (string) $dbHandler->error;
+                $message = 'Could not set database charset to ' . $connectConfig['charset'];
+                if ($errorMessage) {
+                    $message .= ': ' . $errorMessage;
+                }
+                $this->_handler->setErrorNumber($errorNumber)
+                    ->setErrorMessage($message)
+                    ->halt($message);
                 return null;
             }
         }
@@ -280,7 +316,7 @@ class cDbDriverMysqli extends cDbDriverAbstract
         $queryId = $this->_handler->getQueryId();
         $record = mysqli_fetch_array($queryId);
 
-        $this->_handler->setRecord($record);
+        $this->_handler->setRecord(is_array($record) ? $record : null);
         $this->_handler->incrementRow();
         $this->_handler->setErrorNumber($this->getErrorNumber());
         $this->_handler->setErrorMessage($this->getErrorMessage());
