@@ -69,12 +69,8 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
      */
     public function connect(): ?PDO
     {
-        if (isset($this->_dbCfg['connection'])) {
-            $connectConfig = $this->_dbCfg['connection'];
-        }
-
-        if (empty($connectConfig) || !isset($connectConfig['host']) || !isset($connectConfig['user']) || !isset($connectConfig['password'])) {
-            $this->_handler->halt('Database connection settings incomplete');
+        $connectConfig = $this->getConnectionConfig();
+        if ($connectConfig === null) {
             return null;
         }
 
@@ -101,8 +97,11 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
             foreach ($execOptions as $execOption) {
                 $this->pdo->exec($execOption);
             }
-        } catch (PDOException $e) {
-            $this->_handler->halt('Connection failed: ' . $e->getMessage());
+        } catch (Throwable $e) {
+            $message = 'PDO MySQL connection failed: ' . $e->getMessage();
+            $this->_handler->setErrorNumber((int)$e->getCode());
+            $this->_handler->setErrorMessage($message);
+            $this->_handler->halt($message);
             return null;
         }
 
@@ -216,7 +215,7 @@ class cDbDriverPdoMysql extends cDbDriverAbstract
     {
         $record = $this->fetchNextRow();
 
-        $this->_handler->setRecord($record);
+        $this->_handler->setRecord(is_array($record) ? $record : null);
         $this->_handler->incrementRow();
         $this->_handler->setErrorNumber($this->getErrorNumber());
         $this->_handler->setErrorMessage($this->getErrorMessage());

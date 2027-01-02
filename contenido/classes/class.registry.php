@@ -579,16 +579,15 @@ class cRegistry
     }
 
     /**
-     * Returns a new CONTENIDO database object.
+     * Returns a new CONTENIDO database object and terminates PHP in case of an error.
      *
-     * @return cDb
      * @todo perhaps its better to instantiate only one object and reset it on call
      */
     public static function getDb(): cDb
     {
         try {
             $db = new cDb();
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             die($e->getMessage());
         }
 

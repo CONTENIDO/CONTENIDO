@@ -24,50 +24,41 @@ class cDb extends cDbDriverHandler
 {
 
     /**
-     * Link ID resource
-     *
-     * @var NULL|resource|mysqli
-     */
-    protected $_linkId = NULL;
-
-    /**
      * Query ID resource
      *
-     * @var NULL|resource|mysqli_result
+     * @var null|resource|mysqli_result
      */
-    protected $_queryId = NULL;
+    protected $_queryId = null;
 
     /**
      * Active record set data.
-     *
-     * @var array|false|NULL
      */
-    protected $_record = [];
+    protected ?array $_record = [];
 
     /**
      * Active row count.
      *
      * @var int
      */
-    protected $_row = 0;
+    protected int $_row = 0;
 
     /**
      * Database error number, if available.
      *
      * @var int
      */
-    protected $_errorNumber = 0;
+    protected int $_errorNumber = 0;
 
     /**
      * Database error message, if available.
      *
      * @var string
      */
-    protected $_errorMessage = '';
+    protected string $_errorMessage = '';
 
     /**
      * @inheritdoc
-     * @return NULL|resource|mysqli_result
+     * @return null|resource|mysqli_result
      */
     public function getQueryId()
     {
@@ -76,16 +67,18 @@ class cDb extends cDbDriverHandler
 
     /**
      * @inheritdoc
-     * @param NULL|resource|mysqli_result $queryId
+     * @param null|resource|mysqli_result $queryId
      */
-    public function setQueryId($queryId)
+    public function setQueryId(mixed $queryId): static
     {
         $this->_queryId = $queryId;
+
+        return $this;
     }
 
     /**
      * @inheritdoc
-     * @return NULL|resource|mysqli
+     * @return null|resource|mysqli
      */
     public function getLinkId()
     {
@@ -94,17 +87,18 @@ class cDb extends cDbDriverHandler
 
     /**
      * @inheritdoc
-     * @param NULL|resource|mysqli $linkId
      */
-    public function setLinkId($linkId)
+    public function setLinkId(mixed $linkId): static
     {
         $this->_linkId = $linkId;
+
+        return $this;
     }
 
     /**
      * @inheritdoc
      */
-    public function getRecord()
+    public function getRecord(): ?array
     {
         return $this->_record;
     }
@@ -112,9 +106,11 @@ class cDb extends cDbDriverHandler
     /**
      * @inheritdoc
      */
-    public function setRecord($record)
+    public function setRecord(?array $record = null): static
     {
         $this->_record = $record;
+
+        return $this;
     }
 
     /**
@@ -131,18 +127,22 @@ class cDb extends cDbDriverHandler
      *
      * @param int $row Current row count
      */
-    public function setRow(int $row)
+    public function setRow(int $row): static
     {
         $this->_row = $row;
+
+        return $this;
     }
 
     /**
      * Increments current row count by 1.
      * Do not set it manually unless you know what you are doing.
      */
-    public function incrementRow()
+    public function incrementRow(): static
     {
         $this->_row += 1;
+
+        return $this;
     }
 
     /**
@@ -156,9 +156,11 @@ class cDb extends cDbDriverHandler
     /**
      * @inheritdoc
      */
-    public function setErrorMessage(string $errorMessage)
+    public function setErrorMessage(string $errorMessage): static
     {
         $this->_errorMessage = $errorMessage;
+
+        return $this;
     }
 
     /**
@@ -172,9 +174,11 @@ class cDb extends cDbDriverHandler
     /**
      * @inheritdoc
      */
-    public function setErrorNumber(int $errorNumber)
+    public function setErrorNumber(int $errorNumber): static
     {
         $this->_errorNumber = $errorNumber;
+
+        return $this;
     }
 
     /**
